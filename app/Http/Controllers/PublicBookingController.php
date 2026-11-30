@@ -288,6 +288,71 @@ class PublicBookingController extends Controller
             ->with('event_sent', 'Votre demande de devis pour « ' . $validated['space_type'] . ' » le ' . Carbon::parse($validated['event_date'])->format('d/m/Y') . ' a bien été transmise à notre service commercial. Nous vous recontacterons sous 2h.');
     }
 
+    public function storeEventTicketBooking(Request $request)
+    {
+        $validated = $request->validate([
+            'event_ticket_id' => 'required|integer|exists:event_tickets,id',
+            'quantity'        => 'required|integer|min:1|max:20',
+            'customer_name'   => 'required|string|max:191',
+            'customer_phone'  => 'required|string|max:191',
+            'payment_method'  => 'required|in:wave,orange_money,mtn_momo,moov_money',
+            'momo_reference'  => 'required|string|max:100',
+        ], [
+            'momo_reference.required' => 'Veuillez saisir la référence / ID de votre transaction Mobile Money.',
+        ]);
+
+        $ticket = \App\Models\EventTicket::with('event.venue')->findOrFail($validated['event_ticket_id']);
+        $qty    = (int) $validated['quantity'];
+
+        if ($ticket->available_seats < $qty) {
+            return back()->with('error', "Places insuffisantes : il ne reste que {$ticket->available_seats} place(s) disponible(s) dans cette catégorie.");
+        }
+
+        $totalPaid = (float) $ticket->price * $qty;
+
+        $result = DB::transaction(function () use ($ticket, $qty, $totalPaid, $validated) {
+            // 1. Verrouillage et déduction atomique des places disponibles
+            $lockedTicket = \App\Models\EventTicket::where('id', $ticket->id)->lockForUpdate()->first();
+            if (!$lockedTicket || $lockedTicket->available_seats < $qty) {
+                throw new \RuntimeException('Les dernières places viennent d\'être vendues.');
+            }
+            $lockedTicket->decrement('available_seats', $qty);
+
+            // 2. Génération du reçu comptable dans Billing (Grand Livre & Rapport Z)
+            $billing = \App\Models\Billing::create([
+                'receipt_number'  => \App\Models\Billing::generateReceiptNumber(),
+                'room_id'         => null,
+                'event_ticket_id' => $lockedTicket->id,
+                'service_type'    => 'show_ticket',
+                'amount_paid'     => $totalPaid,
+                'payment_method'  => $validated['payment_method'],
+                'status'          => 'completed',
+            ]);
+
+            return $billing;
+        });
+
+        $eventTitle = $ticket->event->title ?? 'Spectacle';
+        $eventDate  = $ticket->event ? Carbon::parse($ticket->event->performance_date)->format('d/m/Y à H\hi') : '';
+        $catName = $ticket->ticket_type ?? 'Pass';
+
+
+        return redirect()->route('public.booking.index')
+            ->with('ticket_confirmed', [
+                'receipt'    => $result->receipt_number,
+                'billing_id' => $result->id,
+                'event'      => $eventTitle,
+                'date'       => $eventDate,
+                'venue'      => $ticket->event->venue->title ?? 'Salle de Spectacle',
+                'category'   => $catName,
+                'quantity'   => $qty,
+                'client'     => $validated['customer_name'],
+                'phone'      => $validated['customer_phone'],
+                'total'      => number_format($totalPaid, 0, ',', ' ') . ' F CFA',
+                'operator'   => strtoupper(str_replace('_', ' ', $validated['payment_method'])),
+                'tx_ref'     => strtoupper(trim($validated['momo_reference'])),
+            ]);
+    }
 
 
 }

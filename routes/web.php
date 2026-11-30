@@ -310,3 +310,5 @@ Route::post('/ma-reservation/{id}/annuler', [PublicBookingController::class, 'ca
 
 // Demande de devis Salles Pro & Événements
 Route::post('/devis-evenement', [PublicBookingController::class, 'storeEventInquiry'])->name('public.event.store');
+// Achat direct de billets de concert / spectacle en ligne
+Route::post('/reserver-spectacle', [PublicBookingController::class, 'storeEventTicketBooking'])->name('public.event.ticket.store');

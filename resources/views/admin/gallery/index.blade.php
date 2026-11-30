@@ -87,7 +87,7 @@
                             </span>
                         </div>
                         <div class="card-body p-3">
-                            <form action="{{ route('admin.gallery.update', $item->id) }}" method="POST" enctype="multipart/form-data">
+                                                      <form action="{{ route('admin.gallery.update', $item->id) }}" method="POST" enctype="multipart/form-data">
                                 @csrf
                                 @method('PUT')
                                 <div class="mb-2">
@@ -106,7 +106,9 @@
                                     <button type="submit" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold">
                                         <i class="bi bi-check-lg me-1"></i> Enregistrer
                                     </button>
+                                </div>
                             </form>
+
                                     <form action="{{ route('admin.gallery.destroy', $item->id) }}" method="POST" onsubmit="return confirm('Supprimer cette photo de l\'album ?');">
                                         @csrf
                                         @method('DELETE')
