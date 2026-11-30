@@ -555,7 +555,7 @@
                         <th class="text-center pe-4 py-3">Action</th>
                     </tr>
                 </thead>
-                <tbody>
+                               <tbody>
                     @php
                         $grandTotalAmount = 0;
                         $grandTotalPaid   = 0;
@@ -569,30 +569,49 @@
                                 $subTotalAmount = 0;
                                 $subTotalPaid   = 0;
                                 $subTotalDue    = 0;
+                                $seenBookingIds = [];
 
-                                $enrichedItems = $items->map(function ($billing) use (&$subTotalAmount, &$subTotalPaid, &$subTotalDue) {
+                                $enrichedItems = $items->map(function ($billing) use (&$subTotalAmount, &$subTotalPaid, &$subTotalDue, &$seenBookingIds) {
                                     $itemPaid  = (float) $billing->amount_paid;
                                     $itemTotal = $itemPaid;
                                     $itemDue   = 0;
                                     $origin    = 'Client Comptoir';
+                                    $countInGroupTotal = true;
 
                                     // 1. Cas Conférence / Séminaire / Coworking
                                     if (in_array($billing->service_type, ['coworking', 'seminaire', 'reunion', 'conference'])) {
-                                        $sb = $billing->spaceBooking;
+                                        $sb = null;
 
-                                        // Secours pour les anciens reçus créés avant l'ajout de space_booking_id
+                                        if (!empty($billing->space_booking_id)) {
+                                            $sb = \Illuminate\Support\Facades\DB::table('space_bookings')
+                                                ->join('conference_spaces', 'space_bookings.space_id', '=', 'conference_spaces.id')
+                                                ->where('space_bookings.id', $billing->space_booking_id)
+                                                ->select('space_bookings.*', 'conference_spaces.name as space_name')
+                                                ->first();
+                                        }
+
+                                        // Secours pour les anciens reçus sans space_booking_id
                                         if (!$sb) {
-                                            $sb = \App\Models\SpaceBooking::with('space')
-                                                ->whereNull('room_id')
-                                                ->where('amount_paid', $itemPaid)
-                                                ->whereDate('created_at', \Carbon\Carbon::parse($billing->created_at)->toDateString())
+                                            $sb = \Illuminate\Support\Facades\DB::table('space_bookings')
+                                                ->join('conference_spaces', 'space_bookings.space_id', '=', 'conference_spaces.id')
+                                                ->whereNull('space_bookings.room_id')
+                                                ->where('space_bookings.amount_paid', $itemPaid)
+                                                ->whereDate('space_bookings.created_at', \Carbon\Carbon::parse($billing->created_at)->toDateString())
+                                                ->select('space_bookings.*', 'conference_spaces.name as space_name')
                                                 ->first();
                                         }
 
                                         if ($sb) {
                                             $itemTotal = (float) $sb->total_amount;
                                             $itemDue   = max(0, $itemTotal - (float) $sb->amount_paid);
-                                            $origin    = ($sb->space->name ?? 'Espace') . ' (' . $sb->client_name . ')';
+                                            $origin    = ($sb->space_name ?? 'Espace') . ' (' . $sb->client_name . ')';
+
+                                            // Évite de compter 2 fois le total prestation dans le sous-total s'il y a 2 reçus pour la même salle
+                                            if (in_array($sb->id, $seenBookingIds)) {
+                                                $countInGroupTotal = false;
+                                            } else {
+                                                $seenBookingIds[] = $sb->id;
+                                            }
                                         }
                                     }
                                     // 2. Cas Commande Restaurant
@@ -613,9 +632,11 @@
                                         $origin = 'Client Lavage Auto Externe';
                                     }
 
-                                    $subTotalAmount += $itemTotal;
-                                    $subTotalPaid   += $itemPaid;
-                                    $subTotalDue    += $itemDue;
+                                    if ($countInGroupTotal) {
+                                        $subTotalAmount += $itemTotal;
+                                        $subTotalDue    += $itemDue;
+                                    }
+                                    $subTotalPaid += $itemPaid;
 
                                     $billing->calc_total  = $itemTotal;
                                     $billing->calc_paid   = $itemPaid;
@@ -670,11 +691,13 @@
                                         <a href="{{ route('billing.print', $billing->id) }}" target="_blank" class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm">
                                             <i class="bi bi-printer-fill me-1"></i> Imprimer
                                         </a>
-                                        @role('Admin')
+                                                                              @role('Admin')
                                         <form action="{{ route('billing.payments.destroy', $billing->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Supprimer ce reçu ?');">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-danger rounded-pill shadow-sm"><i class="bi bi-trash-fill"></i></button>
+                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2 ms-1" title="Supprimer">
+                                                <i class="bi bi-trash-fill"></i>
+                                            </button>
                                         </form>
                                         @endrole
                                     </td>
@@ -682,14 +705,15 @@
                             @endforeach
                         @endif
                     @empty
-                    @endforelse
-
-                    @if($directTransactions->count() === 0)
                         <tr>
-                            <td colspan="9" class="text-center py-4 text-muted small">Aucun encaissement direct hors chambre sur cette période.</td>
+                            <td colspan="9" class="text-center py-5 text-muted">
+                                <i class="bi bi-inbox fs-2 d-block mb-2 opacity-25"></i>
+                                Aucun encaissement direct enregistré sur cette période.
+                            </td>
                         </tr>
-                    @endif
+                    @endforelse
                 </tbody>
+
 
                 @if($directTransactions->count() > 0)
                     <tfoot style="background-color: #d1fae5;" class="border-top border-success border-2">

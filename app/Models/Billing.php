@@ -17,18 +17,18 @@ class Billing extends Model
      *
      * @var array<int, string>
      */
+protected $fillable = [
+    'receipt_number',
+    'room_id',
+    'order_id',
+    'event_ticket_id',
+    'space_booking_id',
+    'service_type',
+    'amount_paid',
+    'payment_method',
+    'status',
+];
 
-    protected $fillable = [
-        'receipt_number',
-        'room_id',
-        'order_id',
-        'event_ticket_id',
-        'space_booking_id', // <-- À AJOUTER ICI
-        'service_type',
-        'amount_paid',
-        'payment_method',
-        'status'
-    ];
 
     /**
      * Générateur automatique de numéro de reçu unique (Format local Ivoirien : REC-AAAAMMJJ-0001)

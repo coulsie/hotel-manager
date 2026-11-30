@@ -58,7 +58,7 @@ class PublicBookingController extends Controller
     /**
      * Enregistrer une réservation en ligne depuis le site web.
      */
-      public function store(Request $request)
+       public function store(Request $request)
     {
         $validated = $request->validate([
             'room_id'          => 'required|exists:rooms,id',
@@ -71,6 +71,12 @@ class PublicBookingController extends Controller
             'provenance'       => 'nullable|string|max:255',
             'destination'      => 'nullable|string|max:255',
             'special_requests' => 'nullable|string|max:1000',
+            'payment_option'   => 'required|in:on_arrival,mobile_money',
+            'momo_operator'    => 'nullable|required_if:payment_option,mobile_money|string|max:50',
+            'momo_reference'   => 'nullable|required_if:payment_option,mobile_money|string|max:100',
+        ], [
+            'momo_operator.required_if'  => 'Veuillez sélectionner votre opérateur Mobile Money (Wave, Orange, MTN ou Moov).',
+            'momo_reference.required_if' => 'Veuillez saisir la référence / ID de votre transfert Mobile Money.',
         ]);
 
         // 1. Vérifier à nouveau que la chambre est toujours libre sur ces dates
@@ -90,9 +96,22 @@ class PublicBookingController extends Controller
         $nights      = max(1, Carbon::parse($validated['check_in_date'])->diffInDays(Carbon::parse($validated['check_out_date'])));
         $totalAmount = (float) $room->price_per_night * $nights;
 
-        $reservation = DB::transaction(function () use ($validated, $room, $nights, $totalAmount) {
-        // 2. Retrouver ou créer la fiche client dans `customers` avec `full_name`
-         // 2. Retrouver le client uniquement si le téléphone ET le nom correspondent (sinon créer une nouvelle fiche)
+        // Calcul de l'acompte Mobile Money (1ère nuit) ou paiement à l'arrivée
+        $depositPaid = 0.00;
+        $paymentNote = 'Règlement prévu à l\'arrivée (Site Web)';
+
+        if ($validated['payment_option'] === 'mobile_money') {
+            $depositPaid = (float) $room->price_per_night;
+            $paymentNote = sprintf(
+                'Acompte Mobile Money (%s) : %s F CFA • Réf Tx : %s',
+                $validated['momo_operator'],
+                number_format($depositPaid, 0, ',', ' '),
+                strtoupper(trim($validated['momo_reference']))
+            );
+        }
+
+        $reservation = DB::transaction(function () use ($validated, $room, $nights, $totalAmount, $depositPaid, $paymentNote) {
+            // 2. Retrouver le client uniquement si le téléphone ET le nom correspondent (sinon créer une nouvelle fiche)
             $cleanPhone = preg_replace('/\s+/', '', trim($validated['phone']));
             $cleanName  = trim($validated['full_name']);
 
@@ -118,8 +137,25 @@ class PublicBookingController extends Controller
                 ]);
             } else {
                 $customerId = $customer->id;
+
+                // Mise à niveau automatique de la fidélité selon l'historique des séjours non annulés
+                $pastStays = Reservation::where('customer_id', $customerId)
+                    ->where('status', '!=', 'cancelled')
+                    ->count();
+
+                $newVipLevel = $pastStays >= 4 ? 'vip' : ($pastStays >= 1 ? 'regular' : $customer->vip_level);
+                if ($newVipLevel !== $customer->vip_level) {
+                    DB::table('customers')->where('id', $customerId)->update([
+                        'vip_level'  => $newVipLevel,
+                        'updated_at' => now(),
+                    ]);
+                }
             }
 
+            $fullRequests = $paymentNote;
+            if (!empty($validated['special_requests'])) {
+                $fullRequests .= ' | Note client : ' . trim($validated['special_requests']);
+            }
 
             // 3. Créer la réservation dans `reservations`
             return Reservation::create([
@@ -129,13 +165,15 @@ class PublicBookingController extends Controller
                 'check_out_date'   => $validated['check_out_date'],
                 'nights'           => $nights,
                 'total_amount'     => $totalAmount,
-                'deposit_paid'     => 0.00,
+                'deposit_paid'     => $depositPaid,
                 'status'           => 'confirmed',
                 'provenance'       => $validated['provenance'] ?? null,
                 'destination'      => $validated['destination'] ?? null,
-                'special_requests' => $validated['special_requests'] ?? 'Réservation effectuée en ligne (Site Web)',
+                'special_requests' => $fullRequests,
             ]);
         });
+
+        $balanceDue = max(0, $totalAmount - $depositPaid);
 
         return redirect()->route('public.booking.index')
             ->with('booking_confirmed', [
@@ -146,7 +184,110 @@ class PublicBookingController extends Controller
                 'check_out' => Carbon::parse($validated['check_out_date'])->format('d/m/Y'),
                 'nights'    => $nights,
                 'total'     => number_format($totalAmount, 0, ',', ' ') . ' F CFA',
+                'deposit'   => number_format($depositPaid, 0, ',', ' ') . ' F CFA',
+                'balance'   => number_format($balanceDue, 0, ',', ' ') . ' F CFA',
             ]);
     }
+
+    /**
+     * Suivi de réservation en ligne par Référence (ex: RES-00005) + Téléphone.
+     */
+    public function manageBooking(Request $request)
+    {
+        $reservation = null;
+        $searched = false;
+
+        if ($request->isMethod('post') || ($request->filled('reference') && $request->filled('phone'))) {
+            $searched = true;
+            $validated = $request->validate([
+                'reference' => 'required|string|max:30',
+                'phone'     => 'required|string|max:50',
+            ]);
+
+            // Extraire l'ID numérique depuis "RES-00005" ou "5"
+            $resId = (int) preg_replace('/[^0-9]/', '', $validated['reference']);
+            $cleanPhone = preg_replace('/\s+/', '', trim($validated['phone']));
+
+            if ($resId > 0) {
+                $candidate = Reservation::with(['customer', 'room'])->find($resId);
+                if ($candidate && $candidate->customer) {
+                    $dbPhone = preg_replace('/\s+/', '', (string) $candidate->customer->phone);
+                    if ($dbPhone === $cleanPhone || str_ends_with($dbPhone, substr($cleanPhone, -8))) {
+                        $reservation = $candidate;
+                    }
+                }
+            }
+        }
+
+        return view('public.manage-booking', compact('reservation', 'searched'));
+    }
+
+    /**
+     * Annulation d'une réservation confirmée par le client avant son check-in.
+     */
+    public function cancelBooking(Request $request, int $id)
+    {
+        $request->validate([
+            'phone' => 'required|string|max:50',
+        ]);
+
+        $reservation = Reservation::with('customer')->findOrFail($id);
+        $cleanPhone = preg_replace('/\s+/', '', trim($request->phone));
+        $dbPhone = preg_replace('/\s+/', '', (string) ($reservation->customer->phone ?? ''));
+
+        if ($dbPhone !== $cleanPhone && !str_ends_with($dbPhone, substr($cleanPhone, -8))) {
+            return back()->with('error', 'Numéro de téléphone invalide pour annuler cette réservation.');
+        }
+
+        if ($reservation->status !== 'confirmed') {
+            return back()->with('error', 'Seules les réservations en attente d\'arrivée (Confirmées) peuvent être annulées en ligne.');
+        }
+
+        $reservation->update([
+            'status'           => 'cancelled',
+            'special_requests' => trim(($reservation->special_requests ?? '') . ' [Annulée en ligne par le client le ' . now()->format('d/m/Y H:i') . ']'),
+        ]);
+
+        return redirect()->route('public.booking.manage', [
+            'reference' => 'RES-' . str_pad($reservation->id, 5, '0', STR_PAD_LEFT),
+            'phone'     => $request->phone,
+        ])->with('success', 'Votre réservation a bien été annulée.');
+    }
+
+    /**
+     * Enregistrement d'une demande de devis pour Salles Pro / Coworking / Spectacles.
+     */
+    public function storeEventInquiry(Request $request)
+    {
+        $validated = $request->validate([
+            'space_type'   => 'required|string|max:100',
+            'event_date'   => 'required|date|after_or_equal:today',
+            'guests_count' => 'required|integer|min:1|max:2000',
+            'full_name'    => 'required|string|max:191',
+            'phone'        => 'required|string|max:191',
+            'email'        => 'nullable|email|max:255',
+            'company_name' => 'nullable|string|max:191',
+            'details'      => 'nullable|string|max:1000',
+        ]);
+
+        DB::table('event_inquiries')->insert([
+            'space_type'   => $validated['space_type'],
+            'event_date'   => $validated['event_date'],
+            'guests_count' => $validated['guests_count'],
+            'full_name'    => $validated['full_name'],
+            'phone'        => $validated['phone'],
+            'email'        => $validated['email'] ?? null,
+            'company_name' => $validated['company_name'] ?? null,
+            'details'      => $validated['details'] ?? null,
+            'status'       => 'pending',
+            'created_at'   => now(),
+            'updated_at'   => now(),
+        ]);
+
+        return redirect()->route('public.booking.index')
+            ->with('event_sent', 'Votre demande de devis pour « ' . $validated['space_type'] . ' » le ' . Carbon::parse($validated['event_date'])->format('d/m/Y') . ' a bien été transmise à notre service commercial. Nous vous recontacterons sous 2h.');
+    }
+
+
 
 }

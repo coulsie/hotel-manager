@@ -335,6 +335,7 @@ class ConferenceSpaceController extends Controller
                 $createdBilling = \App\Models\Billing::create([
                     'receipt_number' => \App\Models\Billing::generateReceiptNumber(),
                     'room_id'        => $booking->room_id,
+                    'space_booking_id' => $booking->id,
                     'service_type'   => $serviceType,
                     'amount_paid'    => $remaining,
                     'payment_method' => $request->input('payment_method', 'cash'),

@@ -168,7 +168,7 @@
         </div>
     </header>
 
-        <div class="container-fluid">
+    <div class="container-fluid">
         <div class="row">
             <!-- Menu latéral -->
             <!-- Menu latéral sécurisé par permissions -->
@@ -177,6 +177,7 @@
                         <ul class="nav flex-column mb-4 px-2">
 
                             <!-- 1. PILOTAGE -->
+
                             @can('voir_dashboard')
                             <li class="nav-item mb-2">
                                 <a class="nav-link {{ Request::is('/') ? 'active fw-bold text-primary' : '' }}" href="{{ url('/') }}">
@@ -185,6 +186,21 @@
                                 </a>
                             </li>
                             @endcan
+
+
+                            <!-- DEVIS SALLES & ÉVÉNEMENTS (Site Web) -->
+                            @php
+                                $pendingEventsCount = \Illuminate\Support\Facades\DB::table('event_inquiries')->where('status', 'pending')->count();
+                            @endphp
+                            <li class="nav-item mb-2">
+                                <a class="nav-link d-flex align-items-center {{ request()->routeIs('admin.inquiries.*') ? 'active fw-bold text-primary' : '' }}" href="{{ route('admin.inquiries.index') }}">
+                                    <i class="bi bi-mic-fill text-warning me-2"></i>
+                                    <span>Devis Salles & Événements</span>
+                                    @if($pendingEventsCount > 0)
+                                        <span class="badge bg-danger rounded-pill ms-auto">{{ $pendingEventsCount }}</span>
+                                    @endif
+                                </a>
+                            </li>
 
                             <!-- 2. RÉCEPTION & CLIENTS (FRONT-OFFICE) -->
                             @canany(['voir_rack', 'gerer_checkin', 'gerer_crm', 'voir_iot'])

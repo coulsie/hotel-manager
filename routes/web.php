@@ -22,6 +22,8 @@ use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\ConferenceSpaceController;
 use App\Http\Controllers\PublicBookingController;
 use App\Http\Controllers\Admin\GalleryController;
+use App\Http\Controllers\Admin\EventInquiryController;
+
 
 // ==========================================================================
 // 0. AUTHENTIFICATION (Accès public)
@@ -257,7 +259,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('conferences/bookings', [ConferenceSpaceController::class, 'storeBooking'])->name('conferences.bookings.store');
     Route::patch('conferences/bookings/{booking}/status', [ConferenceSpaceController::class, 'updateBookingStatus'])->name('conferences.bookings.status');
 
-    Route::get('/qr-code', function (\Illuminate\Http\Request $request) {
+     Route::get('/qr-code', function (\Illuminate\Http\Request $request) {
         $text = (string) $request->query('text', 'https://wave.com');
 
         $generator = new \SimpleSoftwareIO\QrCode\Generator();
@@ -266,14 +268,7 @@ Route::middleware(['auth'])->group(function () {
         return response($svg, 200, ['Content-Type' => 'image/svg+xml']);
     })->name('qr.generate');
 
-
-
-    Route::get('/reserver', [PublicBookingController::class, 'index'])->name('public.booking.index');
-    Route::post('/reserver', [PublicBookingController::class, 'store'])->name('public.booking.store');
-
-
-
-
+    // Administration de la Galerie Album Hôtel
     Route::prefix('admin/gallery')->name('admin.gallery.')->group(function () {
         Route::get('/', [GalleryController::class, 'index'])->name('index');
         Route::post('/', [GalleryController::class, 'store'])->name('store');
@@ -281,15 +276,37 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/{id}', [GalleryController::class, 'destroy'])->name('destroy');
     });
 
+    // Administration des Demandes de Devis Salles & Événements (nommé admin.inquiries.* pour ne pas entrer en conflit avec admin.events.*)
+    Route::prefix('admin/event-inquiries')->name('admin.inquiries.')->group(function () {
+        Route::get('/', [EventInquiryController::class, 'index'])->name('index');
+        Route::post('/{id}/quote', [EventInquiryController::class, 'saveQuote'])->name('quote');
+        Route::get('/{id}/print', [EventInquiryController::class, 'printQuote'])->name('print');
+        Route::post('/{id}/convert', [EventInquiryController::class, 'convertToSpaceBooking'])->name('convert');
+        Route::patch('/{id}/status', [EventInquiryController::class, 'updateStatus'])->name('status');
+        Route::delete('/{id}', [EventInquiryController::class, 'destroy'])->name('destroy');
+    });
 
 });
 
 
 // ==========================================================================
-// 0 BIS. PORTAIL CLIENT EN CHAMBRE (Accès public via QR Code)
+// SECTEUR PUBLIC : PORTAIL CLIENT EN CHAMBRE & VITRINE RÉSERVATION EN LIGNE
 // ==========================================================================
+
+// Portail Client en Chambre (Accès public via QR Code)
 Route::prefix('room-service')->name('guest.')->controller(GuestPortalController::class)->group(function () {
     Route::get('/chambre/{room}', 'showRoomPortal')->name('portal');
     Route::post('/chambre/{room}/order', 'storeRoomOrder')->name('order');
     Route::post('/chambre/{room}/request', 'storeRoomRequest')->name('request');
 });
+
+// Vitrine Publique & Réservation en ligne (accessible aux clients sans connexion)
+Route::get('/reserver', [PublicBookingController::class, 'index'])->name('public.booking.index');
+Route::post('/reserver', [PublicBookingController::class, 'store'])->name('public.booking.store');
+
+// Suivi & Annulation de réservation par le client
+Route::match(['get', 'post'], '/ma-reservation', [PublicBookingController::class, 'manageBooking'])->name('public.booking.manage');
+Route::post('/ma-reservation/{id}/annuler', [PublicBookingController::class, 'cancelBooking'])->name('public.booking.cancel');
+
+// Demande de devis Salles Pro & Événements
+Route::post('/devis-evenement', [PublicBookingController::class, 'storeEventInquiry'])->name('public.event.store');
