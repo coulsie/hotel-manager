@@ -309,59 +309,100 @@ class ReservationController extends Controller
        /**
      * Vérifie si la chambre demandée est libre et propose des alternatives ou signale l'hôtel complet.
      */
-    private function checkRoomAvailability(int $roomId, string $checkIn, string $checkOut, ?int $ignoreReservationId = null): ?string
+       private function checkRoomAvailability(int $roomId, string $checkIn, string $checkOut, ?int $ignoreReservationId = null): ?string
     {
-        $room = Room::findOrFail($roomId);
-        $inFormatted = Carbon::parse($checkIn)->format('d/m/Y');
-        $outFormatted = Carbon::parse($checkOut)->format('d/m/Y');
+        $room         = Room::findOrFail($roomId);
+        $inDate       = Carbon::parse($checkIn)->startOfDay();
+        $outDate      = Carbon::parse($checkOut)->startOfDay();
+        $inStr        = $inDate->toDateString();
+        $outStr       = $outDate->toDateString();
+        $inFormatted  = $inDate->format('d/m/Y');
+        $outFormatted = $outDate->format('d/m/Y');
 
-        // 1. Vérifier si la chambre est en maintenance ou déjà occupée aujourd'hui pour une arrivée immédiate
-        $isUnavailable = ($room->status === 'maintenance')
-            || ($room->status === 'occupied' && Carbon::parse($checkIn)->isToday());
+        // 1. Vérifier si la chambre est en maintenance
+        $isUnavailable = ($room->status === 'maintenance');
 
-        // 2. Vérifier les chevauchements dans la table 'reservations'
+        // 2. Vérifier si la chambre est actuellement occupée sur la période demandée (via carte active ou séjour en cours)
+        if (!$isUnavailable && $room->status === 'occupied') {
+            $activeCard = DB::table('magnetic_cards')
+                ->where('room_id', $roomId)
+                ->where('is_active', 1)
+                ->latest('id')
+                ->first();
+
+            $occStart = $activeCard
+                ? Carbon::parse($activeCard->created_at)->startOfDay()
+                : now()->startOfDay();
+
+            $occEnd = ($activeCard && !empty($activeCard->expires_at))
+                ? Carbon::parse($activeCard->expires_at)->startOfDay()
+                : $occStart->copy()->addDays(max(1, (int) ($activeCard->duration_days ?? 1)));
+
+            if ($occStart->lt($outDate) && $occEnd->gt($inDate)) {
+                $isUnavailable = true;
+            }
+        }
+
+        // 3. Vérifier les réservations existantes (confirmées ou en cours) qui chevauchent la période
         if (!$isUnavailable) {
             $isUnavailable = Reservation::where('room_id', $roomId)
-                ->where('id', '!=', $ignoreReservationId)
+                ->when($ignoreReservationId, fn ($q) => $q->where('id', '!=', $ignoreReservationId))
                 ->whereIn('status', ['confirmed', 'checked_in'])
-                ->where('check_in_date', '<', $checkOut)
-                ->where('check_out_date', '>', $checkIn)
+                ->whereDate('check_in_date', '<', $outStr)
+                ->whereDate('check_out_date', '>', $inStr)
                 ->exists();
         }
 
-        // Si la chambre est libre, aucune erreur
+        // Chambre libre sur toute la période demandée
         if (!$isUnavailable) {
             return null;
         }
 
-        // 3. La chambre est indisponible : chercher toutes les autres chambres libres sur ce créneau
-        $busyRoomIds = Reservation::where('id', '!=', $ignoreReservationId)
+        // 4. Chambre indisponible : rechercher toutes les chambres réellement libres sur ce créneau
+        $busyByReservationIds = Reservation::query()
+            ->when($ignoreReservationId, fn ($q) => $q->where('id', '!=', $ignoreReservationId))
             ->whereIn('status', ['confirmed', 'checked_in'])
-            ->where('check_in_date', '<', $checkOut)
-            ->where('check_out_date', '>', $checkIn)
+            ->whereDate('check_in_date', '<', $outStr)
+            ->whereDate('check_out_date', '>', $inStr)
             ->pluck('room_id')
             ->toArray();
 
-        $freeRoomsQuery = Room::where('status', '!=', 'maintenance')
-            ->whereNotIn('id', $busyRoomIds);
+        $occupiedRooms = Room::where('status', 'occupied')->get();
+        $busyByOccupationIds = [];
 
-        // Exclure également les chambres actuellement occupées si l'arrivée est aujourd'hui
-        if (Carbon::parse($checkIn)->isToday()) {
-            $freeRoomsQuery->where('status', '!=', 'occupied');
+        foreach ($occupiedRooms as $occRoom) {
+            $card = DB::table('magnetic_cards')
+                ->where('room_id', $occRoom->id)
+                ->where('is_active', 1)
+                ->latest('id')
+                ->first();
+
+            $start = $card ? Carbon::parse($card->created_at)->startOfDay() : now()->startOfDay();
+            $end   = ($card && !empty($card->expires_at))
+                ? Carbon::parse($card->expires_at)->startOfDay()
+                : $start->copy()->addDays(max(1, (int) ($card->duration_days ?? 1)));
+
+            if ($start->lt($outDate) && $end->gt($inDate)) {
+                $busyByOccupationIds[] = $occRoom->id;
+            }
         }
 
-        $freeRooms = $freeRoomsQuery->orderBy('number')->get();
+        $allBusyIds = array_unique(array_merge($busyByReservationIds, $busyByOccupationIds));
+
+        $freeRooms = Room::where('status', '!=', 'maintenance')
+            ->whereNotIn('id', $allBusyIds)
+            ->orderBy('number')
+            ->get();
 
         // Cas A : Aucune chambre disponible dans tout l'hôtel
         if ($freeRooms->isEmpty()) {
-            return "INDISPONIBILITÉ HÔTEL : La chambre {$room->number} est occupée et aucune autre chambre n'est disponible dans l'hôtel du {$inFormatted} au {$outFormatted}.";
+            return "INDISPONIBILITÉ HÔTEL : La chambre {$room->number} est occupée ou réservée et aucune autre chambre n'est disponible du {$inFormatted} au {$outFormatted}.";
         }
 
         // Cas B : D'autres chambres sont libres, on affiche la liste pour changer immédiatement
-        $suggestions = $freeRooms->map(fn($r) => "Ch. {$r->number} ({$r->type})")->implode(', ');
-        return "La chambre {$room->number} n'est pas disponible du {$inFormatted} au {$outFormatted}. Veuillez changer de chambre. Chambres libres sur ces dates : {$suggestions}.";
+        $suggestions = $freeRooms->map(fn ($r) => "Ch. {$r->number} ({$r->type})")->implode(', ');
+        return "La chambre {$room->number} n'est pas disponible du {$inFormatted} au {$outFormatted} (déjà réservée ou occupée). Chambres libres sur ces dates : {$suggestions}.";
     }
-
 
 
 public function checkin(Reservation $reservation)
