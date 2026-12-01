@@ -61,6 +61,8 @@ class DashboardController extends Controller
             ->sum('amount');
 
         $netCashToday = $todayCashIn - $todayCashOut;
+        $netProfitToday = $totalTodayRevenue - $todayExpenses;
+        $lowStockItems = DB::table('stock_items')->whereColumn('current_stock', '<=', 'alert_threshold')->orderBy('current_stock')->get();
 
         // Chiffre d'affaires mensuel cumulé
         $monthTotalRevenue = Billing::where('status', 'completed')
@@ -243,6 +245,8 @@ class DashboardController extends Controller
             'totalTodayRevenue',
             'todayExpenses',
             'netCashToday',
+            'netProfitToday',
+            'lowStockItems',
             'revPar',
             'adr',
             'monthTotalRevenue',

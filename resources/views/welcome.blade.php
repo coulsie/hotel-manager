@@ -3,6 +3,39 @@
 @section('title', 'Tableau de Bord Statistique - Hotel Manager')
 
 @section('content')
+@if(isset($lowStockItems) && $lowStockItems->count() > 0)
+    <div class="alert alert-danger border-0 shadow-sm rounded-4 d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <i class="bi bi-exclamation-octagon-fill me-2 fs-5"></i>
+            <strong>Alerte Stock Minimum ({{ $lowStockItems->count() }} article(s)) :</strong>
+            @foreach($lowStockItems->take(5) as $ls)
+                <span class="badge bg-white text-danger border border-danger ms-1">{{ $ls->name }} ({{ $ls->current_stock }} {{ $ls->unit }})</span>
+            @endforeach
+        </div>
+        <a href="{{ route('stock.index') }}" class="btn btn-sm btn-danger rounded-pill fw-bold px-3">Gérer le Stock</a>
+    </div>
+@endif
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-primary">
+            <div class="small text-uppercase text-muted fw-bold">Recettes Brutes (Aujourd'hui)</div>
+            <div class="h5 fw-bold text-primary mb-0 mt-1">{{ number_format($totalTodayRevenue ?? 0, 0, ',', ' ') }} F CFA</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-danger">
+            <div class="small text-uppercase text-muted fw-bold">Dépenses & Sorties (Aujourd'hui)</div>
+            <div class="h5 fw-bold text-danger mb-0 mt-1">- {{ number_format($todayExpenses ?? 0, 0, ',', ' ') }} F CFA</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 p-3 text-white" style="background: linear-gradient(135deg, #065f46 0%, #059669 100%);">
+            <div class="small text-uppercase text-white-50 fw-bold">Bénéfice Net Réel du Jour</div>
+            <div class="h5 fw-bold mb-0 mt-1">{{ number_format($netProfitToday ?? 0, 0, ',', ' ') }} F CFA</div>
+        </div>
+    </div>
+</div>
 <!-- En-tête de bienvenue et actions rapides -->
 <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-2 pb-3 mb-4 border-bottom">
     <div>

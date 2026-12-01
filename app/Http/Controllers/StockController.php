@@ -146,6 +146,7 @@ class StockController extends Controller
         });
 
         $label = $validated['type'] === 'in' ? 'Entrée en stock' : ($validated['type'] === 'out' ? 'Sortie de stock' : 'Perte / Casse');
+        \App\Models\AuditLog::record('MOUVEMENT_STOCK', 'Stocks & Économat', $item->name, "{$label} : {$validated['quantity']} {$item->unit} (Service : " . ($validated['department'] ?? 'Général') . ").");
         return back()->with('success', "{$label} enregistrée pour '{$item->name}'.");
     }
 }

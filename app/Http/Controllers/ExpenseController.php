@@ -93,6 +93,7 @@ class ExpenseController extends Controller
             'updated_at'     => now(),
         ]);
 
+        \App\Models\AuditLog::record('ENREGISTREMENT_DEPENSE', 'Dépenses & Caisse', $validated['description'] ?? 'Dépense', "Montant : " . number_format((float)($validated['amount'] ?? 0), 0, ',', ' ') . " F CFA.");
         return back()->with('success', "Dépense enregistrée (Bon de sortie n° {$voucherNumber}).");
     }
 
@@ -103,6 +104,7 @@ class ExpenseController extends Controller
     {
         DB::table('expenses')->where('id', $id)->delete();
 
+        \App\Models\AuditLog::record('ENREGISTREMENT_DEPENSE', 'Dépenses & Caisse', $validated['description'] ?? 'Dépense', "Montant : " . number_format((float)($validated['amount'] ?? 0), 0, ',', ' ') . " F CFA.");
         return back()->with('success', 'Bon de dépense supprimé.');
     }
 
@@ -132,6 +134,7 @@ class ExpenseController extends Controller
             'updated_at'     => now(),
         ]);
 
+        \App\Models\AuditLog::record('ENREGISTREMENT_DEPENSE', 'Dépenses & Caisse', $validated['description'] ?? 'Dépense', "Montant : " . number_format((float)($validated['amount'] ?? 0), 0, ',', ' ') . " F CFA.");
         return back()->with('success', 'Le bon de dépense a été modifié avec succès.');
     }
 
