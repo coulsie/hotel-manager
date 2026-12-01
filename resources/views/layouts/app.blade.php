@@ -479,7 +479,24 @@
                                 </a>
                             </li>
 
-                        </ul>
+                            @role('admin')
+    <li class="nav-item mt-2 pt-2 border-top border-secondary">
+        <a class="nav-link {{ request()->routeIs('admin.security.*') ? 'active fw-bold text-warning' : '' }}" href="{{ route('admin.security.index') }}">
+            <i class="bi bi-shield-lock-fill me-2 text-warning"></i> Sécurité & Rôles
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {{ request()->routeIs('admin.audit.*') ? 'active fw-bold text-warning' : '' }}" href="{{ route('admin.audit.logs') }}">
+            <i class="bi bi-activity me-2 text-danger"></i> Journal d'Audit
+        </a>
+    </li>
+    @endrole
+    <li class="nav-item">
+        <a class="nav-link {{ request()->routeIs('admin.reminders.*') ? 'active fw-bold text-warning' : '' }}" href="{{ route('admin.reminders.index') }}">
+            <i class="bi bi-whatsapp me-2 text-success"></i> Rappels Arrivées J-1
+        </a>
+    </li>
+</ul>
                     </div>
                 </nav>
 

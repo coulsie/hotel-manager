@@ -642,6 +642,8 @@ public function storeRoomPayment(Request $request, $roomId)
     });
 
     // 5. Redirection vers le Grand Livre (payments.blade.php) avec impression du reçu
+    \App\Models\AuditLog::record('ENCAISSEMENT_CHAMBRE', 'Facturation', "Reçu {$billing->receipt_number} • Ch. {$room->number}", "Encaissement de " . number_format((float)$billing->amount_paid, 0, ',', ' ') . " F CFA (Mode : {$billing->payment_method}).");
+
     return redirect()->route('billing.payments')
         ->with('success', "Encaissement Hébergement validé (Reçu n° {$billing->receipt_number}). La chambre reste attribuée jusqu'à la fin du séjour.")
         ->with('print_billing_id', $billing->id);
@@ -720,11 +722,34 @@ public function storeRoomPayment(Request $request, $roomId)
 
     public function destroyPayment($id)
     {
+        $user = auth()->user();
+        if (!$user || (!$user->hasRole('admin') && !$user->can('supprimer_recu'))) {
+            \App\Models\AuditLog::record(
+                'TENTATIVE_SUPPRESSION_REFUSEE',
+                'Facturation',
+                "Reçu ID #{$id}",
+                "Tentative non autorisée de suppression de reçu bloquée par RBAC."
+            );
+            return redirect()->route('billing.payments')
+                ->with('error', "Accès refusé : seul un Directeur / Administrateur est habilité à supprimer un reçu officiel.");
+        }
+
         $billing = \App\Models\Billing::findOrFail($id);
+        $receiptNum = $billing->receipt_number;
+        $amount     = number_format((float) $billing->amount_paid, 0, ',', ' ') . ' F CFA';
+        $service    = $billing->service_type;
+
         $billing->delete();
 
+        \App\Models\AuditLog::record(
+            'SUPPRESSION_RECU',
+            'Facturation',
+            "Reçu {$receiptNum}",
+            "Suppression définitive du reçu {$receiptNum} ({$amount} • Service : {$service})."
+        );
+
         return redirect()->route('billing.payments')
-            ->with('success', "La ligne du reçu n° {$billing->receipt_number} a été supprimée du Grand Livre.");
+            ->with('success', "La ligne du reçu n° {$receiptNum} a été supprimée du Grand Livre (action journalisée).");
     }
 
 

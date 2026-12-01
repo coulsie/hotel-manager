@@ -314,3 +314,16 @@ Route::post('/devis-evenement', [PublicBookingController::class, 'storeEventInqu
 Route::post('/reserver-spectacle', [PublicBookingController::class, 'storeEventTicketBooking'])->name('public.event.ticket.store');
 
 Route::post('/billing/show-booking/{id}/pay', [\App\Http\Controllers\BillingController::class, 'payShowBooking'])->middleware('auth')->name('billing.show_booking.pay');
+
+Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/security', [\App\Http\Controllers\AdminSecurityController::class, 'index'])->name('security.index');
+    Route::post('/security/users', [\App\Http\Controllers\AdminSecurityController::class, 'storeUser'])->name('security.user.store');
+    Route::post('/security/users/{user}/role', [\App\Http\Controllers\AdminSecurityController::class, 'updateUserRole'])->name('security.user.role');
+    Route::post('/security/roles/{role}/permissions', [\App\Http\Controllers\AdminSecurityController::class, 'updateRolePermissions'])->name('security.role.permissions');
+    Route::get('/audit-logs', [\App\Http\Controllers\AdminSecurityController::class, 'auditLogs'])->name('audit.logs');
+});
+
+Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/reminders', [\App\Http\Controllers\CustomerCommunicationController::class, 'reminders'])->name('reminders.index');
+    Route::post('/reminders/{id}/sent', [\App\Http\Controllers\CustomerCommunicationController::class, 'markReminderSent'])->name('reminders.sent');
+});
