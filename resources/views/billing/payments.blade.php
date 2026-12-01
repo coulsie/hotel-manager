@@ -357,9 +357,6 @@
     </div>
 </div>
 
-
-
-
 <!-- RUBRIQUE : RÉSERVATIONS & ARRHES -->
 <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
         <div class="card-header text-white py-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2" style="background: linear-gradient(135deg, #ea580c 0%, #f97316 100%);">

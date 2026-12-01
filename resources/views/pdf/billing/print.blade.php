@@ -48,21 +48,33 @@
 
             // CAS A : Hébergement / Chambre
             if ($billing->room_id && in_array($billing->service_type, ['room_booking', 'reservation_deposit'])) {
-                // Vérifier si ce reçu correspond à l'acompte d'une réservation créée au même moment (± 1 minute)
-                $matchingReservation = \App\Models\Reservation::where('room_id', $billing->room_id)
-                    ->whereBetween('created_at', [
-                        \Carbon\Carbon::parse($billing->created_at)->subMinute(),
-                        \Carbon\Carbon::parse($billing->created_at)->addMinute(),
-                    ])
+                $matchingReservation = \App\Models\Reservation::with('customer')
+                    ->where('room_id', $billing->room_id)
+                    ->where(function ($q) use ($billing) {
+                        $q->whereBetween('created_at', [
+                            \Carbon\Carbon::parse($billing->created_at)->subMinutes(5),
+                            \Carbon\Carbon::parse($billing->created_at)->addMinutes(5),
+                        ])->orWhere(function ($sub) use ($billing) {
+                            $sub->where('deposit_paid', (float) $billing->amount_paid)
+                                ->where('status', '!=', 'cancelled');
+                        });
+                    })
+                    ->latest('id')
                     ->first();
 
-                if ($matchingReservation) {
-                    $prestationLabel = "Arrhes Réservation Ch. {$billing->room->number} ({$matchingReservation->nights} nuit" . ($matchingReservation->nights > 1 ? 's' : '') . ")";
+                if ($matchingReservation && ($billing->service_type === 'reservation_deposit' || $matchingReservation->status === 'confirmed')) {
+                    $custName   = $matchingReservation->customer->full_name ?? '';
+                    $custPhone  = $matchingReservation->customer->phone ?? '';
+                    $clientName = trim($custName . ($custPhone ? " ({$custPhone})" : ''));
+
+                    $dIn  = \Carbon\Carbon::parse($matchingReservation->check_in_date)->format('d/m/Y');
+                    $dOut = \Carbon\Carbon::parse($matchingReservation->check_out_date)->format('d/m/Y');
+
+                    $prestationLabel = "Arrhes Réservation Ch. {$billing->room->number} ({$matchingReservation->nights} nuit" . ($matchingReservation->nights > 1 ? 's' : '') . ") - Du {$dIn} au {$dOut}";
                     $totalCost       = (float) $matchingReservation->total_amount;
                     $alreadyPaid     = (float) $billing->amount_paid;
                     $remaining       = max(0, $totalCost - $alreadyPaid);
                 } else {
-                    // Sinon, règlement sur place d'un séjour en cours
                     $activeReservation = \App\Models\Reservation::where('room_id', $billing->room_id)
                         ->whereIn('status', ['checked_in', 'completed'])
                         ->whereDate('check_in_date', '<=', $billing->created_at)

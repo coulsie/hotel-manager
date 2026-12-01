@@ -127,7 +127,7 @@ class BillingController extends Controller
             // Paiements encaissés APRÈS la création de la réservation (évite le double comptage de l'acompte)
             $cutoffDate = $checkedInReservation
                 ? Carbon::parse($checkedInReservation->created_at)->addSeconds(5)
-                : $stayStartDate->copy()->subSeconds(5);
+                : $stayStartDate->copy()->subMinutes(5);
 
             $stayPayments = Billing::where('room_id', $room->id)
                 ->where('service_type', 'room_booking')
@@ -225,69 +225,80 @@ class BillingController extends Controller
     $allBillings = $query->latest()->get();
     $periodTotal = $allBillings->sum('amount_paid');
 
-    // 5. REGROUPEMENT PAR DOSSIER CHAMBRE (Séjours en cours, passés, extras, salles pro et réservations avec acompte)
+       // 5. REGROUPEMENT PAR SÉJOUR HÉBERGEMENT (Séjours en cours 'checked_in' + Séjours clôturés 'completed')
     $roomAccounts = [];
 
-    $billingRoomIds      = $allBillings->whereNotNull('room_id')->pluck('room_id');
-    $checkedInRoomIds    = Reservation::where('status', 'checked_in')->pluck('room_id');
-    $occupiedRoomIds     = Room::where('status', 'occupied')->pluck('id');
-    $extraServiceRoomIds = \App\Models\ExtraService::whereNotNull('room_id')->pluck('room_id');
-    $activityRoomIds     = DB::table('activity_bookings')->whereNotNull('room_id')->pluck('room_id');
-    $spaceRoomIds        = DB::table('space_bookings')->whereNotNull('room_id')->where('status', '!=', 'cancelled')->pluck('room_id');
+    $staysQuery = Reservation::with(['customer', 'room'])
+        ->whereIn('status', ['checked_in', 'completed']);
 
-    $allRelevantRoomIds = $billingRoomIds
-        ->merge($checkedInRoomIds)
-        ->merge($occupiedRoomIds)
-        ->merge($extraServiceRoomIds)
-        ->merge($activityRoomIds)
-        ->merge($spaceRoomIds)
-        ->unique();
+    // Appliquer le filtre de période uniquement aux séjours déjà clôturés (les séjours en cours restent toujours visibles)
+    if ($request->filled('period')) {
+        $staysQuery->where(function ($q) use ($request) {
+            $q->where('status', 'checked_in')
+              ->orWhere(function ($sub) use ($request) {
+                  $sub->where('status', 'completed');
+                  if ($request->input('period') === 'daily') {
+                      $sub->whereDate('updated_at', Carbon::today());
+                  } elseif ($request->input('period') === 'weekly') {
+                      $sub->whereBetween('updated_at', [Carbon::now()->startOfWeek(), Carbon::now()->endOfWeek()]);
+                  } elseif ($request->input('period') === 'monthly') {
+                      $sub->whereMonth('updated_at', Carbon::now()->month)
+                          ->whereYear('updated_at', Carbon::now()->year);
+                  }
+              });
+        });
+    }
 
-    foreach ($allRelevantRoomIds as $roomId) {
-        $room = Room::find($roomId);
+    if ($request->filled('search')) {
+        $search = $request->input('search');
+        $staysQuery->whereHas('room', function ($r) use ($search) {
+            $r->where('number', 'LIKE', "%{$search}%");
+        });
+    }
+
+    $stays = $staysQuery->orderByDesc('id')->get();
+
+    foreach ($stays as $stay) {
+        $room = $stay->room;
         if (!$room) {
             continue;
         }
 
-        $transactions = $allBillings->where('room_id', $roomId);
+        $days         = max(1, (int) $stay->nights);
+        $roomBaseCost = $room->price_per_night * $days;
+        $stayStart    = Carbon::parse($stay->created_at)->subMinutes(5);
+        $stayEnd      = ($stay->status === 'completed') ? Carbon::parse($stay->updated_at)->addSeconds(5) : now()->addMinute();
 
-        // Réservation en cours (checked_in) ou confirmée (confirmed) associée à cette chambre
-        $activeOrFutureRes = Reservation::where('room_id', $roomId)
-            ->whereIn('status', ['checked_in', 'confirmed'])
-            ->latest('id')
-            ->first();
+        // Consommations & extras strictement compris dans l'intervalle de CE séjour
+        $roomOrders = Order::where('room_id', $room->id)
+            ->whereBetween('created_at', [$stayStart, $stayEnd])
+            ->with('restaurantTable')
+            ->get();
 
-        $activeCard = DB::table('magnetic_cards')
-            ->where('room_id', $roomId)
-            ->where('is_active', 1)
-            ->latest('id')
-            ->first();
+        $roomExtraServices = \App\Models\ExtraService::where('room_id', $room->id)
+            ->whereBetween('created_at', [$stayStart, $stayEnd])
+            ->get();
 
-        // Calcul exact des nuits et du coût chambre : Réservation active -> Carte active -> Dernière carte -> 1 nuit
-        if ($activeOrFutureRes) {
-            $days = max(1, (int) $activeOrFutureRes->nights);
-            $roomBaseCost = $room->price_per_night * $days;
-        } elseif ($activeCard && (int) $activeCard->duration_days > 0) {
-            $days = (int) $activeCard->duration_days;
-            $roomBaseCost = $room->price_per_night * $days;
-        } else {
-            $lastCard = DB::table('magnetic_cards')->where('room_id', $roomId)->latest('id')->first();
-            $days = $lastCard ? (int) ($lastCard->duration_days ?? 1) : 1;
-            $roomBaseCost = $room->price_per_night * $days;
-        }
+        $roomActivities = DB::table('activity_bookings')
+            ->where('room_id', $room->id)
+            ->whereBetween('created_at', [$stayStart, $stayEnd])
+            ->get();
 
-        // Commandes Restaurant, Prestations Pressing/Auto, Activités & Salles Pro liées à la chambre
-        $roomOrders        = Order::where('room_id', $roomId)->with('restaurantTable')->get();
-        $roomExtraServices = \App\Models\ExtraService::where('room_id', $roomId)->get();
-        $roomActivities    = DB::table('activity_bookings')->where('room_id', $roomId)->get();
         $roomSpaceBookings = DB::table('space_bookings')
             ->join('conference_spaces', 'space_bookings.space_id', '=', 'conference_spaces.id')
-            ->where('space_bookings.room_id', $roomId)
+            ->where('space_bookings.room_id', $room->id)
             ->where('space_bookings.status', '!=', 'cancelled')
+            ->whereBetween('space_bookings.created_at', [$stayStart, $stayEnd])
             ->select('space_bookings.*', 'conference_spaces.name as space_name', 'conference_spaces.category as space_category')
             ->get();
 
-        $roomOtherBillings = $transactions->whereNotIn('service_type', [
+        $stayBillings = Billing::where('room_id', $room->id)
+            ->where('status', 'completed')
+            ->whereBetween('created_at', [$stayStart, $stayEnd])
+            ->latest()
+            ->get();
+
+        $roomOtherBillings = $stayBillings->whereNotIn('service_type', [
             'room_booking',
             'reservation_deposit',
             'pressing',
@@ -301,26 +312,21 @@ class BillingController extends Controller
             'boutique',
         ]);
 
-        // Total Engagement Extras = Toutes les prestations liées à la chambre + spectacles (0 doublon)
         $extrasTotal = $roomOrders->sum('total_amount')
                      + $roomExtraServices->sum('total_amount')
                      + $roomActivities->sum('total_amount')
                      + $roomSpaceBookings->sum('total_amount')
                      + $roomOtherBillings->sum('amount_paid');
 
-        // Engagement global (Chambre + Extras)
-        $totalEngagement = $roomBaseCost + $extrasTotal;
+        $totalEngagement    = $roomBaseCost + $extrasTotal;
+        $reservationDeposit = (float) $stay->deposit_paid;
 
-        $reservationDeposit = $activeOrFutureRes ? (float) $activeOrFutureRes->deposit_paid : 0;
-
-        // Total déjà payé (sans double compter l'acompte déjà inclus dans $transactions)
-        $totalPaid = $transactions->sum('amount_paid');
+        $totalPaid = $stayBillings->sum('amount_paid');
         if ($totalPaid < $reservationDeposit) {
             $totalPaid = $reservationDeposit;
         }
 
-        // Reste à payer (0 F uniquement si la chambre est libre ET sans réservation future en attente)
-        $remaining = ($room->status === 'available' && !$activeOrFutureRes)
+        $remaining = ($stay->status === 'completed')
             ? 0
             : max(0, $totalEngagement - $totalPaid);
 
@@ -338,14 +344,14 @@ class BillingController extends Controller
             'reservation_deposit' => $reservationDeposit,
             'total_paid'          => $totalPaid,
             'remaining'           => $remaining,
-            'transactions'        => $transactions,
+            'transactions'        => $stayBillings,
         ];
     }
 
-    // 5 bis. RUBRIQUE RÉSERVATIONS, ARRIVÉES & SUIVI DES ARRHES
+    // 5 bis. RUBRIQUE RÉSERVATIONS, ARRIVÉES & SUIVI DES ARRHES (Uniquement les réservations à venir 'confirmed')
     $reservations = Reservation::with(['customer', 'room'])
         ->where(function ($q) {
-            $q->whereIn('status', ['confirmed', 'checked_in'])
+            $q->where('status', 'confirmed')
               ->orWhere(function ($sub) {
                   $sub->where('status', 'cancelled')->where('deposit_paid', '>', 0);
               });
@@ -358,37 +364,13 @@ class BillingController extends Controller
         $depositBillings = Billing::where('room_id', $res->room_id)
             ->whereIn('service_type', ['room_booking', 'reservation_deposit'])
             ->where('status', 'completed')
-            ->where('created_at', '>=', Carbon::parse($res->created_at)->subSeconds(5))
+            ->where('created_at', '>=', Carbon::parse($res->created_at)->subMinutes(5))
             ->orderBy('created_at', 'asc')
             ->get();
 
         $effectiveNights = (int) $res->nights;
         $effectiveTotal  = (float) $res->total_amount;
-
-        if ($res->status === 'checked_in') {
-            // Synchronisation avec la carte magnétique active (en cas de prolongation ou réduction de séjour)
-            $activeCard = DB::table('magnetic_cards')
-                ->where('room_id', $res->room_id)
-                ->where('is_active', 1)
-                ->latest('id')
-                ->first();
-
-            if ($activeCard && (int) $activeCard->duration_days > 0 && $res->room) {
-                $effectiveNights = (int) $activeCard->duration_days;
-                $effectiveTotal  = $effectiveNights * (float) $res->room->price_per_night;
-            }
-
-            // Paiements complémentaires encaissés après la création de la réservation
-            $afterBookingPayments = Billing::where('room_id', $res->room_id)
-                ->whereIn('service_type', ['room_booking', 'reservation_deposit'])
-                ->where('status', 'completed')
-                ->where('created_at', '>', Carbon::parse($res->created_at)->addSeconds(5))
-                ->sum('amount_paid');
-
-            $totalPaid = (float) $res->deposit_paid + $afterBookingPayments;
-        } else {
-            $totalPaid = (float) $res->deposit_paid;
-        }
+        $totalPaid       = (float) $res->deposit_paid;
 
         if ($res->status === 'cancelled') {
             $effectiveTotal = (float) $res->deposit_paid;
@@ -406,6 +388,8 @@ class BillingController extends Controller
             'billings'         => $depositBillings,
         ];
     }
+
+
     // 6. VENTES DIRECTES HORS CHAMBRE (utilise directement $allBillings filtré à l'étape 4)
     $directTransactions = $allBillings->whereNull('room_id');
 
@@ -523,8 +507,8 @@ class BillingController extends Controller
       // 4. Déduction des règlements (sans doubler l'acompte initial déjà enregistré dans billings)
     $reservationDeposit = $activeReservation ? (float) $activeReservation->deposit_paid : 0;
     $cutoffDate = $activeReservation
-        ? Carbon::parse($activeReservation->created_at)->subSeconds(5)
-        : $stayStartDate->copy()->subSeconds(5);
+        ? Carbon::parse($activeReservation->created_at)->subMinutes(5)
+        : $stayStartDate->copy()->subMinutes(5);
 
     // Tous les paiements enregistrés dans billings pour ce séjour
     $allStayBillings = Billing::where('room_id', $room->id)
@@ -890,7 +874,7 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
 
         $cutoffDate = $checkedInReservation
             ? Carbon::parse($checkedInReservation->created_at)->addSeconds(5)
-            : $stayStartDate->copy()->subSeconds(5);
+            : $stayStartDate->copy()->subMinutes(5);
 
         $stayPayments = Billing::where('room_id', $room->id)
             ->where('service_type', 'room_booking')
