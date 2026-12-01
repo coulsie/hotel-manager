@@ -238,10 +238,11 @@
                                                 $hasServices   = isset($account['extra_services']) && $account['extra_services']->count() > 0;
                                                 $hasActivities = isset($account['activities']) && $account['activities']->count() > 0;
                                                 $hasSpaces     = isset($account['space_bookings']) && $account['space_bookings']->count() > 0;
+                                                $hasShows      = isset($account['show_bookings']) && $account['show_bookings']->count() > 0;
                                                 $hasOthers     = isset($account['other_billings']) && $account['other_billings']->count() > 0;
                                             @endphp
 
-                                            @if($hasOrders || $hasServices || $hasActivities || $hasSpaces || $hasOthers)
+                                            @if($hasOrders || $hasServices || $hasActivities || $hasSpaces || $hasShows || $hasOthers)
                                                 <ul class="list-group list-group-flush">
                                                     @if($hasOrders)
                                                         @foreach($account['orders'] as $ord)
@@ -287,6 +288,21 @@
                                                                     <small class="text-muted">({{ \Carbon\Carbon::parse($sp->booking_date)->format('d/m') }} {{ substr($sp->start_time, 0, 5) }}-{{ substr($sp->end_time, 0, 5) }})</small>
                                                                 </div>
                                                                 <span class="fw-bold" style="color: #4338ca;">{{ number_format($sp->total_amount, 0, ',', ' ') }} F</span>
+                                                            </li>
+                                                        @endforeach
+                                                    @endif
+
+                                                    @if($hasShows)
+                                                        @foreach($account['show_bookings'] as $shw)
+                                                            <li class="list-group-item d-flex justify-content-between align-items-center py-2 px-0 small">
+                                                                <div>
+                                                                    <span class="badge text-white me-1" style="background-color: #db2777;">🎟️ SPECTACLE</span>
+                                                                    <span class="fw-semibold text-dark">{{ $shw->event_title ?? 'Concert / Spectacle' }} ({{ strtoupper($shw->ticket_type) }})</span>
+                                                                    @if(!empty($shw->seat_number))
+                                                                        <small class="text-muted">• Place {{ $shw->seat_number }}</small>
+                                                                    @endif
+                                                                </div>
+                                                                <span class="fw-bold" style="color: #be185d;">{{ number_format($shw->amount_paid, 0, ',', ' ') }} F</span>
                                                             </li>
                                                         @endforeach
                                                     @endif

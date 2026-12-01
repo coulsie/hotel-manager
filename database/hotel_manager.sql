@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Hôte : 127.0.0.1:3307
--- Généré le : lun. 30 nov. 2026 à 13:55
+-- Généré le : mar. 01 déc. 2026 à 12:10
 -- Version du serveur : 11.4.9-MariaDB
 -- Version de PHP : 8.3.28
 
@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS `billings` (
   KEY `billings_event_ticket_id_foreign` (`event_ticket_id`),
   KEY `room_id` (`room_id`),
   KEY `billings_space_booking_id_foreign` (`space_booking_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=39 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `billings`
@@ -94,7 +94,25 @@ INSERT INTO `billings` (`id`, `receipt_number`, `room_id`, `order_id`, `event_ti
 (14, 'REC-20261125-0001', 4, NULL, NULL, NULL, 'room_booking', 111000.00, 'cash', 'completed', '2026-11-25 10:38:30', '2026-11-25 10:38:30'),
 (15, 'REC-20261125-0002', NULL, NULL, NULL, 2, 'coworking', 25000.00, 'wave', 'completed', '2026-11-25 13:17:44', '2026-11-25 13:17:44'),
 (16, 'REC-20261125-0003', NULL, NULL, NULL, 3, 'coworking', 10000.00, 'cash', 'completed', '2026-11-25 13:24:59', '2026-11-25 13:24:59'),
-(20, 'REC-20261130-0004', NULL, NULL, NULL, 5, 'seminaire', 200000.00, 'cash', 'completed', '2026-11-30 13:19:32', '2026-11-30 13:19:32');
+(23, 'REC-20261130-0007', NULL, NULL, NULL, 4, 'seminaire', 250000.00, 'cash', 'completed', '2026-11-30 15:17:49', '2026-11-30 15:17:49'),
+(22, 'REC-20261130-0006', 4, NULL, NULL, NULL, 'room_booking', 75000.00, 'cash', 'completed', '2026-11-30 15:16:21', '2026-11-30 15:16:21'),
+(21, 'REC-20261130-0005', 10, NULL, NULL, NULL, 'room_booking', 75000.00, 'cash', 'completed', '2026-11-30 14:00:21', '2026-11-30 14:00:21'),
+(20, 'REC-20261130-0004', NULL, NULL, NULL, 5, 'seminaire', 200000.00, 'cash', 'completed', '2026-11-30 13:19:32', '2026-11-30 13:19:32'),
+(24, 'REC-20261130-0008', NULL, NULL, NULL, 2, 'coworking', 62500.00, 'cash', 'completed', '2026-11-30 15:17:53', '2026-11-30 15:17:53'),
+(25, 'REC-20261130-0009', NULL, NULL, NULL, 3, 'coworking', 42500.00, 'cash', 'completed', '2026-11-30 15:17:57', '2026-11-30 15:17:57'),
+(26, 'REC-20261130-0010', NULL, NULL, NULL, 5, 'seminaire', 252500.00, 'cash', 'completed', '2026-11-30 15:18:01', '2026-11-30 15:18:01'),
+(27, 'REC-20261130-0011', 2, NULL, NULL, NULL, 'room_booking', 180000.00, 'cash', 'completed', '2026-11-30 15:19:03', '2026-11-30 15:19:03'),
+(28, 'REC-20261130-0012', 1, NULL, NULL, NULL, 'room_booking', 45000.00, 'cash', 'completed', '2026-11-30 15:23:16', '2026-11-30 15:23:16'),
+(29, 'REC-20261130-0013', 11, NULL, NULL, NULL, 'room_booking', 25000.00, 'cash', 'completed', '2026-11-30 15:23:31', '2026-11-30 15:23:31'),
+(30, 'REC-20261130-0014', 10, NULL, NULL, NULL, 'room_booking', 100000.00, 'cash', 'completed', '2026-11-30 15:24:13', '2026-11-30 15:24:13'),
+(31, 'REC-20261201-0001', 1, NULL, NULL, NULL, 'room_booking', 72000.00, 'mtn_momo', 'completed', '2026-12-01 08:48:57', '2026-12-01 08:48:57'),
+(32, 'REC-20261201-0002', 13, NULL, NULL, NULL, 'reservation_deposit', 50000.00, 'wave', 'completed', '2026-12-01 09:42:19', '2026-12-01 09:42:19'),
+(33, 'REC-20261201-0003', 4, NULL, NULL, NULL, 'reservation_deposit', 75000.00, 'wave', 'completed', '2026-12-01 09:42:19', '2026-12-01 09:42:19'),
+(34, 'REC-20261201-0004', 4, 4, NULL, NULL, 'restaurant', 96000.00, 'cash', 'completed', '2026-12-01 09:56:10', '2026-12-01 09:56:10'),
+(35, 'REC-20261201-0005', 4, NULL, NULL, NULL, 'show_ticket', 100000.00, 'cash', 'completed', '2026-12-01 10:39:07', '2026-12-01 10:39:07'),
+(36, 'REC-20261201-0006', NULL, NULL, NULL, 6, 'coworking', 25000.00, 'cash', 'completed', '2026-12-01 11:13:21', '2026-12-01 11:13:21'),
+(37, 'REC-20261201-0007', NULL, NULL, NULL, 6, 'coworking', 50000.00, 'cash', 'completed', '2026-12-01 11:13:54', '2026-12-01 11:13:54'),
+(38, 'REC-20261201-0008', NULL, NULL, NULL, 7, 'seminaire', 55000.00, 'card', 'completed', '2026-12-01 11:25:12', '2026-12-01 11:25:12');
 
 -- --------------------------------------------------------
 
@@ -116,7 +134,7 @@ CREATE TABLE IF NOT EXISTS `cache` (
 --
 
 INSERT INTO `cache` (`key`, `value`, `expiration`) VALUES
-('laravel-cache-spatie.permission.cache', 'a:3:{s:5:\"alias\";a:4:{s:1:\"a\";s:2:\"id\";s:1:\"b\";s:4:\"name\";s:1:\"c\";s:10:\"guard_name\";s:1:\"r\";s:5:\"roles\";}s:11:\"permissions\";a:19:{i:0;a:4:{s:1:\"a\";i:5;s:1:\"b\";s:17:\"configurer_salles\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:1;a:4:{s:1:\"a\";i:24;s:1:\"b\";s:17:\"gerer_conferences\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:2;a:4:{s:1:\"a\";i:7;s:1:\"b\";s:14:\"voir_dashboard\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:4:{i:0;i:1;i:1;i:2;i:2;i:3;i:3;i:4;}}i:3;a:4:{s:1:\"a\";i:8;s:1:\"b\";s:13:\"gerer_checkin\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:4;a:4:{s:1:\"a\";i:9;s:1:\"b\";s:8:\"voir_iot\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:5;a:4:{s:1:\"a\";i:10;s:1:\"b\";s:13:\"voir_chambres\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:6;a:4:{s:1:\"a\";i:11;s:1:\"b\";s:12:\"gerer_menage\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:7;a:4:{s:1:\"a\";i:12;s:1:\"b\";s:18:\"gerer_restauration\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:8;a:4:{s:1:\"a\";i:13;s:1:\"b\";s:14:\"gerer_services\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:9;a:4:{s:1:\"a\";i:14;s:1:\"b\";s:13:\"gerer_encours\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:10;a:4:{s:1:\"a\";i:15;s:1:\"b\";s:16:\"voir_grand_livre\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:11;a:4:{s:1:\"a\";i:16;s:1:\"b\";s:14:\"voir_rapport_z\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:12;a:4:{s:1:\"a\";i:17;s:1:\"b\";s:17:\"gerer_billetterie\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:13;a:4:{s:1:\"a\";i:18;s:1:\"b\";s:9:\"voir_rack\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:14;a:4:{s:1:\"a\";i:19;s:1:\"b\";s:15:\"gerer_activites\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:15;a:4:{s:1:\"a\";i:20;s:1:\"b\";s:14:\"gerer_depenses\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:16;a:4:{s:1:\"a\";i:21;s:1:\"b\";s:11:\"gerer_stock\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:17;a:4:{s:1:\"a\";i:22;s:1:\"b\";s:9:\"gerer_crm\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:18;a:4:{s:1:\"a\";i:23;s:1:\"b\";s:8:\"gerer_rh\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}}s:5:\"roles\";a:4:{i:0;a:3:{s:1:\"a\";i:1;s:1:\"b\";s:5:\"admin\";s:1:\"c\";s:3:\"web\";}i:1;a:3:{s:1:\"a\";i:2;s:1:\"b\";s:14:\"receptionniste\";s:1:\"c\";s:3:\"web\";}i:2;a:3:{s:1:\"a\";i:3;s:1:\"b\";s:12:\"restauration\";s:1:\"c\";s:3:\"web\";}i:3;a:3:{s:1:\"a\";i:4;s:1:\"b\";s:11:\"gouvernante\";s:1:\"c\";s:3:\"web\";}}}', 1796123427);
+('laravel-cache-spatie.permission.cache', 'a:3:{s:5:\"alias\";a:4:{s:1:\"a\";s:2:\"id\";s:1:\"b\";s:4:\"name\";s:1:\"c\";s:10:\"guard_name\";s:1:\"r\";s:5:\"roles\";}s:11:\"permissions\";a:19:{i:0;a:4:{s:1:\"a\";i:5;s:1:\"b\";s:17:\"configurer_salles\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:1;a:4:{s:1:\"a\";i:24;s:1:\"b\";s:17:\"gerer_conferences\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:2;a:4:{s:1:\"a\";i:7;s:1:\"b\";s:14:\"voir_dashboard\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:4:{i:0;i:1;i:1;i:2;i:2;i:3;i:3;i:4;}}i:3;a:4:{s:1:\"a\";i:8;s:1:\"b\";s:13:\"gerer_checkin\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:4;a:4:{s:1:\"a\";i:9;s:1:\"b\";s:8:\"voir_iot\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:5;a:4:{s:1:\"a\";i:10;s:1:\"b\";s:13:\"voir_chambres\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:6;a:4:{s:1:\"a\";i:11;s:1:\"b\";s:12:\"gerer_menage\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:7;a:4:{s:1:\"a\";i:12;s:1:\"b\";s:18:\"gerer_restauration\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:8;a:4:{s:1:\"a\";i:13;s:1:\"b\";s:14:\"gerer_services\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:9;a:4:{s:1:\"a\";i:14;s:1:\"b\";s:13:\"gerer_encours\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:10;a:4:{s:1:\"a\";i:15;s:1:\"b\";s:16:\"voir_grand_livre\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:11;a:4:{s:1:\"a\";i:16;s:1:\"b\";s:14:\"voir_rapport_z\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:12;a:4:{s:1:\"a\";i:17;s:1:\"b\";s:17:\"gerer_billetterie\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:13;a:4:{s:1:\"a\";i:18;s:1:\"b\";s:9:\"voir_rack\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:14;a:4:{s:1:\"a\";i:19;s:1:\"b\";s:15:\"gerer_activites\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:15;a:4:{s:1:\"a\";i:20;s:1:\"b\";s:14:\"gerer_depenses\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:16;a:4:{s:1:\"a\";i:21;s:1:\"b\";s:11:\"gerer_stock\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:17;a:4:{s:1:\"a\";i:22;s:1:\"b\";s:9:\"gerer_crm\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:18;a:4:{s:1:\"a\";i:23;s:1:\"b\";s:8:\"gerer_rh\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}}s:5:\"roles\";a:4:{i:0;a:3:{s:1:\"a\";i:1;s:1:\"b\";s:5:\"admin\";s:1:\"c\";s:3:\"web\";}i:1;a:3:{s:1:\"a\";i:2;s:1:\"b\";s:14:\"receptionniste\";s:1:\"c\";s:3:\"web\";}i:2;a:3:{s:1:\"a\";i:3;s:1:\"b\";s:12:\"restauration\";s:1:\"c\";s:3:\"web\";}i:3;a:3:{s:1:\"a\";i:4;s:1:\"b\";s:11:\"gouvernante\";s:1:\"c\";s:3:\"web\";}}}', 1796210001);
 
 -- --------------------------------------------------------
 
@@ -208,7 +226,7 @@ CREATE TABLE IF NOT EXISTS `customers` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `customers_company_id_foreign` (`company_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=30 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=32 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `customers`
@@ -243,7 +261,9 @@ INSERT INTO `customers` (`id`, `company_id`, `full_name`, `phone`, `email`, `nat
 (26, NULL, 'Koné Mariam', '0124536966', NULL, 'Ivoirienne', 'standard', NULL, 'CNI', 'cni21022', NULL, NULL, '2026-11-24 13:12:45', '2026-11-24 13:12:45'),
 (27, NULL, 'Coulibaly Sie Yacouba', '0407050602', NULL, 'Ivoirienne', 'standard', NULL, 'CNI', NULL, NULL, NULL, '2026-11-27 13:59:16', '2026-11-27 13:59:16'),
 (28, NULL, 'Yao Théophile', '0707584639', 'theoyao@gmail.com', 'Ivoirienne', 'standard', NULL, 'CNI', NULL, 'Paris', 'Client inscrit via réservation en ligne (Site Web)', '2026-11-27 14:36:55', '2026-11-27 14:36:55'),
-(29, NULL, 'Agodio Toti Lazarre', '0412356894', 'lazearretoti@gmail.com', 'Ivoirienne', 'standard', NULL, 'CNI', NULL, 'Amsterdam', 'Client inscrit via réservation en ligne (Site Web)', '2026-11-30 09:48:02', '2026-11-30 09:48:02');
+(29, NULL, 'Agodio Toti Lazarre', '0412356894', 'lazearretoti@gmail.com', 'Ivoirienne', 'standard', NULL, 'CNI', NULL, 'Amsterdam', 'Client inscrit via réservation en ligne (Site Web)', '2026-11-30 09:48:02', '2026-11-30 09:48:02'),
+(30, NULL, 'Koné Ibrahim', '0700112233', 'ibrahimkone@gmail.com', 'Ivoirienne', 'standard', NULL, 'CNI', NULL, 'Divo', 'Client inscrit via réservation en ligne (Site Web)', '2026-12-01 09:32:30', '2026-12-01 09:32:30'),
+(31, NULL, 'Ettien Franck', '2012365498', 'fracke@gmail.com', 'Ivoirienne', 'standard', NULL, 'CNI', NULL, 'Duékou', 'Client inscrit via réservation en ligne (Site Web)', '2026-12-01 09:35:18', '2026-12-01 09:35:18');
 
 -- --------------------------------------------------------
 
@@ -262,7 +282,7 @@ CREATE TABLE IF NOT EXISTS `events` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `events_show_id_foreign` (`show_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `events`
@@ -271,7 +291,8 @@ CREATE TABLE IF NOT EXISTS `events` (
 INSERT INTO `events` (`id`, `show_id`, `title`, `description`, `performance_date`, `created_at`, `updated_at`) VALUES
 (1, 1, 'Grand Concert Concert d\'Ouverture', NULL, '2026-10-31 20:00:00', '2026-10-31 09:07:47', '2026-10-31 09:07:47'),
 (2, 1, 'Concert gadji celi', 'cfvg', '2026-11-05 20:30:00', '2026-11-02 11:35:44', '2026-11-02 14:06:49'),
-(3, 1, 'concert Ismael Isaac', 'cvbbg', '2026-11-28 16:40:00', '2026-11-02 11:40:54', '2026-11-09 15:04:00');
+(3, 1, 'concert Ismael Isaac', 'cvbbg', '2026-11-28 16:40:00', '2026-11-02 11:40:54', '2026-11-09 15:04:00'),
+(4, 1, 'Concerto de Fin d\'année', 'gghgh', '2026-12-31 23:00:00', '2026-12-01 10:14:35', '2026-12-01 10:14:35');
 
 -- --------------------------------------------------------
 
@@ -338,7 +359,7 @@ CREATE TABLE IF NOT EXISTS `event_tickets` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `event_tickets_event_id_foreign` (`event_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `event_tickets`
@@ -346,8 +367,12 @@ CREATE TABLE IF NOT EXISTS `event_tickets` (
 
 INSERT INTO `event_tickets` (`id`, `event_id`, `ticket_type`, `total_capacity`, `available_seats`, `price`, `created_at`, `updated_at`) VALUES
 (10, 3, 'populaire', 3000, 3000, 10000.00, '2026-11-09 15:04:00', '2026-11-09 15:04:00'),
+(11, 4, 'honneurs', 25, 24, 100000.00, '2026-12-01 10:14:35', '2026-12-01 10:16:46'),
 (9, 3, 'honneurs', 50, 50, 100000.00, '2026-11-09 15:04:00', '2026-11-12 09:40:13'),
-(8, 3, 'vip', 150, 150, 50000.00, '2026-11-09 15:04:00', '2026-11-09 15:22:25');
+(8, 3, 'vip', 150, 150, 50000.00, '2026-11-09 15:04:00', '2026-11-09 15:22:25'),
+(12, 4, 'vip', 25, 25, 90000.00, '2026-12-01 10:14:35', '2026-12-01 10:14:35'),
+(13, 4, 'gratuit', 2, 2, 20000.00, '2026-12-01 10:14:35', '2026-12-01 10:14:35'),
+(14, 4, 'populaire', 7500, 7500, 148.00, '2026-12-01 10:14:35', '2026-12-01 10:14:35');
 
 -- --------------------------------------------------------
 
@@ -372,7 +397,14 @@ CREATE TABLE IF NOT EXISTS `expenses` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `expenses_voucher_number_unique` (`voucher_number`) USING HASH,
   KEY `expenses_user_id_foreign` (`user_id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Déchargement des données de la table `expenses`
+--
+
+INSERT INTO `expenses` (`id`, `voucher_number`, `category`, `description`, `amount`, `payment_method`, `beneficiary`, `reference`, `user_id`, `expense_date`, `created_at`, `updated_at`) VALUES
+(1, 'DEP-20261201-001', 'autre', 'Avance sur salaire : Coulibaly Youssef (Acompte)', 25000.00, 'Espèces', 'Coulibaly Youssef', 'RH-AVANCE', 1, '2026-12-01', '2026-12-01 11:30:51', '2026-12-01 11:30:51');
 
 -- --------------------------------------------------------
 
@@ -403,11 +435,11 @@ CREATE TABLE IF NOT EXISTS `extra_services` (
 --
 
 INSERT INTO `extra_services` (`id`, `category`, `service_name`, `quantity`, `unit_price`, `total_amount`, `room_id`, `customer_name`, `work_status`, `payment_status`, `created_at`, `updated_at`) VALUES
-(1, 'car_wash', 'SUV', 1, 2500.00, 2500.00, 10, NULL, 'pending', 'paid', '2026-11-23 16:45:29', '2026-11-23 16:45:49'),
-(2, 'car_wash', 'SUV', 2, 2500.00, 5000.00, 4, NULL, 'pending', 'paid', '2026-11-23 16:46:39', '2026-11-24 09:43:13'),
-(3, 'pressing', 'Ensemble costume', 3, 2000.00, 6000.00, 4, NULL, 'pending', 'paid', '2026-11-24 10:40:55', '2026-11-25 10:38:30'),
-(4, 'pressing', 'Pantalon', 5, 1000.00, 5000.00, 4, NULL, 'pending', 'paid', '2026-11-24 10:41:18', '2026-11-25 10:38:30'),
-(5, 'pressing', 'Chemise', 7, 1000.00, 7000.00, 4, NULL, 'pending', 'paid', '2026-11-24 10:41:29', '2026-11-24 15:11:52');
+(1, 'car_wash', 'SUV', 1, 2500.00, 2500.00, 10, NULL, 'ready', 'paid', '2026-11-23 16:45:29', '2026-11-30 15:11:24'),
+(2, 'car_wash', 'SUV', 2, 2500.00, 5000.00, 4, NULL, 'ready', 'paid', '2026-11-23 16:46:39', '2026-11-30 15:11:26'),
+(3, 'pressing', 'Ensemble costume', 3, 2000.00, 6000.00, 4, NULL, 'ready', 'paid', '2026-11-24 10:40:55', '2026-11-30 15:11:27'),
+(4, 'pressing', 'Pantalon', 5, 1000.00, 5000.00, 4, NULL, 'ready', 'paid', '2026-11-24 10:41:18', '2026-11-30 15:11:28'),
+(5, 'pressing', 'Chemise', 7, 1000.00, 7000.00, 4, NULL, 'ready', 'paid', '2026-11-24 10:41:29', '2026-11-30 15:11:29');
 
 -- --------------------------------------------------------
 
@@ -541,7 +573,7 @@ CREATE TABLE IF NOT EXISTS `housekeeping_logs` (
   PRIMARY KEY (`id`),
   KEY `housekeeping_logs_room_id_foreign` (`room_id`),
   KEY `housekeeping_logs_user_id_foreign` (`user_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `housekeeping_logs`
@@ -549,7 +581,10 @@ CREATE TABLE IF NOT EXISTS `housekeeping_logs` (
 
 INSERT INTO `housekeeping_logs` (`id`, `room_id`, `user_id`, `housekeeper_name`, `action_type`, `notes`, `created_at`, `updated_at`) VALUES
 (1, 1, 1, 'Non assigné', 'checkout_clean', 'Nettoyage complet après départ validé (Agent : Non assigné).', '2026-11-27 08:09:58', '2026-11-27 08:09:58'),
-(2, 4, 1, 'Non assigné', 'checkout_clean', 'Nettoyage complet après départ validé (Agent : Non assigné).', '2026-11-27 08:10:00', '2026-11-27 08:10:00');
+(2, 4, 1, 'Non assigné', 'checkout_clean', 'Nettoyage complet après départ validé (Agent : Non assigné).', '2026-11-27 08:10:00', '2026-11-27 08:10:00'),
+(3, 2, 1, 'Non assigné', 'checkout_clean', 'Nettoyage complet après départ validé (Agent : Non assigné).', '2026-12-01 11:54:39', '2026-12-01 11:54:39'),
+(4, 10, 1, 'Non assigné', 'checkout_clean', 'Nettoyage complet après départ validé (Agent : Non assigné).', '2026-12-01 11:54:45', '2026-12-01 11:54:45'),
+(5, 11, 1, 'Non assigné', 'checkout_clean', 'Nettoyage complet après départ validé (Agent : Non assigné).', '2026-12-01 11:54:48', '2026-12-01 11:54:48');
 
 -- --------------------------------------------------------
 
@@ -643,7 +678,7 @@ CREATE TABLE IF NOT EXISTS `magnetic_cards` (
 
 INSERT INTO `magnetic_cards` (`id`, `card_uid`, `security_token`, `room_id`, `duration_days`, `expires_at`, `is_active`, `created_at`, `updated_at`) VALUES
 (1, 'RFID_P9GPBY', 'XTUVEVeTGrSeJCb73iKdr2Vm85elmLBu', 4, 3, '2026-11-26 12:00:00', 0, '2026-11-23 16:32:02', '2026-11-27 08:09:36'),
-(2, 'RFID_WCV75S', 'SwF3cipDk3tvTxhCiECeonr1vSTr7gP0', 10, 5, '2026-11-28 12:00:00', 1, '2026-11-23 16:43:42', '2026-11-23 16:43:42');
+(2, 'RFID_WCV75S', 'SwF3cipDk3tvTxhCiECeonr1vSTr7gP0', 10, 5, '2026-11-28 12:00:00', 0, '2026-11-23 16:43:42', '2026-11-30 15:24:40');
 
 -- --------------------------------------------------------
 
@@ -797,7 +832,7 @@ CREATE TABLE IF NOT EXISTS `orders` (
   KEY `orders_restaurant_table_id_foreign` (`restaurant_table_id`),
   KEY `orders_room_id_foreign` (`room_id`),
   KEY `room_id` (`room_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `orders`
@@ -806,7 +841,9 @@ CREATE TABLE IF NOT EXISTS `orders` (
 INSERT INTO `orders` (`id`, `restaurant_table_id`, `room_id`, `total_amount`, `status`, `created_at`, `updated_at`) VALUES
 (1, 1, 4, 24500.00, 'paid', '2026-11-23 16:44:40', '2026-11-24 11:31:46'),
 (2, 2, 10, 39500.00, 'paid', '2026-11-24 09:41:53', '2026-11-24 09:45:15'),
-(3, 12, 1, 73000.00, 'paid', '2026-11-24 11:30:48', '2026-11-24 15:09:48');
+(3, 12, 1, 73000.00, 'paid', '2026-11-24 11:30:48', '2026-11-24 15:09:48'),
+(4, 2, 4, 96000.00, 'paid', '2026-12-01 09:54:27', '2026-12-01 09:56:10'),
+(5, 4, NULL, 68500.00, 'pending', '2026-12-01 11:08:37', '2026-12-01 11:08:37');
 
 -- --------------------------------------------------------
 
@@ -826,7 +863,7 @@ CREATE TABLE IF NOT EXISTS `order_items` (
   PRIMARY KEY (`id`),
   KEY `order_items_order_id_foreign` (`order_id`),
   KEY `order_items_menu_item_id_foreign` (`menu_item_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `order_items`
@@ -847,7 +884,18 @@ INSERT INTO `order_items` (`id`, `order_id`, `menu_item_id`, `quantity`, `price_
 (12, 3, 2, 2, 6000.00, '2026-11-24 11:30:48', '2026-11-24 11:30:48'),
 (13, 3, 3, 5, 7500.00, '2026-11-24 11:30:48', '2026-11-24 11:30:48'),
 (14, 3, 5, 2, 5000.00, '2026-11-24 11:30:48', '2026-11-24 11:30:48'),
-(15, 3, 6, 2, 1500.00, '2026-11-24 11:30:48', '2026-11-24 11:30:48');
+(15, 3, 6, 2, 1500.00, '2026-11-24 11:30:48', '2026-11-24 11:30:48'),
+(16, 4, 1, 2, 3500.00, '2026-12-01 09:54:27', '2026-12-01 09:54:27'),
+(17, 4, 2, 3, 6000.00, '2026-12-01 09:54:27', '2026-12-01 09:54:27'),
+(18, 4, 3, 5, 7500.00, '2026-12-01 09:54:27', '2026-12-01 09:54:27'),
+(19, 4, 4, 2, 5000.00, '2026-12-01 09:54:27', '2026-12-01 09:54:27'),
+(20, 4, 5, 2, 5000.00, '2026-12-01 09:54:27', '2026-12-01 09:54:27'),
+(21, 4, 6, 9, 1500.00, '2026-12-01 09:54:27', '2026-12-01 09:54:27'),
+(22, 5, 1, 1, 3500.00, '2026-12-01 11:08:37', '2026-12-01 11:08:37'),
+(23, 5, 2, 1, 6000.00, '2026-12-01 11:08:37', '2026-12-01 11:08:37'),
+(24, 5, 3, 5, 7500.00, '2026-12-01 11:08:37', '2026-12-01 11:08:37'),
+(25, 5, 4, 4, 5000.00, '2026-12-01 11:08:37', '2026-12-01 11:08:37'),
+(26, 5, 6, 1, 1500.00, '2026-12-01 11:08:37', '2026-12-01 11:08:37');
 
 -- --------------------------------------------------------
 
@@ -954,7 +1002,7 @@ CREATE TABLE IF NOT EXISTS `reservations` (
   PRIMARY KEY (`id`),
   KEY `reservations_customer_id_foreign` (`customer_id`),
   KEY `reservations_room_id_foreign` (`room_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `reservations`
@@ -962,11 +1010,13 @@ CREATE TABLE IF NOT EXISTS `reservations` (
 
 INSERT INTO `reservations` (`id`, `customer_id`, `room_id`, `check_in_date`, `check_out_date`, `nights`, `total_amount`, `deposit_paid`, `status`, `provenance`, `destination`, `special_requests`, `created_at`, `updated_at`) VALUES
 (1, 23, 1, '2026-11-24', '2026-11-26', 2, 90000.00, 11000.00, 'completed', NULL, 'Abidjan', NULL, '2026-11-23 16:15:30', '2026-11-27 08:09:31'),
-(2, 26, 2, '2026-11-26', '2026-11-30', 4, 300000.00, 120000.00, 'confirmed', NULL, 'Abidjan', NULL, '2026-11-24 13:12:45', '2026-11-24 13:13:13'),
-(3, 23, 1, '2026-11-28', '2026-11-29', 1, 45000.00, 0.00, 'confirmed', 'Abidjan', 'Abidjan', '15h30', '2026-11-27 13:37:34', '2026-11-27 13:37:34'),
-(4, 27, 11, '2026-11-28', '2026-11-29', 1, 25000.00, 0.00, 'confirmed', 'Abidjan', 'Abidjan', '17h30', '2026-11-27 13:52:17', '2026-11-27 13:59:16'),
-(5, 28, 10, '2026-11-28', '2026-11-29', 1, 75000.00, 0.00, 'confirmed', 'Paris', 'Abidjan', '22h', '2026-11-27 14:36:55', '2026-11-27 14:36:55'),
-(6, 29, 3, '2026-12-01', '2026-12-03', 2, 90000.00, 0.00, 'confirmed', 'Amsterdam', 'Abidjan', '22H30', '2026-11-30 09:48:02', '2026-11-30 09:48:02');
+(2, 26, 2, '2026-11-26', '2026-11-30', 4, 300000.00, 120000.00, 'completed', NULL, 'Abidjan', NULL, '2026-11-24 13:12:45', '2026-11-30 15:23:07'),
+(3, 23, 1, '2026-11-28', '2026-11-29', 1, 45000.00, 0.00, 'completed', 'Abidjan', 'Abidjan', '15h30', '2026-11-27 13:37:34', '2026-11-30 15:23:48'),
+(4, 27, 11, '2026-11-28', '2026-11-29', 1, 25000.00, 0.00, 'completed', 'Abidjan', 'Abidjan', '17h30', '2026-11-27 13:52:17', '2026-11-30 15:23:44'),
+(7, 21, 1, '2026-12-01', '2026-12-04', 3, 135000.00, 72000.00, 'checked_in', 'Aboisso', 'Abidjan', NULL, '2026-12-01 08:48:57', '2026-12-01 09:16:42'),
+(6, 29, 3, '2026-12-01', '2026-12-03', 2, 90000.00, 0.00, 'checked_in', 'Amsterdam', 'Abidjan', '22H30', '2026-11-30 09:48:02', '2026-12-01 09:16:39'),
+(8, 30, 13, '2026-12-02', '2026-12-04', 2, 100000.00, 50000.00, 'confirmed', 'Divo', 'Abidjan', 'Acompte Mobile Money (Wave) : 50 000 F CFA • Réf Tx : 50000 | Note client : 13h45', '2026-12-01 09:32:30', '2026-12-01 09:32:30'),
+(9, 31, 4, '2026-12-01', '2026-12-03', 2, 150000.00, 75000.00, 'checked_in', 'Duékou', 'Abidjan', 'Acompte Mobile Money (Wave) : 75 000 F CFA • Réf Tx : 75000 | Note client : 13h00', '2026-12-01 09:35:18', '2026-12-01 09:53:11');
 
 -- --------------------------------------------------------
 
@@ -1123,17 +1173,17 @@ CREATE TABLE IF NOT EXISTS `rooms` (
 --
 
 INSERT INTO `rooms` (`id`, `number`, `type`, `status`, `price_per_night`, `image`, `created_at`, `updated_at`) VALUES
-(1, 'Chambre 101', 'Standard', 'available', 45000.00, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
-(2, 'Chambre 102', 'Luxe', 'available', 75000.00, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
-(3, 'Chambre 103', 'Standard', 'available', 45000.00, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
-(4, 'Chambre 104', 'Luxe', 'available', 75000.00, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
+(1, 'Chambre 101', 'Standard', 'occupied', 45000.00, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-01 09:16:42'),
+(2, 'Chambre 102', 'Luxe', 'available', 75000.00, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-01 11:54:39'),
+(3, 'Chambre 103', 'Standard', 'occupied', 45000.00, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-01 09:16:39'),
+(4, 'Chambre 104', 'Luxe', 'occupied', 75000.00, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-01 09:53:11'),
 (5, 'Chambre 105', 'Standard', 'available', 45000.00, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
 (6, 'Chambre 106', 'Luxe', 'available', 75000.00, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
 (7, 'Chambre 107', 'Standard', 'available', 45000.00, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
 (8, 'Chambre 108', 'Luxe', 'available', 75000.00, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
 (9, 'Chambre 109', 'Standard', 'available', 45000.00, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
-(10, 'Chambre 110', 'Luxe', 'occupied', 75000.00, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
-(11, 'Chambre 111', 'Suite Junior', 'available', 25000.00, 'rooms/suite-junior.jpg', '2026-11-13 08:56:51', '2026-11-27 13:15:24'),
+(10, 'Chambre 110', 'Luxe', 'available', 75000.00, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-01 11:54:45'),
+(11, 'Chambre 111', 'Suite Junior', 'available', 25000.00, 'rooms/suite-junior.jpg', '2026-11-13 08:56:51', '2026-12-01 11:54:48'),
 (12, 'Chambre 112', 'Standard', 'available', 45000.00, 'rooms/standard.jpg', '2026-11-13 08:57:16', '2026-11-27 13:15:24'),
 (13, 'Chambre 113', 'Standard', 'available', 50000.00, 'rooms/standard.jpg', '2026-11-13 09:16:41', '2026-11-27 13:15:24'),
 (14, 'Chambre 114', 'Double', 'available', 55000.00, 'rooms/double.jpg', '2026-11-13 09:19:18', '2026-11-27 13:15:24'),
@@ -1237,105 +1287,8 @@ CREATE TABLE IF NOT EXISTS `sessions` (
 --
 
 INSERT INTO `sessions` (`id`, `user_id`, `ip_address`, `user_agent`, `payload`, `last_activity`) VALUES
-('kN4gXhefr2fVT2g1TOmSWLvSWmZhCh84ZaiFLZRr', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJDUnpEV3B5d2l2NThzamNFUmhoNmZtSWpQeEFnNUtWc0J4RHhDamJKIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040451),
-('wXB82Ww6cbn5fTtF2eetMTmg2jdeFHOVP9ppdepH', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJkVVNBT0RJb0NYR3pFQzZ0Z1BaRFhoU29qZ08zV0kza3pveU1NVjdCIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040451),
-('LufIEjzTuCDezfPfiilq0RbFr522xRcCWRU1tZWt', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJubEU1cDl6cmdPUDZoR2VlS0lsUTRKR0FFNk1VWVV1NzZsZkE2VENCIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040451),
-('pShxH8ebRAd82yX8JkkxqCnwmvx2ctstDRivsMDC', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJPWDFhaktla1RZZEJBS2dIVWNlZkVIZWRYYnRoMUJLSXFIMXZ1bVdTIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040450),
-('pBt6R6M8FJnirnsHKaQaPLxYjTvJk37s0XgFvR7e', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJTd1A3cVhtUmFCWTJzbTVWWjRucDBCaHlqS1U0MFVQc204bFdCd0dzIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040450),
-('pMMP5e3QvVeLvigM4uASFNbBaZwgJFbd0mApXEiu', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJrb3hjN2JGUmgxdGdnU01RTnF4eDdLcDFJUjlaMmxsV2p6dGFWZzFkIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040450),
-('CNQAZaW9wsLjny1rLbByymZWNqCktY8NfylajPkS', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJJaGNzOGVpWm44blJPcDBvenVoZGtSQUxrcndZaENmZHdqUGxtZG5oIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040450),
-('AKsmU0ewL3M3U7VlMMAsNE7LzvqzQmFHKQrhW8K0', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ1UUVoVENoRUZlVVBKUUNWM1dISUE0RVB1dWlPM0NIZUhOZVBhUGZ4IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040450),
-('U4DJAhWyln7axD6WblA1OlQUaYL7wzEaH1xGKWxK', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJTaExheHpUeGZEWVlydGt2MGRSbVd2dWZWc3I1V0RsOTdzbGFmaXREIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040450),
-('IFYx0MogRAcThmUEus2tLXk7uPcthdJiRdzh4yQs', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJPd0Q2NG8xdTdmcFJWQjVxMmZSTENQbDVYR2Y5RmVJNWsyNUlWZHdMIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040449),
-('hV4mFydthEccJPwA7470nP2iSAhMCurn4Z2c1xpH', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIxWE5YcmtlRXRveFpmYno3T0ZRc1hTZ0Z2cjcwclpoNGg2czg2eHRhIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040449),
-('lOmZb4STwfAFroLgGHo02uCUjikuP6Z1kuLr5M40', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJkc2VFNnUzS0pKWXV4VDJaWGIwOTI5Y2k1b0l3YWRURFN2Nm1lbXlXIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040449),
-('FpcO8YjNA09uJP2gNSJA0DdMVWUeRnYgPF1fcINa', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJLWktCcW1VYlVib0ZyVE5WRDM2ZGFEZlFvZUFBT09uVXZjenYyNjNpIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040449),
-('AOeJxwbiR1l6FlazvNn2726cfrCCOmTRrMUiCexT', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJpZmduSGpaTnFjSVoyRlBrOGRIM0szM2FnRkpUaFp5WUpUeDFPTEJ2IiwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040448),
-('bHsaTuoNjQ3B104u72pVMmgq2Qb9FrEJhcwSOiks', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiI2TGpaUEFHR0lScURjY0hVMFdVZWdHbHk4RVl2Y2RQTE83Nnh4dHBMIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040449),
-('0TSXNFRjmMtvx3RX4DQ9jiX9wSX4Kpi877sJzQOT', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJUbXIzTTVwbGVXUWZwV3h2Tjl1VVpyTHVkQkwzMk43RmljZmZ6NnhuIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040448),
-('fJMexv2PXSS2WfSrDfCsDHiIHDk2jWoclwOXLjur', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJPMEJnSzlFNG5PMmxPaHhJVEp4aWloeng3S2dpNmh1eUxxOXdpWFF4IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040448),
-('OrVdsU1QqmHVlV34XQJtAadvs8zfv2p51vOpE5Ty', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJoaEg2UmZmcjl4VjRycVFJaGhGU3Y1bEQ1RW5GbFZicXBhTWYzYTltIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040447),
-('Un3hju5hI1bJrrArhyevyexwoGa8O5lVCf0d5w8z', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJmTml4TmZ2Q2NCTkZmRE83emlwRHZZdDBMQzMxOW5WSUNKZVNRNGFkIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040447),
-('t8OusR67qdjHanPif5H0aXUR91LwDaigJh651E2K', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJNQzJEaDhvVEJabFYwanJrYmViMDR1eFRQRXk5VFk2NTlhUkV1ZXROIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040447),
-('LNv51S9dZuqrDuoaZTCkGQ8zhaXaOQwdUoYKr4yv', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJaZXVSbFNEb1FnbFRzY1JhWXoya2NJdTJMUmIwSmp6VUxqUTN1Q1RrIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040447),
-('El3unNJ6bRWFlPbgBVlxpppkzctjS41F1gx1aJL0', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJjZHd1U2NmeGlicmtQTFNLblFOMFdGZTdGR0tIdTYyZUVzWVlSRnFCIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040447),
-('ILXeBFpBEqirwRHvxvpPuovdp18EEP85nTOfv5gn', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJUS1JUeFBwRnhCbW9TU2d0M0tQZU9ISXJkWnZRa3A0OHdZQ0lpN0JsIiwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwXC9sb2dpbiIsInJvdXRlIjoibG9naW4ifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040446),
-('htZxU4mmwkfo3AlT3cGK5vvlyZQvZhZvEKC1xDBV', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJLcGdiSm5kcFhwUFlyY3FUWEVTdXJMSFJOUFN4TjVHZ1R5dDdQZnd4IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040447),
-('0ggAN9fzUmRiz1F9hBZmUniIHn4BOzc6h0mO5A9o', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJkMDBsMUFreUxYdXlVcTdDU3NQdkdoVUs5NThBUjVaS2FHa2xvUzh1IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040446),
-('EYLwY1i6eFUqQRYcEMlmDEghaiLoLj09lArcYGTo', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIzNlBGRHBLTWRPSVVTM0d0Rml0UTVESDluQUhCbjV2UjdKdTlzSnlVIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040446),
-('oh9K0rVBZJCI3mr863gwTSF2AUf0NPDiaZXhK8Yb', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ3VUdQY2xJQkV4Wk1SYmVhdnJGeU9YTHFmNkM2MVVPa0xlZEF6aTlaIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040446),
-('pMMAdexmeetx9n24wJiDASHR68FgSCKf52HsDHte', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJZVWpmc2lrWUx3SjlqWDJuOVZaSzYwcEo5NjBIMFYxVlQzcHlEVWZPIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040446),
-('i1pE5a56zAEwtrLvBvkzgDiGOFDzwOVI0vleCBlY', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJSaDJJc1FCdlNvMDFUTGJTVEJkdm9HNUZHNzQ0a25yYkttaDk5ME1IIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040445),
-('LTaNUTYw1hH19yKYQnz3XNUpNQ0GOkNV8BfZLo7r', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJtQnJiOHhZakdDQ2xJSEN4Zm1MZ3o3Wkw3c1dyM21nTXVLUU81T2tsIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040445),
-('M9uMuiv6PiDAxjr1Ogn7i7ohTuXskpSbaoPuKwni', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJYUVJjSnJKS1FLZm1aS1EyNm1tdVBuYlNyOU5PMjdkM0s5ODdLeUF4IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040445),
-('poyuWzJNKHh5mnmyGL9bsHdaKNpQhCXY796dacqQ', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiI3VElOMVplNTFGQWY3cU5NM1l2Z1VPVk1ZNHNPS0F3MEhkWEJEZzJVIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040445),
-('z84XjFIkpw6iPjfIGG7SY1mrO2bVm40GDJW6zU8H', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ2RWR3dVZFMkV3d3BNM3M3SGpQYnQ0cjdMbE92ZnNYZEFHR2pPTXUzIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040445),
-('ikU5H846MCTiDRuWQziKbJIr3ZFSvjn58Ttfx3lQ', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJLVzVWenpkajVVMGFaWFNhVUtIRTJqNXRJbjI0WGpkSlFld0c2N01tIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040445),
-('L6sAY2wmRzimpCSzlA96ffDUuoyd5RPtykYGs8e0', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiI5b3RoUEdPZHFBRzBtUFBKSUc0bGtTN1ZUZ1pFcFRUOTB3alhPOVp3IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040445),
-('bINmg1Q9ETvP0FlscPwdaBViBETQG2g0ODq1R4ug', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJuaWhHSzVCczRwQmRsbmcwb2dwTDRvclVHSG5Cc3FiRGxneWJHeEVtIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040444),
-('KcRGVZz0xpKD4ysFHA4aSrGYESILua5JF5LY15GE', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJDZ21mZFVWdzJBdHdBazNOV3FYejRiOVRqQjNXd3JtWFhlVThDdGsxIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040444),
-('59cCgoePW6ZZv4ZrsAAqEqL9Wh8zaKLsMQQzLkC6', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ0YUUyNm1DODhFR1dINWNoVWMwOWVwTlUyS2dlSjFVWW5LOUFRZGdBIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040444),
-('rp62W3VmHvce00sp6IENZgNfDHBony7TF3AilGN4', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ5R2lxVTB2bEQwSlVjSEZGV01CQ3lERUx3NHVnaUpuRjRwSmNTaUdtIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040444),
-('qRIkxvZP09AXg1oUBlQ2uAtCIi96XwsrZKQ5IhgM', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJKQVdaOEg3Z2kyTjJBRVV6Wm1oNHh4ckRyRXl2NDM5TTFBYUpUaUk2IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040444),
-('UDCQ1XBsZiyrmA1UpTotdrp6resN5qhdDs1erSZ0', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJVOHZYalBma0pGbkZUM1RyelNRNHJwZGxuM1NSN2dHVUwzbjlXdkRkIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040443),
-('1eGJdeZPuXOquQihdsXrjd2H4S0qMSEnL6rGlNcT', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJIR1E5UlViTW1wUGNQY3VVdlJNeGlXTGNSOGtiNUNScG01eTVORkh6IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040443),
-('g6bFRjGCeDB3gtqUJvelEPvflK1nTz682x3e0O4L', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJCallqV001VHp1c0V5THRIZ3NjdWFZaWF1SEVSR3BJZ2ZrYU1rdklvIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040443),
-('sicvcCfXU22ULjzVIsWq1ujHNKcPoZe83UUYt9J7', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJVWkV4ZzhndXQ3clVxcXBSNklrZ0w2bEkyTmt5Y01PTzhxTmFFY0kzIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040443),
-('kDLCjrrSs5Isf11LlDG5o0JkqMPIJCojW99YFz6H', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiI5Q3BiT0djSmdtMW83SEVidFA3MFlHUkgwUVBJOHM5WkV5MlRwRjFSIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040443),
-('Il2D0eZLPW0nL0EZgM4aNPANltlkDdFZNH2zdg3i', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJYVlFFMmVRRVBlQWNmM0xWckludzZzQkphNFk2N1ZyVXgzZ2E5Y0lnIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040443),
-('SjvJjM1qTzXZjxkOD4JiXHspB5fYy3IucDHsvzyn', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJzY2FVS0NBcExkOEFtWDJmZ1ZoTnRjb2hwUDBwRGFxcUtrR0F0WXZtIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040443),
-('xpFEJ6szKhTitRwrRYElpIXRxV8ur2ILBZgxNWUX', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJhSmFzckRXVzlJN0pRTk12MjFiamVmRzRPOXVBSUg0clpBb0xuS1RjIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040442),
-('RTJs8dWK5tBHLIxBMOFSkEIAMlL02dv2WZcXZRfx', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJhUG1pMk56WElYR2pmSHNSaml4T3pVa0lkNk1KcUxKTUZ2ZTc5b0ZUIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040442),
-('J2y594bvxU80DMdm3Mxmg5x2Ppuc9w1uvD8srNqI', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJBTUxGc1B6Sm5HbnlPWnRlaExzR3k2c0F2ODhyQkRmYlIzeU1vN2JYIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040442),
-('JA4WuTrPaxY06NiYUPBLoUYAG63FMdM91jjgCk5I', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiI0Y2Z5MU5qT1FmWExEeWI3Smh5anB5OGtmUUpQcE1pQ25hSUVpN1FmIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040442),
-('AUoPjSgp22Wgo280l1HL4WZ8tFGojkJE1KjNE9mw', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJhRUE3MlFyRkdLeGRFdEkyUDZKS1JGcEtEdTJrTG9LbFY5RkxwR0VCIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040442),
-('XNwmEtdC4ToSrGwJRZEOaA54GCKS0qZLKAF8F28D', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIzQ1BoYkFlNWsyczVodTNKQXZieG9WVTRjbVFxbEczSGpsdjgxZFpCIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040442),
-('a4wQ9NMja5HZA8hPZb4qVjo2wbPKYNUoSEONmgCb', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJsMDdZU0trNGo3UmdvRUdQVXdtUTBpUVZCOE1oWnJ2M251alp3cGJyIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040441),
-('vDwQ8vAOWGuyDymDRjbla6wOHPJQ1r2Y34wJFTBX', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJCcHpRZ0tLN2JYalNtT0dhaWhNTU9JTGVuN3hMQVFkSFVvamlWZUwxIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040441),
-('3vhh2zd84Lh91lJfU0TRJAoUPWFMiXyZYY0lKxaQ', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJCZHpTNFg0VEJBZjFvWElCazRjdW9hRnZFQ1BrdjRyellWOEtSR0s4IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040441),
-('qA6GBHmSDiqEwSQDk9X9eCRiFQfXS1i4PV9zU1UF', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJRMGRJWmRpRzJzVTI0R1pZeGFrcEJRMVY4RnUxOWtBeFlrdG9iWXBJIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040441),
-('rBqS66k9g6w6rphQyWQKJhypCvJQjfa3EGVFrucA', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIyWTdwcFBCemNKR3JSZVFVWk95VW9veUJoZEtpNjhGZjJtYjZpYWlBIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040441),
-('945cL0gT8wlT8K6WkLNoxJZcIykoxCoVdxucYnnx', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJySDU2Z212M2VGVWNCSGFUeWVwNjk3anhLNllsS0dHN2pncTZwUFh1IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040441),
-('pI9Ic8eGp0XbLSyUk7u4Rzj5Iql9YLRdVZrTG2f1', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJNVklrU0tqT01yZkYwQlZoSWMwM1RPZ1FzUlVpMlg1OERoRzhXQ1FiIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040440),
-('2ZCiT2635IdLg4YFKCHJ4MMrs0xjwbLh1Unuaiim', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJFMFhPZ3lBYmFEMTZ4RXpUN2ptMWJqQWNzVWU1a2tIWjBlUHB1WFNjIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040440),
-('IT7OeWm6nK0CL4tYNgRqxMgmjIJ28s4LHQfw0kZ9', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJuQmsyRXZVeFZNYnBJZXFydjN1ZVJnZU15ZFVhT1M4aTJlb09qMmZNIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040440),
-('RcpfsPvkLEyQQhDYeQO5uJTwXFMZMNUbTbNBGgix', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJhUnRhMmsyVW1haFRpN1M5b2d6YkNManNBTTdURDFHWmw4b2htcW41IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040440),
-('onHzSuH6ivvvnQWkqbsvFUcBYcwXwmO71oiq1DM2', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJjY0Z6UEVkSEI1MFUyWnJmOGpLd0ZFSllXM014NDRyMjJiajkzZ0d2IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040440),
-('TFPVDS6nKBndxf6NKs0md0jubhrcvd6XLFy8HKAg', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJlRG9ESVIzb1VsQThsSjE4QU9iQVRybFVuejM2QWxwZHZoVWxwUEZPIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040440),
-('6qmE1NB0W0cmkzXpcg54zYM4BYxUtmhVoTflM1Uf', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiI5MnRHdWhVMjE2RGV2WUJzVWkyZkJoTUpVU1JZUk5pT21PZTZVbmRoIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040439),
-('nRYKkQJQGBiv6bNPlwe8JIqXYvCuf4qHw7zpDno6', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJPMG1JM3pZMEpFUjVDOGUzTmowUlVid2hTSEN2Vk5WYjFyQUNBdk1iIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040439),
-('iNLoP4ZHsi15umGIWruIKpnkuWlSRYn9o1qMqjLK', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ5aVNVRGdHSXlrSnNiMWZMVUpuUDRJRVJkTWZNYWppb2pDQ3BZcm1NIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040439),
-('fMGeBCMTk6o32s8zS9cneyaJ8biHRaQMNgGr78d4', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJRaHpza0pEdHZueTJ4WlpwSkZZODdzNkN4T3c4OUVJWmVHalJXZENnIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040439),
-('9RikxiqWZQSfO1wrt20OQO8nIEIz2wwQ4p6VkD9u', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJXTUJEZjJscnRYWWM2RTd2MW85ZWViM3VQYWxZcHhNNTN5WldOY3VDIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040439),
-('NB0UbAeq0gdJJCC0pZt73MLyxNWLv8x4u6ybCRU8', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJCUDJQVWpuUUMyVE5hSW9RQVNZbFFBUFZMZHNYNG5hWjdyQTR6SXFrIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040439),
-('3uPzSfzziiAsuhZI06Yd28Kbxjz9ZYva1vtNPMT7', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJicGJpRXA0RnduREhGdzhnZHR5QXM2TkdNT3VSdmdMcHdZenNnWE1ZIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040438),
-('ykDu9OS38btQLGgDUb9iRX3kLqnOzSkIvviFI2ku', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJRTEU3MkpUdGhSTmtLQ0NzNG1mYXR1cEpybXhlWWszVG9jN0JWamhEIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040438),
-('SlPxBTw3FxywBUFVF7S4MVPwJA78tuD9Frz6hXEM', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ0NVFvbU00OHN2M3dqWm9CVXNzd3VDQUVPV1dGaVNRckRHZnJyenMzIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040438),
-('OZ541kNPWuNaMC7cflGKW5YgArU3YR9zYvfiIDoZ', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJOMHQ3QWNSWGRKaUxqbmRiRkczVGpyUFFZN1plZElDTUhOVkp3QmZtIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040438),
-('NYZnu8uhnZi4CNKQO7PRdiMpMyA2tXFrbweJnwjB', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJZenhpemR5NTdibkZLVnhMNzNJZzNJQ2dNOGt3OFJZa3hGMDlDdW9LIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040437),
-('NdZHUpuoHsjxlogugOP78lbWQ34SxUbF5fJ1AkNo', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJQY0pWQmtGUExvUmpKc1lyaFdGR014bVhEaHVNcHJGNjhLYmFMbDRMIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040437),
-('g0meUYdu0VnUAUQYanLhLNCTrSYy8IktYrqhZ81v', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ6MnpZb2lNM3pFaEFpenlGbWVLSHl5UXI3THZkY2RtNlk2SXl2Wm5GIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040437),
-('qDJGaIOZiFqjIUQ4JxkjRY5PrJXF7zIoVProwtZn', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJaUnVPNEhQVW1aSnN5dmdRSTRtSjlPeHgwMTJOVFJsV0dpa2M3bThxIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040437),
-('mouZT5WTMRrbBcxeI6YDUJQFA03wb13UPSugvj0o', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJsalBMN0E2RU85UlI5eXNxQkwyTDBaa1hEOHZkbHAyaWVUNXZkZDl1IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040436),
-('Gn8wHppjIaNYjhZj0dJPE2ylfvzMfFJZ5kiBTShw', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJFTXQ0YXB1dVNmYVNlUERkSUcxanJEem84TXpFb3JBWW14dGtWU0pOIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040436),
-('qTWr9rIh6dHDDnsoM8yQiTqWpIpZp1vW1vCTADLe', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJoYnYycmg4VHBWOG0yalQwVjM2YUN0V0RDS0M2Tk1QbVdLemxkallJIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040436),
-('5lhHzz0HhjhMVL9F9Oi5yEdxoN825OekHjKmsrhT', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJleGR1amNIZGlMdUZ5bE85RUgxNWVtTWdCdk1UbzlhMjZ3RGV1U2QyIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040436),
-('oKCcQxDRx4r06wXfDtaDbOw7sx1IwjHx0X5GNYdn', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJJWDVVNjBMMjZuTFNTWVlzOGNUMkxrRGR2RmhIWWgxd2hyMnpvQVp1IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040435),
-('veGhDxRls7jx5ntPOgVNWy2cWGeLq04r1PkA0P8Z', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJvUXRpNmp2cGRQcUQwQncyUlRDdGxjWVlaWGxidjlKNk5tU01mZEtoIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040435),
-('eRia5VEmGYrE1URb0Yd8xrVqUvqF5MeQEnO599Y7', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJtT0tFUEtTdnYwbE1JeUV4REYydWNHZERBN25VSGozZnlScWp4TGJkIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040434),
-('paCPX60hpBfceGC8Q2W8bkL6LwSttqhrfQXqJiTE', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJMbXhqYVhqNGpoclVVUFVuSWQ2Q2NjYldobUh1OGUxa3A3VUpZWEtlIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040431),
-('mEJOk75ioi1xBE8ehWqW5Yh4tLqSriUdb4CiTEb2', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJaYXMzbW84UkJZbVFmVUtnZVp6Z2pFNzM0NGdGczRuRjkyUGZOU2VjIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040430),
-('TUpCvf2ibvwF0Ee22h7pZ5ksR9xTslqlJhMtK6Jk', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiI5cjYyVmJ2WnRycW1EWkdFbnFxNnA0ZGd0SjJtYkJkc2tBY3paeVAxIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040429),
-('voCo1qZuSOuJeVbfQSyQ3y95dDcqi3ZK9cJHfTgG', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ1bjVhSHE5dVUwblRIZE8xc0phRnVUdGw5ZFVlVkQ3N2ZQSWJtVWw3IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040429),
-('9KPsN2TzazxcasEJb8baGRUipqCgYvgqpbgKt0ga', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiI2SkxZdUhaeFlzN3gzMXkxVFlkQU1QTFBTb0ZOTGFpd01PaVp4RDN0IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040428),
-('0AUSjo40QAJXIOeMhKA2xHHVHKOmm34rQqyy76Zd', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJuVjgzTHhHaDl3cnhQdEs1QzBGMTBjNkxEV1pCazBwaHRJd1d3S0JSIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040428),
-('oTghrMgw8ZIEnkaJz2KYjZHcyyuG01GleqdIfD7B', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJlUkR0NlYxbkYxYWZzM01qMXlFZDZLbFZOWUZFVWFpWWtBSlg0SFFuIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040428),
-('xRFW7Tw8TVpAYATTRwFBUq6c2nojmG5szaJ5N5Zn', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJUZ2NGMWxOMkRmcGZuM1Mwb0hEYnVTclBnY2lyeDFnYWVsalJJOE1zIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040428),
-('0l0PYpzgsT2O76AEOvGaXwNEc6mO15O00aXZhCo3', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJQQUhhdk5Za2JUclN5WG5iSVdlMFFwcFJnUEtYc1RFMGpTcTZXQ1czIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040425),
-('2BR8ob9UscnFlwZhs2lgkCCKP0gOJzmCrpIVqgv2', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIwdW9JNnRyelptZTl6NG9Ib2RVTVBORG5EYVVCa3VSYVhHNm14TnpaIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040425),
-('2n7OxUmcYnSy4AnWEdj7IeilDTW8NoOp6WY3WQSi', 1, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiJpcEczZXhDYTNManhha0tRTkZDSmRHNUdBQlFxSlRTcmJaY0hkT1VvIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDBcL3Jlc2VydmVyIn0sIl9wcmV2aW91cyI6eyJ1cmwiOiJodHRwOlwvXC8xMjcuMC4wLjE6ODAwMFwvYmlsbGluZ1wvZGFpbHktY2xvc2UiLCJyb3V0ZSI6ImJpbGxpbmcuZGFpbHkuY2xvc2UifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119LCJsb2dpbl93ZWJfNTliYTM2YWRkYzJiMmY5NDAxNTgwZjAxNGM3ZjU4ZWE0ZTMwOTg5ZCI6MSwicGFzc3dvcmRfaGFzaF93ZWIiOiI2YWNmNTkyY2I2NTg5NTA2ZGU3YThjOGJjMDQxOGQwMzUyYTFlOTU4ODY2MDdkNWE5Nzg5NjAyN2U0OWU0N2VlIn0=', 1796045338),
-('IGaESvxo985UiZIjdmUWhzyL2yEp8GKbxqhbWfd9', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJMYnFnRk5XMktaSlptRlVFazBMRVdISFJiUXk4SVRpYTZZQXhjM3hCIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040425),
-('j1UHGaWialabIO11S1nxFpZOYCm2H6DIui8cw4aH', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJKZUVSYm9GUGdWSFI2Mmtta1RVdEVUUXR6WkZCVXRTY0o3bnI3ak9tIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796040425);
+('Na449WDPeY0LpqsaQ0afJQljMEgtZNfpX1BnF1uH', 1, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiJ4QnJqZ3BwanRoQzVGWlZkbEhnNGh5TE5USXB1RHBJV0liVjlvT1NrIiwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwXC9iaWxsaW5nIiwicm91dGUiOiJiaWxsaW5nLmluZGV4In0sIl9mbGFzaCI6eyJvbGQiOltdLCJuZXciOltdfSwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDBcL2JpbGxpbmcifSwibG9naW5fd2ViXzU5YmEzNmFkZGMyYjJmOTQwMTU4MGYwMTRjN2Y1OGVhNGUzMDk4OWQiOjEsInBhc3N3b3JkX2hhc2hfd2ViIjoiNmFjZjU5MmNiNjU4OTUwNmRlN2E4YzhiYzA0MThkMDM1MmExZTk1ODg2NjA3ZDVhOTc4OTYwMjdlNDllNDdlZSJ9', 1796126138),
+('LZHZRG7YX5BZLOQSLqvXODX94vIaibtUp8SVU0jl', NULL, '127.0.0.1', 'Symfony', 'eyJfdG9rZW4iOiJmdElRRWlNRlZYcTF1UFc0bmR1amVUQ1hXZkd2ZDNGRjR1cUJhQ0ttIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvbG9jYWxob3N0XC9iaWxsaW5nIn0sIl9wcmV2aW91cyI6eyJ1cmwiOiJodHRwOlwvXC9sb2NhbGhvc3RcL2JpbGxpbmciLCJyb3V0ZSI6ImJpbGxpbmcuaW5kZXgifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796121438);
 
 -- --------------------------------------------------------
 
@@ -1388,7 +1341,14 @@ CREATE TABLE IF NOT EXISTS `show_bookings` (
   KEY `show_bookings_user_id_foreign` (`user_id`),
   KEY `show_bookings_room_id_foreign` (`room_id`),
   KEY `show_bookings_event_id_foreign` (`event_id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Déchargement des données de la table `show_bookings`
+--
+
+INSERT INTO `show_bookings` (`id`, `show_id`, `event_id`, `user_id`, `customer_name`, `room_id`, `seat_number`, `ticket_type`, `amount_paid`, `status`, `created_at`, `updated_at`) VALUES
+(1, 1, 4, NULL, 'Aminata Kanté', 4, 'S-1', 'honneurs', 100000.00, 'confirmed', '2026-12-01 10:16:46', '2026-12-01 10:39:07');
 
 -- --------------------------------------------------------
 
@@ -1417,7 +1377,7 @@ CREATE TABLE IF NOT EXISTS `space_bookings` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `space_bookings`
@@ -1425,10 +1385,12 @@ CREATE TABLE IF NOT EXISTS `space_bookings` (
 
 INSERT INTO `space_bookings` (`id`, `space_id`, `company_id`, `room_id`, `client_name`, `client_phone`, `booking_date`, `start_time`, `end_time`, `pricing_type`, `attendees`, `total_amount`, `amount_paid`, `payment_status`, `status`, `notes`, `created_at`, `updated_at`) VALUES
 (1, 3, NULL, 4, 'Client Chambre Chambre 104', NULL, '2026-11-24', '15:30:00', '20:45:00', 'hourly', 5, 75000.00, 75000.00, 'paid', 'confirmed', NULL, '2026-11-24 14:31:20', '2026-11-24 15:16:39'),
-(2, 3, NULL, NULL, 'Groupe ESA', '0751246355', '2026-11-25', '10:30:00', '17:00:00', 'hourly', 5, 87500.00, 25000.00, 'partial', 'confirmed', 'Pause Café', '2026-11-25 13:17:44', '2026-11-25 13:17:44'),
-(3, 3, NULL, NULL, 'Groupe ESA', '0751246355', '2026-11-25', '20:30:00', '23:00:00', 'hourly', 7, 52500.00, 10000.00, 'partial', 'confirmed', 'Pause Café', '2026-11-25 13:24:59', '2026-11-25 13:24:59'),
-(4, 2, NULL, NULL, 'Groupe ESA', '0751246355', '2026-11-25', '08:30:00', '17:00:00', 'full_day', 20, 250000.00, 0.00, 'unpaid', 'confirmed', NULL, '2026-11-25 13:28:45', '2026-11-25 13:28:45'),
-(5, 2, NULL, NULL, 'Zamble bi balo', '0102010201', '2026-12-02', '08:30:00', '15:00:00', 'full_day', 30, 452500.00, 200000.00, 'partial', 'confirmed', 'Devis DEV-0002 | Salle: 100 000F | Forfait: 110 000F | Pause-café: 55 000F | Resto: 137 500F | Matériel: 50 000F', '2026-11-30 13:19:32', '2026-11-30 13:19:32');
+(2, 3, NULL, NULL, 'Groupe ESA', '0751246355', '2026-11-25', '10:30:00', '17:00:00', 'hourly', 5, 87500.00, 87500.00, 'paid', 'confirmed', 'Pause Café', '2026-11-25 13:17:44', '2026-11-30 15:17:53'),
+(3, 3, NULL, NULL, 'Groupe ESA', '0751246355', '2026-11-25', '20:30:00', '23:00:00', 'hourly', 7, 52500.00, 52500.00, 'paid', 'confirmed', 'Pause Café', '2026-11-25 13:24:59', '2026-11-30 15:17:57'),
+(4, 2, NULL, NULL, 'Groupe ESA', '0751246355', '2026-11-25', '08:30:00', '17:00:00', 'full_day', 20, 250000.00, 250000.00, 'paid', 'confirmed', NULL, '2026-11-25 13:28:45', '2026-11-30 15:17:49'),
+(5, 2, NULL, NULL, 'Zamble bi balo', '0102010201', '2026-12-02', '08:30:00', '15:00:00', 'full_day', 30, 452500.00, 452500.00, 'paid', 'confirmed', 'Devis DEV-0002 | Salle: 100 000F | Forfait: 110 000F | Pause-café: 55 000F | Resto: 137 500F | Matériel: 50 000F', '2026-11-30 13:19:32', '2026-11-30 15:18:01'),
+(6, 3, NULL, NULL, 'Groupe ESA', '0751246355', '2026-12-01', '08:30:00', '17:00:00', 'full_day', 5, 75000.00, 75000.00, 'paid', 'confirmed', NULL, '2026-12-01 11:13:21', '2026-12-01 11:13:54'),
+(7, 1, NULL, NULL, 'Groupe DSESF', '0104070809', '2026-12-01', '08:30:00', '14:30:00', 'full_day', 10, 90000.00, 55000.00, 'partial', 'confirmed', 'Pause Café', '2026-12-01 11:25:12', '2026-12-01 11:25:12');
 
 -- --------------------------------------------------------
 
@@ -1450,7 +1412,14 @@ CREATE TABLE IF NOT EXISTS `staff_advances` (
   PRIMARY KEY (`id`),
   KEY `staff_advances_user_id_foreign` (`user_id`),
   KEY `staff_advances_approved_by_foreign` (`approved_by`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Déchargement des données de la table `staff_advances`
+--
+
+INSERT INTO `staff_advances` (`id`, `user_id`, `amount`, `advance_date`, `payment_method`, `reason`, `approved_by`, `created_at`, `updated_at`) VALUES
+(1, 3, 25000.00, '2026-12-01', 'Espèces', 'Acompte', 1, '2026-12-01 11:30:51', '2026-12-01 11:30:51');
 
 -- --------------------------------------------------------
 

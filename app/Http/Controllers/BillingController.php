@@ -62,6 +62,20 @@ class BillingController extends Controller
             ->orderBy('space_bookings.start_time')
             ->get();
 
+        // 1 ter. Tickets de concerts & spectacles imputés sur chambre et non soldés
+        $pendingShowBookings = DB::table('show_bookings')
+            ->leftJoin('events', 'show_bookings.event_id', '=', 'events.id')
+            ->leftJoin('rooms', 'show_bookings.room_id', '=', 'rooms.id')
+            ->where('show_bookings.status', 'charged_to_room')
+            ->select(
+                'show_bookings.*',
+                'events.title as event_title',
+                'events.performance_date',
+                'rooms.number as room_number'
+            )
+            ->orderByDesc('show_bookings.created_at')
+            ->get();
+
 
 
         // 2. Suivi complet de TOUTES les chambres actuellement occupées
@@ -119,7 +133,12 @@ class BillingController extends Controller
                 ->selectRaw('COALESCE(SUM(total_amount - amount_paid), 0) as due')
                 ->value('due');
 
-            $extrasCost = $restoCost + $pressingAutoCost + $activitiesCost + (float) $spacesCost;
+            $showTicketsCost = DB::table('show_bookings')
+                ->where('room_id', $room->id)
+                ->where('status', 'charged_to_room')
+                ->sum('amount_paid');
+
+            $extrasCost = $restoCost + $pressingAutoCost + $activitiesCost + (float) $spacesCost + (float) $showTicketsCost;
             $totalCost  = $roomCost + $extrasCost;
 
             $reservationDeposit = $checkedInReservation ? (float) $checkedInReservation->deposit_paid : 0;
@@ -164,6 +183,7 @@ class BillingController extends Controller
             'pendingOrders',
             'pendingExtraServices',
             'pendingSpaceBookings',
+            'pendingShowBookings',
             'pendingRooms',
             'upcomingReservations'
         ));
@@ -301,6 +321,7 @@ class BillingController extends Controller
         $roomOtherBillings = $stayBillings->whereNotIn('service_type', [
             'room_booking',
             'reservation_deposit',
+            'show_ticket',
             'pressing',
             'car_wash',
             'restaurant',
@@ -312,10 +333,19 @@ class BillingController extends Controller
             'boutique',
         ]);
 
+        $roomShowBookings = DB::table('show_bookings')
+            ->leftJoin('events', 'show_bookings.event_id', '=', 'events.id')
+            ->where('show_bookings.room_id', $room->id)
+            ->whereIn('show_bookings.status', ['charged_to_room', 'confirmed'])
+            ->whereBetween('show_bookings.created_at', [$stayStart, $stayEnd])
+            ->select('show_bookings.*', 'events.title as event_title')
+            ->get();
+
         $extrasTotal = $roomOrders->sum('total_amount')
                      + $roomExtraServices->sum('total_amount')
                      + $roomActivities->sum('total_amount')
                      + $roomSpaceBookings->sum('total_amount')
+                     + $roomShowBookings->sum('amount_paid')
                      + $roomOtherBillings->sum('amount_paid');
 
         $totalEngagement    = $roomBaseCost + $extrasTotal;
@@ -339,6 +369,7 @@ class BillingController extends Controller
             'extra_services'      => $roomExtraServices,
             'activities'          => $roomActivities,
             'space_bookings'      => $roomSpaceBookings,
+            'show_bookings'       => $roomShowBookings,
             'other_billings'      => $roomOtherBillings,
             'total_engagement'    => $totalEngagement,
             'reservation_deposit' => $reservationDeposit,
@@ -499,7 +530,12 @@ class BillingController extends Controller
 
     $spacesTotal = $spaceBookings->sum(fn($sb) => max(0, (float) $sb->total_amount - (float) $sb->amount_paid));
 
-    $showsTotal = (float) $activitiesTotal + (float) $spacesTotal;
+    $showTicketsTotal = DB::table('show_bookings')
+        ->where('room_id', $room->id)
+        ->where('status', 'charged_to_room')
+        ->sum('amount_paid');
+
+    $showsTotal = (float) $activitiesTotal + (float) $spacesTotal + (float) $showTicketsTotal;
 
     $totalInvoice = $roomCost + $restaurantTotal + $extraServicesTotal + $showsTotal;
 
@@ -593,6 +629,15 @@ public function storeRoomPayment(Request $request, $roomId)
                 'updated_at'     => now(),
             ]);
 
+        // 4 ter. Clôturer les tickets de spectacle imputés à cette chambre
+        DB::table('show_bookings')
+            ->where('room_id', $room->id)
+            ->where('status', 'charged_to_room')
+            ->update([
+                'status'     => 'confirmed',
+                'updated_at' => now(),
+            ]);
+
         return $billing;
     });
 
@@ -603,6 +648,38 @@ public function storeRoomPayment(Request $request, $roomId)
 }
 
 
+
+    public function payShowBooking(Request $request, $id)
+    {
+        $sb = DB::table('show_bookings')->where('id', $id)->first();
+        abort_if(!$sb, 404);
+
+        if ($sb->status !== 'charged_to_room') {
+            return back()->with('error', 'Ce billet de spectacle est déjà soldé.');
+        }
+
+        $billing = DB::transaction(function () use ($request, $sb) {
+            DB::table('show_bookings')
+                ->where('id', $sb->id)
+                ->update([
+                    'status'     => 'confirmed',
+                    'updated_at' => now(),
+                ]);
+
+            return Billing::create([
+                'receipt_number' => Billing::generateReceiptNumber(),
+                'room_id'        => $sb->room_id,
+                'service_type'   => 'show_ticket',
+                'amount_paid'    => $sb->amount_paid,
+                'payment_method' => $request->input('payment_method', 'cash'),
+                'status'         => 'completed',
+            ]);
+        });
+
+        return back()
+            ->with('success', "Billet spectacle encaissé (" . number_format($sb->amount_paid, 0, ',', ' ') . " F CFA • Reçu n° {$billing->receipt_number}).")
+            ->with('print_billing_id', $billing->id);
+    }
 
     /**
      * Enregistre la vente d'un ticket de spectacle
@@ -766,7 +843,8 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
     }
 
        // 2. Ventilation par pôle d'activité (Hébergement, Resto, Pressing, Lavage Auto, Salles Pro & Coworking, Spectacles & Autres)
-    $knownServices = ['room_booking', 'reservation_deposit', 'restaurant', 'pressing', 'car_wash', 'seminaire', 'coworking', 'show_ticket'];
+    $knownServices = ['room_booking', 'reservation_deposit',
+            'show_ticket', 'restaurant', 'pressing', 'car_wash', 'seminaire', 'coworking', 'show_ticket'];
     $byService = [
         'room_booking' => $transactions->whereIn('service_type', ['room_booking', 'reservation_deposit'])->sum('amount_paid'),
         'restaurant'   => $transactions->where('service_type', 'restaurant')->sum('amount_paid'),

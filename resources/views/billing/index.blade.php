@@ -323,9 +323,9 @@
 <div class="card shadow border-0 rounded-4 overflow-hidden mt-5">
     <div class="card-header text-white fw-bold py-3 px-4 d-flex justify-content-between align-items-center"
          style="background: linear-gradient(135deg, #312e81 0%, #4f46e5 100%);">
-        <span><i class="bi bi-building-check text-warning me-2 fs-5"></i>Conférences, Séminaires & Coworking non soldés</span>
+        <span><i class="bi bi-building-check text-warning me-2 fs-5"></i>Conférences, Séminaires, Coworking & Spectacles non soldés</span>
         <span class="badge bg-white text-primary rounded-pill px-3 py-1 fw-bold">
-            {{ isset($pendingSpaceBookings) ? $pendingSpaceBookings->count() : 0 }} réservation(s)
+            {{ (isset($pendingSpaceBookings) ? $pendingSpaceBookings->count() : 0) + (isset($pendingShowBookings) ? $pendingShowBookings->count() : 0) }} prestation(s)
         </span>
     </div>
     <div class="card-body p-0">
@@ -350,7 +350,7 @@
                         $sumDue   = 0;
                     @endphp
 
-                    @forelse($pendingSpaceBookings ?? [] as $sb)
+                    @foreach($pendingSpaceBookings ?? [] as $sb)
                         @php
                             $totalSpace     = (float) $sb->total_amount;
                             $paidSpace      = (float) $sb->amount_paid;
@@ -419,16 +419,72 @@
                                 </form>
                             </td>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="8" class="text-center py-4 text-muted small">
-                                <i class="bi bi-check-all text-success me-1"></i> Aucun encours de conférence, séminaire ou coworking en attente.
+                    @endforeach
+
+                    <!-- TICKETS DE CONCERT & SPECTACLE IMPUTÉS SUR CHAMBRE NON SOLDÉS -->
+                    @foreach($pendingShowBookings ?? [] as $shw)
+                        @php
+                            $shwAmount = (float) $shw->amount_paid;
+                            $sumTotal += $shwAmount;
+                            $sumDue   += $shwAmount;
+                        @endphp
+                        <tr style="background-color: #fdf2f8;">
+                            <td class="ps-4 small">
+                                <div class="fw-bold text-dark">{{ \Carbon\Carbon::parse($shw->created_at)->format('d/m/Y H:i') }}</div>
+                                @if(!empty($shw->performance_date))
+                                    <span class="badge bg-light text-danger border">
+                                        Show : {{ \Carbon\Carbon::parse($shw->performance_date)->format('d/m H:i') }}
+                                    </span>
+                                @endif
+                            </td>
+                            <td>
+                                <span class="badge text-white rounded-pill px-3 py-1 fw-bold shadow-sm" style="background-color: #db2777;">
+                                    🎟️ CONCERT / SPECTACLE
+                                </span>
+                                <div class="fw-bold text-dark mt-1 small">{{ $shw->event_title ?? 'Spectacle Hôtel' }}</div>
+                            </td>
+                            <td class="small">
+                                <div class="fw-bold text-dark">{{ $shw->customer_name ?? 'Client Hôtel' }}</div>
+                                <div class="text-muted">
+                                    Catégorie : <strong>{{ strtoupper($shw->ticket_type) }}</strong>
+                                    @if(!empty($shw->seat_number)) • Place {{ $shw->seat_number }} @endif
+                                </div>
+                            </td>
+                            <td>
+                                @if($shw->room_id)
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-3 py-1 fw-bold">
+                                        <i class="bi bi-house-door-fill me-1"></i>Note Chambre ({{ $shw->room_number }})
+                                    </span>
+                                @else
+                                    <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1 fw-bold">Comptoir</span>
+                                @endif
+                            </td>
+                            <td class="text-end fw-semibold text-dark">{{ number_format($shwAmount, 0, ',', ' ') }} F</td>
+                            <td class="text-end fw-semibold text-success">0 F</td>
+                            <td class="text-end fw-bold text-danger fs-6">{{ number_format($shwAmount, 0, ',', ' ') }} F</td>
+                            <td class="text-center pe-4">
+                                <form action="{{ route('billing.show_booking.pay', $shw->id) }}" method="POST" class="d-inline"
+                                      onsubmit="return confirm('Encaisser {{ number_format($shwAmount, 0, ',', ' ') }} F CFA en espèces pour ce billet de spectacle ?');">
+                                    @csrf
+                                    <input type="hidden" name="payment_method" value="cash">
+                                    <button type="submit" class="btn btn-sm btn-primary rounded-pill fw-bold px-3 shadow-sm">
+                                        <i class="bi bi-cash-coin me-1"></i> Encaisser Cash
+                                    </button>
+                                </form>
                             </td>
                         </tr>
-                    @endforelse
+                    @endforeach
+
+                    @if((!isset($pendingSpaceBookings) || $pendingSpaceBookings->isEmpty()) && (!isset($pendingShowBookings) || $pendingShowBookings->isEmpty()))
+                        <tr>
+                            <td colspan="8" class="text-center py-4 text-muted small">
+                                <i class="bi bi-check-all text-success me-1"></i> Aucun encours de conférence, séminaire, coworking ou spectacle en attente.
+                            </td>
+                        </tr>
+                    @endif
                 </tbody>
 
-                @if(isset($pendingSpaceBookings) && $pendingSpaceBookings->isNotEmpty())
+                @if((isset($pendingSpaceBookings) && $pendingSpaceBookings->isNotEmpty()) || (isset($pendingShowBookings) && $pendingShowBookings->isNotEmpty()))
                 <tfoot class="bg-light fw-bold border-top">
                     <tr>
                         <td colspan="4" class="ps-4 py-3 text-end text-uppercase small text-muted">Totaux Section :</td>
@@ -491,7 +547,7 @@
                         <tr>
                             <td class="ps-4 small">
                                 <span class="badge bg-dark text-warning rounded-pill px-2 mb-1">{{ $refCode }}</span>
-                                <div class="fw-bold text-dark">{{ $res->customer->name ?? 'Client' }}</div>
+                                <div class="fw-bold text-dark">{{ $res->customer->full_name ?? 'Client' }}</div>
                                 <div class="text-muted">{{ $res->customer->phone ?? '' }}</div>
                             </td>
                             <td>

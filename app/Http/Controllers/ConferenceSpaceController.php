@@ -256,7 +256,7 @@ class ConferenceSpaceController extends Controller
 
         /** @var \App\Models\Billing|null $billing */
         $billing = DB::transaction(function () use ($validated, $space, $isRoom, $clientName, $total, $paid, $paymentStatus) {
-            DB::table('space_bookings')->insert([
+            $spaceBookingId = DB::table('space_bookings')->insertGetId([
                 'space_id'       => $validated['space_id'],
                 'company_id'     => $validated['company_id'] ?? null,
                 'room_id'        => $isRoom ? $validated['room_id'] : null,
@@ -280,8 +280,9 @@ class ConferenceSpaceController extends Controller
                 $serviceType = ($space->category === 'coworking') ? 'coworking' : 'seminaire';
                 return \App\Models\Billing::create([
                     'receipt_number' => \App\Models\Billing::generateReceiptNumber(),
-                    'room_id'        => $isRoom ? $validated['room_id'] : null,
-                    'service_type'   => $serviceType,
+                    'room_id'          => $isRoom ? $validated['room_id'] : null,
+                    'space_booking_id' => $spaceBookingId,
+                    'service_type'     => $serviceType,
                     'amount_paid'    => $paid,
                     'payment_method' => $validated['payment_method'] ?? 'cash',
                     'status'         => 'completed',

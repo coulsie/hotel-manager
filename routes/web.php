@@ -312,3 +312,5 @@ Route::post('/ma-reservation/{id}/annuler', [PublicBookingController::class, 'ca
 Route::post('/devis-evenement', [PublicBookingController::class, 'storeEventInquiry'])->name('public.event.store');
 // Achat direct de billets de concert / spectacle en ligne
 Route::post('/reserver-spectacle', [PublicBookingController::class, 'storeEventTicketBooking'])->name('public.event.ticket.store');
+
+Route::post('/billing/show-booking/{id}/pay', [\App\Http\Controllers\BillingController::class, 'payShowBooking'])->middleware('auth')->name('billing.show_booking.pay');
