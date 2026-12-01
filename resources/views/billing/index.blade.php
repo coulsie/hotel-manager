@@ -444,6 +444,108 @@
     </div>
 </div>
 
+<!-- ===================================================================== -->
+<!-- SECTION D : RÉSERVATIONS & ARRIVÉES CONFIRMÉES (WEB & RÉCEPTION)      -->
+<!-- ===================================================================== -->
+<div class="card shadow border-0 rounded-4 overflow-hidden mt-5 mb-4">
+    <div class="card-header text-white fw-bold py-3 px-4 d-flex justify-content-between align-items-center"
+         style="background: linear-gradient(135deg, #065f46 0%, #059669 100%);">
+        <span><i class="bi bi-calendar2-check-fill text-warning me-2 fs-5"></i>Réservations & Arrivées Confirmées (Suivi des Acomptes en ligne)</span>
+        <span class="badge bg-white text-success rounded-pill px-3 py-1 fw-bold">
+            {{ isset($upcomingReservations) ? $upcomingReservations->count() : 0 }} réservation(s)
+        </span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="small text-uppercase" style="background-color: #ecfdf5; color: #065f46;">
+                    <tr>
+                        <th class="ps-4 py-3">Réf. & Client</th>
+                        <th class="py-3">Chambre</th>
+                        <th class="py-3">Séjour Prévu</th>
+                        <th class="text-end py-3">Total Séjour</th>
+                        <th class="text-end py-3 text-success">Acompte Versé</th>
+                        <th class="text-end py-3 text-danger">Reste à l'Arrivée</th>
+                        <th class="text-center pe-4 py-3">Statut / Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @php
+                        $resTotalSum = 0;
+                        $resPaidSum  = 0;
+                        $resDueSum   = 0;
+                    @endphp
+
+                    @forelse($upcomingReservations ?? [] as $res)
+                        @php
+                            $resTotal = (float) $res->total_amount;
+                            $resPaid  = (float) $res->deposit_paid;
+                            $resDue   = max(0, $resTotal - $resPaid);
+
+                            $resTotalSum += $resTotal;
+                            $resPaidSum  += $resPaid;
+                            $resDueSum   += $resDue;
+
+                            $refCode = 'RES-' . str_pad($res->id, 5, '0', STR_PAD_LEFT);
+                        @endphp
+                        <tr>
+                            <td class="ps-4 small">
+                                <span class="badge bg-dark text-warning rounded-pill px-2 mb-1">{{ $refCode }}</span>
+                                <div class="fw-bold text-dark">{{ $res->customer->name ?? 'Client' }}</div>
+                                <div class="text-muted">{{ $res->customer->phone ?? '' }}</div>
+                            </td>
+                            <td>
+                                <span class="fw-bold text-primary">🚪 Chambre {{ $res->room->number ?? $res->room_id }}</span>
+                                <div class="small text-muted">{{ strtoupper($res->room->type ?? '') }} • {{ $res->nights }} nuit(s)</div>
+                            </td>
+                            <td class="small">
+                                <div>Arrivée : <strong>{{ \Carbon\Carbon::parse($res->check_in_date)->format('d/m/Y') }}</strong></div>
+                                <div class="text-muted">Départ : {{ \Carbon\Carbon::parse($res->check_out_date)->format('d/m/Y') }}</div>
+                            </td>
+                            <td class="text-end fw-semibold text-dark">
+                                {{ number_format($resTotal, 0, ',', ' ') }} F
+                            </td>
+                            <td class="text-end fw-bold text-success">
+                                {{ number_format($resPaid, 0, ',', ' ') }} F
+                                @if($resPaid > 0)
+                                    <span class="d-block badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.65rem;">Acompte reçu</span>
+                                @endif
+                            </td>
+                            <td class="text-end fw-bold {{ $resDue > 0 ? 'text-danger' : 'text-muted' }} fs-6">
+                                {{ number_format($resDue, 0, ',', ' ') }} F
+                            </td>
+                            <td class="text-center pe-4">
+                                <a href="{{ route('reservations.index') }}" class="btn btn-sm btn-outline-success rounded-pill fw-bold px-3">
+                                    <i class="bi bi-box-arrow-in-right me-1"></i> Gérer Arrivée
+                                </a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="text-center py-4 text-muted small">
+                                <i class="bi bi-calendar-check text-success me-1"></i> Aucune réservation confirmée en attente d'arrivée.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+
+                @if(isset($upcomingReservations) && $upcomingReservations->isNotEmpty())
+                <tfoot class="bg-light fw-bold border-top">
+                    <tr>
+                        <td colspan="3" class="ps-4 py-3 text-end text-uppercase small text-muted">Totaux Réservations Confirmées :</td>
+                        <td class="text-end py-3 text-dark">{{ number_format($resTotalSum, 0, ',', ' ') }} F</td>
+                        <td class="text-end py-3 text-success">{{ number_format($resPaidSum, 0, ',', ' ') }} F</td>
+                        <td class="text-end py-3 text-danger fs-6">{{ number_format($resDueSum, 0, ',', ' ') }} F</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+                @endif
+            </table>
+        </div>
+    </div>
+</div>
+
+
 <!-- Modale de prolongation à coller tout en bas de billing/index.blade.php avant  -->
 <!-- MODALE : PROLONGER OU RÉDUIRE LA DURÉE DU SÉJOUR -->
 <div class="modal fade" id="extendStayModal" tabindex="-1" aria-hidden="true">

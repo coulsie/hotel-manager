@@ -154,13 +154,22 @@ class BillingController extends Controller
             ];
         }
 
+        // 3. Réservations confirmées à venir (Web & Réception avec ou sans acompte en ligne)
+        $upcomingReservations = Reservation::with(['customer', 'room'])
+            ->where('status', 'confirmed')
+            ->orderBy('check_in_date', 'asc')
+            ->get();
+
         return view('billing.index', compact(
             'pendingOrders',
             'pendingExtraServices',
             'pendingSpaceBookings',
-            'pendingRooms'
+            'pendingRooms',
+            'upcomingReservations'
         ));
 
+
+       
     }
 
 
