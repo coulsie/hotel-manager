@@ -164,10 +164,32 @@
                         <tr>
                             <td class="ps-4">
                                 <div class="fw-bold text-primary fs-6">🚪 Chambre {{ $account['room']->number }}</div>
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2" style="font-size: 0.72rem;">
-                                    {{ strtoupper($account['room']->type) }} • {{ $account['days'] }} nuit(s)
-                                </span>
+                                @if((int) ($account['days'] ?? 0) === 0)
+                                    @php
+                                        $hourlyCard = \Illuminate\Support\Facades\DB::table('magnetic_cards')
+                                            ->where('room_id', $account['room']->id)
+                                            ->where('stay_type', 'hourly')
+                                            ->latest('id')
+                                            ->first();
+
+                                        $hCount = $hourlyCard ? max(1, (int) ($hourlyCard->duration_hours ?? 2)) : 2;
+                                        $hDate  = $hourlyCard ? \Carbon\Carbon::parse($hourlyCard->created_at)->format('d/m/Y') : now()->format('d/m/Y');
+                                        $hStart = $hourlyCard ? \Carbon\Carbon::parse($hourlyCard->created_at)->format('H\hi') : '';
+                                        $hEnd   = ($hourlyCard && $hourlyCard->expires_at)
+                                            ? \Carbon\Carbon::parse($hourlyCard->expires_at)->format('H\hi')
+                                            : ($hourlyCard ? \Carbon\Carbon::parse($hourlyCard->created_at)->addHours($hCount)->format('H\hi') : '');
+                                    @endphp
+                                    <span class="badge bg-warning-subtle text-dark border border-warning rounded-pill px-2 fw-bold" style="font-size: 0.72rem;">
+                                        ⏱️ Passage {{ $hCount }}h le {{ $hDate }}{{ $hStart && $hEnd ? " de {$hStart} à {$hEnd}" : '' }}
+                                    </span>
+                                @else
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2" style="font-size: 0.72rem;">
+                                        {{ strtoupper($account['room']->type) }} • {{ $account['days'] }} nuit(s)
+                                    </span>
+                                @endif
                             </td>
+
+
                             <td class="text-end small fw-semibold text-dark">{{ number_format($account['room_cost'], 0, ',', ' ') }} F</td>
                             <td class="text-end small fw-bold text-warning-emphasis">{{ number_format($account['resto_cost'], 0, ',', ' ') }} F</td>
                             <td class="text-end fw-bold text-dark fs-6">{{ number_format($account['total_engagement'], 0, ',', ' ') }} F</td>

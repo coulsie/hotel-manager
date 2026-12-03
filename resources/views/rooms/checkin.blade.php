@@ -83,26 +83,53 @@
                             <i class="bi bi-key-fill text-info me-2 fs-5"></i>2. Attribution Chambre & Serrure RFID
                         </h6>
 
+                                               <!-- Sélecteur de formule : Nuitée ou Passage à l'heure -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark small text-uppercase d-block">Formule de séjour</label>
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check" name="stay_type" id="stayTypeNightly" value="nightly" checked>
+                                <label class="btn btn-outline-primary fw-bold" for="stayTypeNightly">
+                                    <i class="bi bi-moon-stars-fill me-1"></i> Séjour Classique (Nuitées • Départ 12h00)
+                                </label>
+
+                                <input type="radio" class="btn-check" name="stay_type" id="stayTypeHourly" value="hourly">
+                                <label class="btn btn-outline-warning text-dark fw-bold" for="stayTypeHourly">
+                                    <i class="bi bi-hourglass-split me-1"></i> Passage / Day-Use (À l'heure)
+                                </label>
+                            </div>
+                        </div>
+
                         <div class="row g-3 mb-3">
                             <div class="col-md-8">
                                 <label for="room_id" class="form-label fw-bold text-dark small text-uppercase">Chambre disponible</label>
                                 <select class="form-select fw-bold text-dark border-info-subtle @error('room_id') is-invalid @enderror" id="room_id" name="room_id" required>
                                     <option value="" selected disabled>Choisir une chambre...</option>
                                     @foreach($rooms as $room)
-                                        <option value="{{ $room->id }}" data-price="{{ $room->price_per_night }}">
-                                            🚪 {{ $room->number }} — {{ strtoupper($room->type) }} ({{ number_format($room->price_per_night, 0, ',', ' ') }} F/nuit)
+                                        <option value="{{ $room->id }}"
+                                                data-price="{{ $room->price_per_night }}"
+                                                data-hourly-price="{{ $room->hourly_rate ?? 5000 }}"
+                                                data-allow-hourly="{{ $room->allow_hourly ? '1' : '0' }}">
+                                            🚪 {{ $room->number }} — {{ strtoupper($room->type) }} ({{ number_format($room->price_per_night, 0, ',', ' ') }} F/nuit • {{ number_format($room->hourly_rate ?? 5000, 0, ',', ' ') }} F/h)
                                         </option>
                                     @endforeach
                                 </select>
                                 @error('room_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-md-4" id="nightlyDurationBox">
                                 <label for="days" class="form-label fw-bold text-dark small text-uppercase">Séjour (Nuits)</label>
-                                <input type="number" class="form-control fw-bold text-center text-primary border-info-subtle @error('days') is-invalid @enderror" id="days" name="days" min="1" value="1" required>
+                                <input type="number" class="form-control fw-bold text-center text-primary border-info-subtle @error('days') is-invalid @enderror" id="days" name="days" min="1" value="1">
                                 @error('days') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
+
+                            <div class="col-md-4" id="hourlyDurationBox" style="display:none;">
+                                <label for="hours" class="form-label fw-bold text-dark small text-uppercase">Durée (Heures)</label>
+                                <input type="number" class="form-control fw-bold text-center text-warning-emphasis border-warning @error('hours') is-invalid @enderror" id="hours" name="hours" min="1" max="24" value="2">
+                                <div class="text-center text-muted mt-1" style="font-size: 0.72rem;" id="hourlyEndPreview">Fin estimée : --:--</div>
+                                @error('hours') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
                         </div>
+
 
                         <div>
                             <label for="card_uid" class="form-label fw-bold text-dark small text-uppercase">Numéro Physique de la Carte (UID RFID)</label>
@@ -222,7 +249,7 @@
 </div>
 
 
-<!-- SCRIPT JAVASCRIPT : CALCUL EN TEMPS RÉEL & GÉNÉRATEUR RFID -->
+<!-- SCRIPT JAVASCRIPT : CALCUL EN TEMPS RÉEL (NUITÉES OU HEURES) & GÉNÉRATEUR RFID -->
 <script>
 // 1. Générateur virtuel de badge RFID
 function simulateCardScan() {
@@ -234,34 +261,74 @@ function simulateCardScan() {
     const cardInput = document.getElementById('card_uid');
     if (cardInput) {
         cardInput.value = uid;
-        // Petit flash vert visuel pour confirmer le scan
         cardInput.classList.add('is-valid');
         setTimeout(() => cardInput.classList.remove('is-valid'), 1500);
     }
 }
 
 document.addEventListener('DOMContentLoaded', function () {
-    const roomSelect = document.getElementById('room_id');
-    const daysInput = document.getElementById('days');
-    const paymentType = document.getElementById('payment_type');
+    const stayTypeRadios        = document.querySelectorAll('input[name="stay_type"]');
+    const nightlyBox            = document.getElementById('nightlyDurationBox');
+    const hourlyBox             = document.getElementById('hourlyDurationBox');
+    const hoursInput            = document.getElementById('hours');
+    const hourlyEndPreview      = document.getElementById('hourlyEndPreview');
+
+    const roomSelect            = document.getElementById('room_id');
+    const daysInput             = document.getElementById('days');
+    const paymentType           = document.getElementById('payment_type');
     const paymentDetailsWrapper = document.getElementById('payment-details-wrapper');
-    const customAmountWrapper = document.getElementById('custom-amount-wrapper');
-    const amountPaidInput = document.getElementById('amount_paid');
-    const alertLaterMsg = document.getElementById('alert-later-msg');
+    const customAmountWrapper   = document.getElementById('custom-amount-wrapper');
+    const amountPaidInput       = document.getElementById('amount_paid');
+    const alertLaterMsg         = document.getElementById('alert-later-msg');
 
-    const netTotalDisplay = document.getElementById('net-total-display');
-    const remainingDisplay = document.getElementById('remaining-balance-display');
+    const netTotalDisplay       = document.getElementById('net-total-display');
+    const remainingDisplay      = document.getElementById('remaining-balance-display');
 
-    // 2. Fonction globale de recalcul des montants
+    function getSelectedStayType() {
+        const checked = document.querySelector('input[name="stay_type"]:checked');
+        return checked ? checked.value : 'nightly';
+    }
+
+    function updateHourlyEndTime() {
+        if (!hourlyEndPreview || !hoursInput) return;
+        const hrs = Math.max(1, parseInt(hoursInput.value, 10) || 2);
+        const end = new Date(Date.now() + hrs * 3600 * 1000);
+        const hh  = String(end.getHours()).padStart(2, '0');
+        const mm  = String(end.getMinutes()).padStart(2, '0');
+        hourlyEndPreview.textContent = 'Expiration badge : ' + hh + 'h' + mm;
+    }
+
+    function handleStayTypeChange() {
+        const mode = getSelectedStayType();
+        if (mode === 'hourly') {
+            if (nightlyBox) nightlyBox.style.display = 'none';
+            if (hourlyBox) hourlyBox.style.display = 'block';
+            updateHourlyEndTime();
+        } else {
+            if (nightlyBox) nightlyBox.style.display = 'block';
+            if (hourlyBox) hourlyBox.style.display = 'none';
+        }
+        calculateTotals();
+    }
+
+    // 2. Fonction globale de recalcul des montants (Nuitées ou Heures)
     function calculateTotals() {
-        let pricePerNight = 0;
+        let unitPrice = 0;
+        let quantity  = 1;
+        const mode    = getSelectedStayType();
+
         if (roomSelect && roomSelect.selectedIndex > 0) {
             const selectedOption = roomSelect.options[roomSelect.selectedIndex];
-            pricePerNight = parseFloat(selectedOption.getAttribute('data-price')) || 0;
+            if (mode === 'hourly') {
+                unitPrice = parseFloat(selectedOption.getAttribute('data-hourly-price')) || 5000;
+                quantity  = Math.max(1, parseInt(hoursInput ? hoursInput.value : 2, 10) || 2);
+            } else {
+                unitPrice = parseFloat(selectedOption.getAttribute('data-price')) || 0;
+                quantity  = Math.max(1, parseInt(daysInput ? daysInput.value : 1, 10) || 1);
+            }
         }
 
-        const days = parseInt(daysInput ? daysInput.value : 1) || 1;
-        const netTotal = pricePerNight * days;
+        const netTotal = unitPrice * quantity;
         const type = paymentType ? paymentType.value : 'full';
 
         let paid = 0;
@@ -274,7 +341,7 @@ document.addEventListener('DOMContentLoaded', function () {
         } else if (type === 'partial') {
             paid = parseFloat(amountPaidInput ? amountPaidInput.value : 0) || 0;
             if (paid > netTotal) {
-                paid = netTotal; // Empêche de saisir un acompte supérieur au total
+                paid = netTotal;
                 if (amountPaidInput) amountPaidInput.value = netTotal;
             }
             remaining = netTotal - paid;
@@ -284,7 +351,6 @@ document.addEventListener('DOMContentLoaded', function () {
             if (amountPaidInput) amountPaidInput.value = 0;
         }
 
-        // Formatage en Francs CFA
         if (netTotalDisplay) {
             netTotalDisplay.textContent = new Intl.NumberFormat('fr-FR').format(netTotal) + ' F CFA';
         }
@@ -317,13 +383,22 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // 4. Écouteurs d'événements en direct
+    stayTypeRadios.forEach(r => r.addEventListener('change', handleStayTypeChange));
     if (roomSelect) roomSelect.addEventListener('change', calculateTotals);
     if (daysInput) daysInput.addEventListener('input', calculateTotals);
+    if (hoursInput) {
+        hoursInput.addEventListener('input', () => {
+            updateHourlyEndTime();
+            calculateTotals();
+        });
+    }
     if (paymentType) paymentType.addEventListener('change', handlePaymentTypeChange);
     if (amountPaidInput) amountPaidInput.addEventListener('input', calculateTotals);
 
     // Initialisation au chargement de la page
+    handleStayTypeChange();
     handlePaymentTypeChange();
 });
 </script>
 @endsection
+

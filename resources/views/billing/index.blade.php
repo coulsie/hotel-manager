@@ -123,10 +123,17 @@
                         <tr {!! $pRoom['remaining'] > 0 ? 'style="background-color: #fffafa;"' : '' !!}>
                             <td class="ps-4">
                                 <div class="fw-bold text-primary fs-6">🚪 Chambre {{ $pRoom['room_number'] }}</div>
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2" style="font-size: 0.7rem;">
-                                    {{ strtoupper($pRoom['room_type']) }} • {{ $pRoom['days'] }}j
-                                </span>
+                                @if(!empty($pRoom['is_hourly']))
+                                    <span class="badge bg-warning-subtle text-dark border border-warning rounded-pill px-2 fw-bold" style="font-size: 0.7rem;">
+                                        ⏱️ PASSAGE • {{ $pRoom['hours'] ?? 2 }}h ({{ number_format($pRoom['hourly_rate'] ?? 5000, 0, ',', ' ') }} F/h)
+                                    </span>
+                                @else
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2" style="font-size: 0.7rem;">
+                                        {{ strtoupper($pRoom['room_type']) }} • {{ $pRoom['days'] }}j
+                                    </span>
+                                @endif
                             </td>
+
                             <td class="small text-muted">{{ $pRoom['created_at']->format('d/m/Y H:i') }}</td>
                             <td class="small fw-bold text-dark">
                                 <span class="badge bg-light text-dark border px-2 py-1">
@@ -140,16 +147,21 @@
                             <td class="text-end fw-bold text-dark fs-6">{{ number_format($pRoom['total_cost'], 0, ',', ' ') }} F</td>
                             <td class="text-end">
                                 <div class="fw-bold text-success fs-6">{{ number_format($pRoom['amount_paid'], 0, ',', ' ') }} F</div>
-                                @if(!empty($pRoom['reservation_deposit']) && $pRoom['reservation_deposit'] > 0)
+                                @if(!empty($pRoom['is_hourly']))
+                                    <div class="text-warning-emphasis fw-semibold" style="font-size: 0.72rem;">
+                                        Passage de {{ $pRoom['hours'] ?? 2 }}h / {{ number_format($pRoom['hourly_rate'] ?? 5000, 0, ',', ' ') }} F
+                                    </div>
+                                @elseif(!empty($pRoom['reservation_deposit']) && $pRoom['reservation_deposit'] > 0)
                                     <div class="text-muted" style="font-size: 0.72rem;">
                                         dont {{ number_format($pRoom['reservation_deposit'], 0, ',', ' ') }} F d'arrhes
                                     </div>
                                 @endif
                             </td>
+
                             <td class="text-end fw-bold fs-6 {{ $pRoom['remaining'] > 0 ? 'text-danger' : 'text-success' }}">
                                 {{ number_format($pRoom['remaining'], 0, ',', ' ') }} F
                             </td>
-                            <td class="text-center pe-4">
+                                                        <td class="text-center pe-4">
                                 <div class="d-flex justify-content-center align-items-center gap-1 flex-wrap">
                                     @if($pRoom['remaining'] > 0)
                                         <!-- Tant qu'il reste un solde à payer : uniquement le bouton Solder -->
@@ -169,21 +181,35 @@
                                         </form>
                                     @endif
 
-                                    <!-- Bouton de prolongation de séjour toujours accessible -->
-                                    <!-- Bouton d'ajustement de durée (+ ou - Nuit) -->
+                                    <!-- Bouton d'ajustement de durée (± Nuit ou ± Heure) -->
                                     <button type="button" class="btn btn-sm btn-info text-white rounded-pill fw-bold px-3 shadow-sm"
                                             data-bs-toggle="modal"
                                             data-bs-target="#extendStayModal"
                                             data-room-id="{{ $pRoom['id'] }}"
                                             data-room-number="{{ $pRoom['room_number'] }}"
-                                            data-current-days="{{ $pRoom['days'] }}"
+                                            data-is-hourly="{{ !empty($pRoom['is_hourly']) ? '1' : '0' }}"
+                                            data-current-days="{{ !empty($pRoom['is_hourly']) ? ($pRoom['hours'] ?? 2) : $pRoom['days'] }}"
                                             title="Prolonger ou réduire la durée du séjour">
-                                        <i class="bi bi-calendar-range-fill me-1"></i> ± Nuit
+                                        @if(!empty($pRoom['is_hourly']))
+                                            <i class="bi bi-hourglass-split me-1"></i> ± Heure
+                                        @else
+                                            <i class="bi bi-calendar-range-fill me-1"></i> ± Nuit
+                                        @endif
+                                    </button>
+                                                                        <!-- Bouton Changement de chambre (Room Move / Surclassement) -->
+                                    <button type="button" class="btn btn-sm btn-warning text-dark rounded-pill fw-bold px-3 shadow-sm"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#moveRoomModal"
+                                            data-room-id="{{ $pRoom['id'] }}"
+                                            data-room-number="{{ $pRoom['room_number'] }}"
+                                            data-room-type="{{ $pRoom['room_type'] }}"
+                                            title="Changer le client de chambre (Délogement / Surclassement)">
+                                        <i class="bi bi-arrow-left-right me-1"></i> Déloger
                                     </button>
 
                                 </div>
-
                             </td>
+
                         </tr>
                     @empty
                         <tr>
@@ -548,28 +574,29 @@
 
 <!-- Modale de prolongation à coller tout en bas de billing/index.blade.php avant  -->
 <!-- MODALE : PROLONGER OU RÉDUIRE LA DURÉE DU SÉJOUR -->
+<!-- MODALE : PROLONGER OU RÉDUIRE LA DURÉE DU SÉJOUR (NUITS OU HEURES) -->
 <div class="modal fade" id="extendStayModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <form id="extendStayForm" method="POST" class="modal-content rounded-4 border-0 shadow">
             @csrf
             <div class="modal-header bg-info text-white rounded-top-4">
                 <h5 class="modal-title fw-bold">
-                    <i class="bi bi-calendar-range-fill me-2"></i>Ajuster la durée — Chambre <span id="extendRoomNumber"></span>
+                    <i class="bi bi-clock-history me-2"></i>Ajuster la durée — Chambre <span id="extendRoomNumber"></span>
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-4">
                 <div class="alert alert-light border small mb-3 d-flex justify-content-between align-items-center">
-                    <span>Durée actuelle du séjour :</span>
-                    <strong class="fs-6 text-primary"><span id="currentStayDaysLabel">1</span> nuit(s)</strong>
+                    <span>Durée actuelle :</span>
+                    <strong class="fs-6 text-primary"><span id="currentStayDaysLabel">1</span> <span class="unit-label">nuit(s)</span></strong>
                 </div>
 
-                <label class="form-label fw-bold small">Action & Nombre de nuitées *</label>
+                <label class="form-label fw-bold small">Action & Nombre de <span class="unit-label">nuit(s)</span> *</label>
                 <div class="row g-2 mb-3">
                     <div class="col-7">
                         <select id="stayDirection" class="form-select fw-bold">
-                            <option value="1" class="text-success">➕ Prolonger (+ Nuits)</option>
-                            <option value="-1" class="text-danger">➖ Réduire (- Nuits)</option>
+                            <option value="1" class="text-success" id="optExtendPlus">➕ Prolonger (+ Nuits)</option>
+                            <option value="-1" class="text-danger" id="optExtendMinus">➖ Réduire (- Nuits)</option>
                         </select>
                     </div>
                     <div class="col-5">
@@ -578,11 +605,12 @@
                 </div>
 
                 <input type="hidden" name="extra_days" id="finalExtraDays" value="1">
+                <input type="hidden" name="is_hourly" id="modalIsHourly" value="0">
 
                 <div class="small text-muted bg-light p-2 rounded-3 border">
                     <i class="bi bi-info-circle text-info me-1"></i>
-                    Nouvelle durée estimée : <strong id="previewNewDaysLabel" class="text-dark">2</strong> nuit(s)
-                    <span class="d-block mt-1">La facture, le badge RFID et la date de sortie prévue seront recalculés automatiquement.</span>
+                    Nouvelle durée estimée : <strong id="previewNewDaysLabel" class="text-dark">2</strong> <span class="unit-label">nuit(s)</span>
+                    <span class="d-block mt-1">La facture, le badge RFID et l'heure/date de sortie prévue seront recalculés automatiquement.</span>
                 </div>
             </div>
             <div class="modal-footer border-0 pt-0">
@@ -593,35 +621,120 @@
     </div>
 </div>
 
+<!-- MODALE : CHANGEMENT DE CHAMBRE (ROOM MOVE / DÉLOGEMENT / SURCLASSEMENT) -->
+<div class="modal fade" id="moveRoomModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form id="moveRoomForm" method="POST" class="modal-content rounded-4 border-0 shadow">
+            @csrf
+            <div class="modal-header bg-warning text-dark rounded-top-4">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-arrow-left-right me-2"></i>Déloger / Changer — Chambre <span id="moveFromRoomLabel"></span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-uppercase">Nouvelle chambre disponible *</label>
+                    <select name="target_room_id" class="form-select fw-bold border-warning" required>
+                        <option value="" selected disabled>Choisir la chambre de destination...</option>
+                        @foreach(\App\Models\Room::where('status', 'available')->orderBy('number')->get() as $availRoom)
+                            <option value="{{ $availRoom->id }}">
+                                🚪 {{ $availRoom->number }} — {{ strtoupper($availRoom->type) }} ({{ number_format($availRoom->price_per_night, 0, ',', ' ') }} F/nuit • {{ number_format($availRoom->hourly_rate ?? 5000, 0, ',', ' ') }} F/h)
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-uppercase">Politique tarifaire *</label>
+                    <select name="price_mode" class="form-select fw-semibold">
+                        <option value="keep_old">🤝 Conserver le tarif actuel (Geste commercial / Panne)</option>
+                        <option value="apply_new">💎 Appliquer le tarif de la nouvelle chambre (Surclassement)</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-uppercase">Nouvel état de l'ancienne chambre *</label>
+                    <select name="old_room_status" class="form-select fw-semibold">
+                        <option value="dirty">🧹 À nettoyer (Gouvernance)</option>
+                        <option value="maintenance">🛠️ Hors service / Maintenance (Panne)</option>
+                        <option value="available">✅ Remettre disponible immédiatement</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-uppercase">Motif du changement (Optionnel)</label>
+                    <input type="text" name="reason" class="form-control" placeholder="Ex: Panne climatisation, Surclassement Suite...">
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label fw-bold small text-uppercase">Nouveau badge RFID <span class="text-muted fw-normal">(Laisser vide pour transférer le badge actuel)</span></label>
+                    <input type="text" name="new_card_uid" class="form-control" placeholder="Ex: RFID_99A12B">
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="btn btn-warning text-dark rounded-pill px-4 fw-bold">
+                    <i class="bi bi-check2-circle me-1"></i> Valider le transfert
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const moveModal = document.getElementById('moveRoomModal');
+    if (moveModal) {
+        moveModal.addEventListener('show.bs.modal', function (event) {
+            const btn     = event.relatedTarget;
+            const roomId  = btn.getAttribute('data-room-id');
+            const roomNum = btn.getAttribute('data-room-number');
+
+            document.getElementById('moveFromRoomLabel').textContent = roomNum;
+            document.getElementById('moveRoomForm').action           = `/rooms/${roomId}/move`;
+        });
+    }
+});
+</script>
+
+
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const extendModal = document.getElementById('extendStayModal');
         const dirSelect   = document.getElementById('stayDirection');
         const countInput  = document.getElementById('stayDaysCount');
         const hiddenInput = document.getElementById('finalExtraDays');
+        const hourlyInput = document.getElementById('modalIsHourly');
         const previewLbl  = document.getElementById('previewNewDaysLabel');
-        let baseDays      = 1;
+        let baseDuration  = 1;
 
         function syncExtraDays() {
-            const dir = parseInt(dirSelect.value || '1', 10);
-            const cnt = Math.max(1, parseInt(countInput.value || '1', 10));
+            const dir   = parseInt(dirSelect.value || '1', 10);
+            const cnt   = Math.max(1, parseInt(countInput.value || '1', 10));
             const delta = dir * cnt;
             hiddenInput.value = delta;
-            previewLbl.textContent = Math.max(1, baseDays + delta);
+            previewLbl.textContent = Math.max(1, baseDuration + delta);
         }
 
         if (extendModal) {
             extendModal.addEventListener('show.bs.modal', function (event) {
-                const btn     = event.relatedTarget;
-                const roomId  = btn.getAttribute('data-room-id');
-                const roomNum = btn.getAttribute('data-room-number');
-                baseDays      = parseInt(btn.getAttribute('data-current-days') || '1', 10);
+                const btn      = event.relatedTarget;
+                const roomId   = btn.getAttribute('data-room-id');
+                const roomNum  = btn.getAttribute('data-room-number');
+                const isHourly = btn.getAttribute('data-is-hourly') === '1';
+                baseDuration   = parseInt(btn.getAttribute('data-current-days') || '1', 10);
 
-                document.getElementById('extendRoomNumber').textContent = roomNum;
-                document.getElementById('currentStayDaysLabel').textContent = baseDays;
+                document.getElementById('extendRoomNumber').textContent     = roomNum;
+                document.getElementById('currentStayDaysLabel').textContent = baseDuration;
+                document.getElementById('extendStayForm').action            = `/rooms/${roomId}/extend`;
+                if (hourlyInput) hourlyInput.value = isHourly ? '1' : '0';
 
-                // Conservez ici votre route exacte (ex: /rooms/${roomId}/extend ou /checkin/extend/${roomId})
-                document.getElementById('extendStayForm').action = `/rooms/${roomId}/extend`;
+                document.querySelectorAll('.unit-label').forEach(el => {
+                    el.textContent = isHourly ? 'heure(s)' : 'nuit(s)';
+                });
+                document.getElementById('optExtendPlus').textContent  = isHourly ? '➕ Prolonger (+ Heures)' : '➕ Prolonger (+ Nuits)';
+                document.getElementById('optExtendMinus').textContent = isHourly ? '➖ Réduire (- Heures)' : '➖ Réduire (- Nuits)';
 
                 dirSelect.value  = '1';
                 countInput.value = '1';

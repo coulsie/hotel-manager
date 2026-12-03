@@ -9,13 +9,24 @@ class Room extends Model
     // Autorise l'enregistrement en masse de toutes les colonnes dans MariaDB
     protected $guarded = [];
 
-    protected $fillable = [
-        'number',
-        'type',
-        'status',
-        'price_per_night',
-        'image',
-    ];
+   
+
+protected $fillable = [
+    'number',
+    'type',
+    'status',
+    'price_per_night',
+    'hourly_rate',
+    'allow_hourly',
+    'image',
+];
+
+protected $casts = [
+    'allow_hourly' => 'boolean',
+];
+
+
+
 
      public function magneticCards()
     {

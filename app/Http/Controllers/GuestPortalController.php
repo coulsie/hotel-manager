@@ -197,15 +197,98 @@ class GuestPortalController extends Controller
     /**
      * Marquer une demande client en chambre comme traitée
      */
-    public function completeRequest(int $id)
+       public function completeRequest(int $id)
     {
+        $roomRequest = DB::table('room_requests')->where('id', $id)->first();
+
+        if (!$roomRequest) {
+            return back()->with('error', 'Demande introuvable.');
+        }
+
+        $extraMsg = '';
+
+        // Si c'est une demande de prolongation non encore traitée, on met à jour automatiquement le séjour
+        if ($roomRequest->status !== 'completed' && str_starts_with((string) $roomRequest->type, 'Prolongation')) {
+            if (preg_match('/\+(\d+)\s*(h|nuit)/i', (string) $roomRequest->type, $matches)) {
+                $delta    = max(1, (int) $matches[1]);
+                $isHourly = strtolower($matches[2]) === 'h';
+                $room     = Room::find($roomRequest->room_id);
+
+                if ($room) {
+                    $activeCard = DB::table('magnetic_cards')
+                        ->where('room_id', $room->id)
+                        ->where('is_active', 1)
+                        ->latest('id')
+                        ->first();
+
+                    $activeReservation = Reservation::where('room_id', $room->id)
+                        ->where('status', 'checked_in')
+                        ->latest('id')
+                        ->first();
+
+                    if ($isHourly) {
+                        $currentHours = $activeCard ? max(1, (int) ($activeCard->duration_hours ?? 1)) : 1;
+                        $newHours     = $currentHours + $delta;
+                        $baseStart    = $activeCard
+                            ? Carbon::parse($activeCard->created_at)
+                            : ($activeReservation ? Carbon::parse($activeReservation->created_at) : now());
+                        $newExpiry    = $baseStart->copy()->addHours($newHours);
+                        $hourlyRate   = (float) ($room->hourly_rate ?? 5000);
+
+                        if ($activeCard) {
+                            DB::table('magnetic_cards')->where('id', $activeCard->id)->update([
+                                'stay_type'      => 'hourly',
+                                'duration_hours' => $newHours,
+                                'expires_at'     => $newExpiry,
+                                'updated_at'     => now(),
+                            ]);
+                        }
+                        if ($activeReservation) {
+                            $activeReservation->update([
+                                'nights'           => 0,
+                                'total_amount'     => $newHours * $hourlyRate,
+                                'special_requests' => "Passage Day-Use ({$newHours}h)",
+                            ]);
+                        }
+                        $extraMsg = " — Passage prolongé automatiquement de +{$delta}h (Total : {$newHours}h).";
+                    } else {
+                        $currentDays = $activeReservation
+                            ? max(1, (int) $activeReservation->nights)
+                            : ($activeCard ? max(1, (int) ($activeCard->duration_days ?? 1)) : 1);
+                        $newDays     = $currentDays + $delta;
+                        $baseExpiry  = $activeReservation
+                            ? Carbon::parse($activeReservation->check_out_date)->setTime(12, 0, 0)
+                            : ($activeCard ? Carbon::parse($activeCard->expires_at)->setTime(12, 0, 0) : now()->addDays($currentDays)->setTime(12, 0, 0));
+                        $newExpiry   = $baseExpiry->copy()->addDays($delta)->setTime(12, 0, 0);
+
+                        if ($activeCard) {
+                            DB::table('magnetic_cards')->where('id', $activeCard->id)->update([
+                                'duration_days' => $newDays,
+                                'expires_at'    => $newExpiry,
+                                'updated_at'    => now(),
+                            ]);
+                        }
+                        if ($activeReservation) {
+                            $activeReservation->update([
+                                'nights'         => $newDays,
+                                'check_out_date' => $newExpiry->toDateString(),
+                                'total_amount'   => $newDays * (float) $room->price_per_night,
+                            ]);
+                        }
+                        $extraMsg = " — Séjour prolongé automatiquement de +{$delta} nuit(s) (Total : {$newDays} nuit(s)).";
+                    }
+                }
+            }
+        }
+
         DB::table('room_requests')->where('id', $id)->update([
             'status'     => 'completed',
             'updated_at' => now(),
         ]);
 
-        return back()->with('success', 'Demande client marquée comme traitée.');
+        return back()->with('success', 'Demande client marquée comme traitée' . $extraMsg);
     }
+
 
 /**
      * Vérifie que la chambre est bien occupée par un client en cours de séjour

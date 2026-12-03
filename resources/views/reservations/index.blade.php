@@ -244,14 +244,29 @@
                                             <span class="badge bg-primary rounded-pill px-3">Ch. {{ $res->room->number }}</span>
                                             <div class="small text-muted mt-1">{{ $res->room->type }}</div>
                                         </td>
+                                                                               @php
+                                            $isDayUse = ((int) $res->nights === 0) || str_contains((string) $res->special_requests, 'Passage Day-Use');
+                                        @endphp
                                         <td class="small">
-                                            <div><strong>Du :</strong> {{ $res->check_in_date->format('d/m/Y') }}</div>
-                                            <div><strong>Au :</strong> {{ $res->check_out_date->format('d/m/Y') }} <span class="badge bg-light text-dark border">{{ $res->nights }}j</span></div>
+                                            @if($isDayUse)
+                                                <div class="fw-bold text-dark">{{ $res->check_in_date->format('d/m/Y') }}</div>
+                                                <span class="badge bg-warning-subtle text-dark border border-warning rounded-pill px-2 fw-bold">
+                                                    ⏱️ {{ $res->special_requests ?: 'Passage Day-Use' }}
+                                                </span>
+                                            @else
+                                                <div><strong>Du :</strong> {{ $res->check_in_date->format('d/m/Y') }}</div>
+                                                <div><strong>Au :</strong> {{ $res->check_out_date->format('d/m/Y') }} <span class="badge bg-light text-dark border">{{ $res->nights }}j</span></div>
+                                            @endif
                                         </td>
                                         <td class="text-end text-nowrap">
                                             <div class="fw-bold text-dark">{{ number_format($res->total_amount, 0, ',', ' ') }} F</div>
-                                            <div class="small fw-semibold text-success">Arrhes : {{ number_format($res->deposit_paid, 0, ',', ' ') }} F</div>
+                                            @if($isDayUse)
+                                                <div class="small fw-semibold text-success">Encaissé : {{ number_format($res->deposit_paid, 0, ',', ' ') }} F</div>
+                                            @else
+                                                <div class="small fw-semibold text-success">Arrhes : {{ number_format($res->deposit_paid, 0, ',', ' ') }} F</div>
+                                            @endif
                                         </td>
+
                                         <td class="text-center">
                                             @if($res->status === 'confirmed')
                                                 <span class="badge bg-warning text-dark rounded-pill px-3">En attente</span>

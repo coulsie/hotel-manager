@@ -279,45 +279,100 @@ public function assignWeek(Request $request)
         return back()->with('success', "Recouche enregistrée pour la Chambre {$room->number} (Agent : {$agentName}).");
     }
 
-    public function reportIncident(Request $request, Room $room)
+      public function reportIncident(Request $request, Room $room)
     {
         if ($room->status === 'occupied') {
             return back()->with('error', "Impossible de bloquer en maintenance une chambre occupée.");
         }
 
-        $validated = $request->validate(['notes' => 'required|string|max:500']);
+        $validated = $request->validate([
+            'category'      => 'nullable|string|max:80',
+            'priority'      => 'nullable|string|max:50',
+            'estimated_end' => 'nullable|date',
+            'notes'         => 'required|string|max:500',
+        ]);
 
-        DB::transaction(function () use ($room, $validated) {
+        $category = trim((string) ($validated['category'] ?? 'Incident Technique'));
+        $priority = trim((string) ($validated['priority'] ?? 'Urgent'));
+        $estEnd   = !empty($validated['estimated_end'])
+            ? ' • Remise en service prévue : ' . Carbon::parse($validated['estimated_end'])->format('d/m/Y')
+            : '';
+
+        $formattedNote = "[{$priority}] {$category} : {$validated['notes']}{$estEnd}";
+
+        DB::transaction(function () use ($room, $formattedNote) {
             $room->update(['status' => 'maintenance']);
             DB::table('housekeeping_logs')->insert([
                 'room_id'     => $room->id,
                 'user_id'     => Auth::id(),
                 'action_type' => 'maintenance_report',
-                'notes'       => $validated['notes'],
+                'notes'       => $formattedNote,
                 'created_at'  => now(),
                 'updated_at'  => now(),
             ]);
         });
 
-        return back()->with('success', "Incident signalé sur la Chambre {$room->number}.");
+        return back()->with('success', "Chambre {$room->number} bloquée Hors Service ({$category}).");
     }
 
-    public function resolveMaintenance(Room $room)
+    public function resolveMaintenance(Request $request, Room $room)
     {
-        DB::transaction(function () use ($room) {
-            $room->update(['status' => 'cleaning']);
+        $validated = $request->validate([
+            'repair_cost'      => 'nullable|numeric|min:0',
+            'technician_name'  => 'nullable|string|max:120',
+            'resolution_notes' => 'nullable|string|max:500',
+            'next_status'      => 'nullable|in:cleaning,available',
+        ]);
+
+        $repairCost = (float) ($validated['repair_cost'] ?? 0);
+        $techName   = trim((string) ($validated['technician_name'] ?? 'Équipe Technique'));
+        $resNotes   = trim((string) ($validated['resolution_notes'] ?? 'Réparation effectuée.'));
+        $nextStatus = $validated['next_status'] ?? 'cleaning';
+
+        DB::transaction(function () use ($room, $repairCost, $techName, $resNotes, $nextStatus) {
+            $room->update(['status' => $nextStatus]);
+
+            $costLabel = $repairCost > 0
+                ? ' • Coût pièces/intervention : ' . number_format($repairCost, 0, ',', ' ') . ' F CFA'
+                : ' • Sans frais de pièces';
+
             DB::table('housekeeping_logs')->insert([
-                'room_id'     => $room->id,
-                'user_id'     => Auth::id(),
-                'action_type' => 'maintenance_resolved',
-                'notes'       => 'Réparation terminée. Chambre placée en attente de nettoyage.',
-                'created_at'  => now(),
-                'updated_at'  => now(),
+                'room_id'          => $room->id,
+                'user_id'          => Auth::id(),
+                'housekeeper_name' => $techName,
+                'action_type'      => 'maintenance_resolved',
+                'notes'            => "Réparation terminée ({$techName}) : {$resNotes}{$costLabel}",
+                'created_at'       => now(),
+                'updated_at'       => now(),
             ]);
+
+            // Imputation automatique dans le registre des dépenses si coût > 0
+            if ($repairCost > 0 && \Illuminate\Support\Facades\Schema::hasTable('expenses')) {
+                $expenseData = [
+                    'description' => "Maintenance Chambre {$room->number} ({$techName}) : {$resNotes}",
+                    'amount'      => $repairCost,
+                    'created_at'  => now(),
+                    'updated_at'  => now(),
+                ];
+                if (\Illuminate\Support\Facades\Schema::hasColumn('expenses', 'category')) {
+                    $expenseData['category'] = 'Maintenance & Réparations';
+                }
+                if (\Illuminate\Support\Facades\Schema::hasColumn('expenses', 'expense_date')) {
+                    $expenseData['expense_date'] = today()->toDateString();
+                }
+                if (\Illuminate\Support\Facades\Schema::hasColumn('expenses', 'user_id')) {
+                    $expenseData['user_id'] = Auth::id();
+                }
+                DB::table('expenses')->insert($expenseData);
+            }
         });
 
-        return back()->with('success', "Maintenance terminée sur la Chambre {$room->number}.");
+        $statusText = $nextStatus === 'available' ? 'remise Disponible immédiatement' : 'placée en attente de nettoyage';
+        return back()->with('success', "Maintenance clôturée sur la Chambre {$room->number} ({$statusText}).");
     }
+
+
+    
 public function undoDailyClean(Room $room)
 {
     DB::transaction(function () use ($room) {

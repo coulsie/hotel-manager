@@ -51,11 +51,14 @@ Route::middleware(['auth'])->group(function () {
         });
 
         // Gestion des séjours & État des chambres
-        Route::middleware('permission:voir_chambres')->prefix('rooms')->name('rooms.')->group(function () {
+      
+            Route::middleware('permission:voir_chambres')->prefix('rooms')->name('rooms.')->group(function () {
             Route::get('/status', 'statusGrid')->name('status');
             Route::post('/{room}/checkout', 'earlyCheckout')->name('checkout');
             Route::post('/{room}/extend', 'extendStay')->name('extend');
+            Route::post('/{room}/move', 'moveRoom')->name('move');
         });
+
 
         // Journaux d'accès IoT
         Route::middleware('permission:voir_iot')->get('/iot/access-logs', 'accessLogsIndex')->name('iot.logs.index');

@@ -21,9 +21,14 @@ class ReservationController extends Controller
      */
     public function index(Request $request)
     {
+       
+
         $reservations = Reservation::with(['customer', 'room'])
+            ->where('nights', '>', 0)
             ->latest('check_in_date')
             ->paginate(15);
+
+
 
         $rooms = Room::orderBy('number')->get();
         $customers = Customer::orderBy('full_name')->get();

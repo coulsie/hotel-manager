@@ -123,6 +123,35 @@
         </div>
     </div>
 
+    @if($stats['maintenance'] > 0)
+        <div class="alert alert-danger border-0 shadow-sm rounded-4 mb-4 p-3" style="border-left: 5px solid #dc2626 !important;">
+            <div class="fw-bold text-danger mb-2 d-flex align-items-center gap-2">
+                <i class="bi bi-tools fs-5"></i>
+                <span>Chambres Hors Service / Maintenance Technique en cours ({{ $stats['maintenance'] }})</span>
+            </div>
+            <div class="row g-2">
+                @foreach($rooms->where('status', 'maintenance') as $mRoom)
+                    @php $mInc = $activeIncidents->get($mRoom->id); @endphp
+                    <div class="col-md-6">
+                        <div class="p-2 px-3 rounded-3 bg-white border border-danger-subtle d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <span class="badge bg-danger me-1">Ch. {{ $mRoom->number }}</span>
+                                <span class="small fw-semibold text-dark">{{ $mInc->notes ?? 'En maintenance technique' }}</span>
+                            </div>
+                            <button type="button"
+                                    class="btn btn-sm btn-warning text-dark rounded-pill fw-bold px-3"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#resolveMaintenanceModal"
+                                    data-room-id="{{ $mRoom->id }}"
+                                    data-room-number="{{ $mRoom->number }}">
+                                <i class="bi bi-wrench-adjustable me-1"></i> Clôturer la panne
+                            </button>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
 
        <!-- Grille des Chambres -->
     <div class="row g-3 mb-5">
@@ -217,12 +246,16 @@
                                 @endif
 
                             @elseif($room->status === 'maintenance')
-                                <form action="{{ route('housekeeping.resolve.maintenance', $room->id) }}" method="POST" class="flex-grow-1">
-                                    @csrf
-                                    <button type="submit" class="btn btn-sm btn-warning w-100 rounded-pill fw-bold shadow-sm">
-                                        <i class="bi bi-wrench-adjustable me-1"></i> Réparation OK
-                                    </button>
-                                </form>
+                                
+                                <button type="button"
+                                        class="btn btn-sm btn-warning w-100 rounded-pill fw-bold shadow-sm"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#resolveMaintenanceModal"
+                                        data-room-id="{{ $room->id }}"
+                                        data-room-number="{{ $room->number }}">
+                                    <i class="bi bi-wrench-adjustable me-1"></i> Réparation OK
+                                </button>
+
                             @else
                                 <div class="text-success small fw-semibold flex-grow-1">
                                     <i class="bi bi-shield-check me-1"></i> Prête pour client
@@ -436,21 +469,129 @@
         </form>
     </div>
 </div>
+<!-- MODALE 1 : DÉCLARER UNE PANNE / BLOQUER UNE CHAMBRE HORS SERVICE -->
+<div class="modal fade" id="incidentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form id="incidentForm" method="POST" class="modal-content rounded-4 border-0 shadow">
+            @csrf
+            <div class="modal-header bg-danger text-white rounded-top-4">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-exclamation-octagon-fill me-2"></i>Déclarer Hors Service — Chambre <span id="incidentRoomNumber"></span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label fw-bold small">Catégorie de panne *</label>
+                        <select name="category" class="form-select fw-semibold" required>
+                            <option value="Climatisation">❄️ Climatisation</option>
+                            <option value="Plomberie / Eau">🚿 Plomberie / Eau</option>
+                            <option value="Électricité / Éclairage">⚡ Électricité / Éclairage</option>
+                            <option value="Serrure RFID">💳 Serrure RFID</option>
+                            <option value="TV / Wi-Fi / Mobilier">📺 TV / Wi-Fi / Mobilier</option>
+                            <option value="Autre">🛠️ Autre intervention</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-bold small">Niveau d'urgence *</label>
+                        <select name="priority" class="form-select fw-semibold">
+                            <option value="Hors Service Bloquant" selected>🔴 Hors Service Bloquant</option>
+                            <option value="Urgent">🟠 Urgent</option>
+                            <option value="Normal">🟡 Normal</option>
+                        </select>
+                    </div>
+                </div>
 
+                <div class="mb-3">
+                    <label class="form-label fw-bold small">Remise en service estimée (Optionnel)</label>
+                    <input type="date" name="estimated_end" min="{{ date('Y-m-d') }}" class="form-control">
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label fw-bold small">Description précise de la panne *</label>
+                    <textarea name="notes" rows="3" class="form-control" placeholder="Ex: Fuite d'eau sous le lavabo, climatiseur ne refroidit plus..." required></textarea>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold">
+                    <i class="bi bi-lock-fill me-1"></i> Bloquer Hors Service
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODALE 2 : CLÔTURER UNE MAINTENANCE & IMPUTER LE COÛT -->
+<div class="modal fade" id="resolveMaintenanceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form id="resolveMaintenanceForm" method="POST" class="modal-content rounded-4 border-0 shadow">
+            @csrf
+            <div class="modal-header bg-warning text-dark rounded-top-4">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-wrench-adjustable-circle-fill me-2"></i>Clôturer Maintenance — Chambre <span id="resolveRoomNumber"></span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="mb-3">
+                    <label class="form-label fw-bold small">Technicien / Prestataire intervenant</label>
+                    <input type="text" name="technician_name" class="form-control" placeholder="Ex: Koné Moussa (Frigoriste)">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small">Coût pièces & main-d'œuvre (F CFA)</label>
+                    <div class="input-group">
+                        <input type="number" name="repair_cost" value="0" min="0" step="500" class="form-control fw-bold text-danger">
+                        <span class="input-group-text fw-bold">F CFA</span>
+                    </div>
+                    <div class="form-text small">Si supérieur à 0, le montant est automatiquement comptabilisé dans les dépenses du jour.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small">Travaux effectués</label>
+                    <input type="text" name="resolution_notes" class="form-control" placeholder="Ex: Remplacement condensateur + recharge gaz">
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label fw-bold small">État de la chambre après réparation *</label>
+                    <select name="next_status" class="form-select fw-bold">
+                        <option value="cleaning" selected>🧹 À nettoyer par la gouvernance avant mise en vente</option>
+                        <option value="available">✅ Prête / Disponible immédiatement</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold">
+                    <i class="bi bi-check-lg me-1"></i> Valider la réparation
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const incidentModal = document.getElementById('incidentModal');
-        if (incidentModal) {
-            incidentModal.addEventListener('show.bs.modal', function (event) {
-                const button = event.relatedTarget;
-                const roomId = button.getAttribute('data-room-id');
-                const roomNumber = button.getAttribute('data-room-number');
+document.addEventListener('DOMContentLoaded', function () {
+    const incModal = document.getElementById('incidentModal');
+    if (incModal) {
+        incModal.addEventListener('show.bs.modal', function (event) {
+            const btn = event.relatedTarget;
+            document.getElementById('incidentRoomNumber').textContent = btn.getAttribute('data-room-number');
+            document.getElementById('incidentForm').action = `/housekeeping/${btn.getAttribute('data-room-id')}/incident`;
+        });
+    }
 
-                document.getElementById('modalRoomNumber').textContent = roomNumber;
-                document.getElementById('incidentForm').action = '/housekeeping/' + roomId + '/incident';
-            });
-        }
-    });
+    const resModal = document.getElementById('resolveMaintenanceModal');
+    if (resModal) {
+        resModal.addEventListener('show.bs.modal', function (event) {
+            const btn = event.relatedTarget;
+            document.getElementById('resolveRoomNumber').textContent = btn.getAttribute('data-room-number');
+            document.getElementById('resolveMaintenanceForm').action = `/housekeeping/${btn.getAttribute('data-room-id')}/resolve-maintenance`;
+        });
+    }
+});
 </script>
 @endsection
+

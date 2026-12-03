@@ -309,7 +309,94 @@
             <!-- ============================================================ -->
             <!-- ONGLET 2 : DEMANDES GOUVERNANCE & RÉCEPTION (TUILES RAPIDES)  -->
             <!-- ============================================================ -->
+                        <!-- ============================================================ -->
+            <!-- ONGLET 2 : DEMANDES GOUVERNANCE & PROLONGATION SÉJOUR        -->
+            <!-- ============================================================ -->
             <div class="tab-pane fade" id="servicePane" role="tabpanel">
+                @php
+                    $activeGuestCard = \Illuminate\Support\Facades\DB::table('magnetic_cards')
+                        ->where('room_id', $room->id)
+                        ->where('is_active', 1)
+                        ->latest('id')
+                        ->first();
+
+                    $activeGuestRes = \App\Models\Reservation::where('room_id', $room->id)
+                        ->where('status', 'checked_in')
+                        ->latest('id')
+                        ->first();
+
+                    $isHourlyGuest = ($activeGuestCard && (($activeGuestCard->stay_type ?? 'nightly') === 'hourly'))
+                        || ($activeGuestRes && ((int) $activeGuestRes->nights === 0 || str_contains((string) $activeGuestRes->special_requests, 'Passage Day-Use')));
+
+                    $unitGuestRate = $isHourlyGuest
+                        ? (float) ($room->hourly_rate ?? 5000)
+                        : (float) ($room->price_per_night ?? 0);
+
+                    $defaultTypeLabel = $isHourlyGuest ? 'Prolongation (+1h)' : 'Prolongation (+1 nuit)';
+                    $defaultDetails   = 'Supplément estimé : ' . number_format($unitGuestRate, 0, ',', ' ') . ' F CFA — Demandé depuis le portail chambre';
+                @endphp
+
+                <!-- BLOC PROLONGATION DE PASSAGE / SÉJOUR DEPUIS LA CHAMBRE -->
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white mb-4 border-start border-4 border-warning">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold text-dark mb-0">
+                            <i class="bi bi-clock-history text-warning me-1"></i>
+                            {{ $isHourlyGuest ? 'Prolonger mon passage' : 'Prolonger mon séjour' }}
+                        </h6>
+                        <span class="badge bg-warning-subtle text-dark border border-warning rounded-pill px-2 fw-bold">
+                            {{ number_format($unitGuestRate, 0, ',', ' ') }} F / {{ $isHourlyGuest ? 'heure' : 'nuit' }}
+                        </span>
+                    </div>
+                    <p class="text-muted small mb-3">
+                        {{ $isHourlyGuest
+                            ? 'Besoin de rester plus longtemps ? Choisissez le nombre d’heures supplémentaires :'
+                            : 'Souhaitez-vous prolonger votre séjour ? Choisissez le nombre de nuits supplémentaires :' }}
+                    </p>
+
+                    <form action="{{ route('guest.request', $room->id) }}" method="POST" id="guestExtendForm">
+                        @csrf
+                        <input type="hidden" name="type" id="guestExtendType" value="{{ $defaultTypeLabel }}">
+                        <input type="hidden" name="details" id="guestExtendDetails" value="{{ $defaultDetails }}">
+
+                        <div class="row g-2 align-items-center mb-3">
+                            <div class="col-6">
+                                <label class="form-label fw-bold small mb-1">
+                                    {{ $isHourlyGuest ? 'Heures en plus' : 'Nuits en plus' }}
+                                </label>
+                                <select id="guestExtendQty" class="form-select fw-bold text-primary border-warning"
+                                        onchange="
+                                            const qty = Math.max(1, parseInt(this.value || '1', 10));
+                                            const total = qty * {{ $unitGuestRate }};
+                                            const formatted = new Intl.NumberFormat('fr-FR').format(total) + ' F CFA';
+                                            const unit = {{ $isHourlyGuest ? "'h'" : "(qty > 1 ? ' nuits' : ' nuit')" }};
+                                            document.getElementById('guestExtendType').value = 'Prolongation (+' + qty + unit + ')';
+                                            document.getElementById('guestExtendDetails').value = 'Supplément estimé : ' + formatted + ' — Demandé depuis le portail chambre';
+                                            document.getElementById('guestExtendTotalDisplay').textContent = formatted;
+                                        ">
+                                    @for($i = 1; $i <= ($isHourlyGuest ? 8 : 7); $i++)
+                                        <option value="{{ $i }}">
+                                            +{{ $i }} {{ $isHourlyGuest ? ($i > 1 ? 'heures' : 'heure') : ($i > 1 ? 'nuits' : 'nuit') }}
+                                        </option>
+                                    @endfor
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-bold small mb-1">Supplément estimé</label>
+                                <div class="p-2 rounded-3 bg-light border text-center fw-bold text-success" id="guestExtendTotalDisplay">
+                                    {{ number_format($unitGuestRate, 0, ',', ' ') }} F CFA
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-warning text-dark w-100 rounded-pill py-2 fw-bold shadow-sm">
+                            <i class="bi bi-plus-circle-fill me-1"></i> Demander la prolongation
+                        </button>
+                    </form>
+                </div>
+
+            
+
+                <!-- SERVICES RAPIDES GOUVERNANCE & ÉTAGE -->
                 <form action="{{ route('guest.request', $room->id) }}" method="POST" id="conciergeForm">
                     @csrf
                     <input type="hidden" name="type" id="selectedServiceType" value="serviettes">
@@ -365,6 +452,34 @@
                         </button>
                     </div>
                 </form>
+
+                <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    const qtySelect     = document.getElementById('guestExtendQty');
+                    const typeInput     = document.getElementById('guestExtendType');
+                    const detailsInput  = document.getElementById('guestExtendDetails');
+                    const totalDisplay  = document.getElementById('guestExtendTotalDisplay');
+                    const isHourly      = {{ $isHourlyGuest ? 'true' : 'false' }};
+                    const unitRate      = {{ $unitGuestRate }};
+
+                    function updateGuestExtension() {
+                        if (!qtySelect) return;
+                        const qty   = Math.max(1, parseInt(qtySelect.value || '1', 10));
+                        const total = qty * unitRate;
+                        const unit  = isHourly ? 'h' : (qty > 1 ? ' nuits' : ' nuit');
+                        const formattedTotal = new Intl.NumberFormat('fr-FR').format(total) + ' F CFA';
+
+                        if (typeInput)    typeInput.value = 'Prolongation (+' + qty + unit + ')';
+                        if (detailsInput) detailsInput.value = 'Supplément estimé : ' + formattedTotal + ' — Demandé depuis le portail chambre';
+                        if (totalDisplay) totalDisplay.textContent = formattedTotal;
+                    }
+
+                    if (qtySelect) {
+                        qtySelect.addEventListener('change', updateGuestExtension);
+                        updateGuestExtension();
+                    }
+                });
+                </script>
             </div>
 
             <!-- ============================================================ -->

@@ -14,6 +14,37 @@
 namespace App\Models{
 /**
  * @property int $id
+ * @property int|null $user_id
+ * @property string|null $user_name
+ * @property string|null $user_role
+ * @property string $action
+ * @property string $module
+ * @property string|null $target_label
+ * @property string|null $details
+ * @property string|null $ip_address
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|AuditLog newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|AuditLog newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|AuditLog query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|AuditLog whereAction($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|AuditLog whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|AuditLog whereDetails($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|AuditLog whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|AuditLog whereIpAddress($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|AuditLog whereModule($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|AuditLog whereTargetLabel($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|AuditLog whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|AuditLog whereUserId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|AuditLog whereUserName($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|AuditLog whereUserRole($value)
+ */
+	class AuditLog extends \Eloquent {}
+}
+
+namespace App\Models{
+/**
+ * @property int $id
  * @property string $receipt_number
  * @property int|null $room_id
  * @property int|null $order_id
@@ -61,6 +92,8 @@ namespace App\Models{
  * @property int $is_active
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\SpaceBooking> $bookings
+ * @property-read int|null $bookings_count
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ConferenceSpace newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ConferenceSpace newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ConferenceSpace query()
@@ -212,7 +245,9 @@ namespace App\Models{
  * @property string $card_uid
  * @property string $security_token
  * @property int|null $room_id
+ * @property string $stay_type
  * @property int $duration_days
+ * @property int|null $duration_hours
  * @property string|null $expires_at
  * @property int $is_active
  * @property \Illuminate\Support\Carbon|null $created_at
@@ -223,11 +258,13 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|MagneticCard whereCardUid($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|MagneticCard whereCreatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|MagneticCard whereDurationDays($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|MagneticCard whereDurationHours($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|MagneticCard whereExpiresAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|MagneticCard whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|MagneticCard whereIsActive($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|MagneticCard whereRoomId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|MagneticCard whereSecurityToken($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|MagneticCard whereStayType($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|MagneticCard whereUpdatedAt($value)
  */
 	class MagneticCard extends \Eloquent {}
@@ -317,6 +354,7 @@ namespace App\Models{
  * @property numeric $total_amount
  * @property numeric $deposit_paid
  * @property string $status
+ * @property string|null $reminder_sent_at
  * @property string|null $provenance
  * @property string|null $destination
  * @property string|null $special_requests
@@ -336,6 +374,7 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereNights($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereProvenance($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereReminderSentAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereRoomId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereSpecialRequests($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereStatus($value)
@@ -373,6 +412,9 @@ namespace App\Models{
  * @property string $type
  * @property string $status
  * @property numeric $price_per_night
+ * @property numeric $hourly_rate
+ * @property int $allow_hourly
+ * @property string|null $image
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\MagneticCard> $magneticCards
@@ -384,8 +426,11 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Room newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Room newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Room query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Room whereAllowHourly($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Room whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Room whereHourlyRate($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Room whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Room whereImage($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Room whereNumber($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Room wherePricePerNight($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Room whereStatus($value)

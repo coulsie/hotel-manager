@@ -113,6 +113,14 @@
                                         <td class="text-end fw-bold text-success text-nowrap">
                                             {{ number_format($item->price, 0, ',', ' ') }} F
                                         </td>
+                                                                                <td class="text-end text-nowrap">
+                                            @if($room->allow_hourly)
+                                                <span class="fw-bold text-warning-emphasis">{{ number_format($room->hourly_rate ?? 5000, 0, ',', ' ') }} F/h</span>
+                                            @else
+                                                <span class="badge bg-light text-muted border">Désactivé</span>
+                                            @endif
+                                        </td>
+
                                         <td class="text-center">
                                             @if($item->is_available)
                                                 <span class="badge bg-success-subtle text-success rounded-pill px-3">Disponible</span>

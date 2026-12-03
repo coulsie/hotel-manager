@@ -122,6 +122,179 @@
     </script>
 @endif
 
+@php
+    // 1. Désactivation automatique des cartes de passage après 5 minutes de latence
+    \Illuminate\Support\Facades\DB::table('magnetic_cards')
+        ->where('stay_type', 'hourly')
+        ->where('is_active', 1)
+        ->where('expires_at', '<=', now()->subMinutes(5))
+        ->update([
+            'is_active'  => 0,
+            'updated_at' => now(),
+        ]);
+
+    // 2. Récupérer toutes les chambres occupées actuellement en mode Passage à l'heure
+    $activeHourlyPassages = \App\Models\Room::where('status', 'occupied')
+        ->get()
+        ->map(function ($room) {
+            $card = \Illuminate\Support\Facades\DB::table('magnetic_cards')
+                ->where('room_id', $room->id)
+                ->latest('id')
+                ->first();
+
+            if (!$card || ($card->stay_type ?? 'nightly') !== 'hourly') {
+                return null;
+            }
+
+            $expiresAt    = \Carbon\Carbon::parse($card->expires_at);
+            $graceEndsAt  = $expiresAt->copy()->addMinutes(5);
+
+            return [
+                'room_id'        => $room->id,
+                'room_number'    => $room->number,
+                'hours'          => max(1, (int) ($card->duration_hours ?? 2)),
+                'expires_at'     => $expiresAt,
+                'expires_ts'     => $expiresAt->timestamp * 1000,
+                'grace_ends_at'  => $graceEndsAt,
+                'grace_ends_ts'  => $graceEndsAt->timestamp * 1000,
+                'card_active'    => (bool) $card->is_active,
+            ];
+        })
+        ->filter()
+        ->values();
+@endphp
+
+@if($activeHourlyPassages->count() > 0)
+    <div id="hourlyPassageWatcherBox" class="alert alert-warning border-0 shadow-sm rounded-4 mb-3 p-3 d-none" style="background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); border-left: 5px solid #d97706 !important;">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <div class="fw-bold text-dark d-flex align-items-center gap-2">
+                <i class="bi bi-alarm-fill text-danger fs-5"></i>
+                <span>Fin de Passage à l'Heure Atteinte (<span id="expiredPassagesCount">0</span>)</span>
+                <span class="badge bg-danger text-white rounded-pill">Rappel sonore : 1 min</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" id="btnTestPassageBeep" class="btn btn-sm btn-dark rounded-pill fw-bold px-3">
+                    <i class="bi bi-volume-up-fill text-warning me-1"></i> Tester le bip fin de passage
+                </button>
+                <a href="{{ route('billing.index') }}" class="btn btn-sm btn-outline-dark rounded-pill fw-bold px-3">
+                    Ouvrir Encours
+                </a>
+            </div>
+        </div>
+        <div class="row g-2" id="expiredPassagesList"></div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const passages = @json($activeHourlyPassages);
+        const box      = document.getElementById('hourlyPassageWatcherBox');
+        const listEl   = document.getElementById('expiredPassagesList');
+        const countEl  = document.getElementById('expiredPassagesCount');
+        const btnTest  = document.getElementById('btnTestPassageBeep');
+        let passageAudioCtx = null;
+
+        function playPassageEndBeep() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!passageAudioCtx) passageAudioCtx = new AudioCtx();
+                if (passageAudioCtx.state === 'suspended') passageAudioCtx.resume();
+
+                // Triple bip ascendant distinct (660 Hz -> 880 Hz -> 1046 Hz)
+                const notes = [
+                    { freq: 660,  start: 0,    duration: 0.16 },
+                    { freq: 880,  start: 0.22, duration: 0.16 },
+                    { freq: 1046, start: 0.44, duration: 0.28 }
+                ];
+
+                notes.forEach(n => {
+                    const osc  = passageAudioCtx.createOscillator();
+                    const gain = passageAudioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(n.freq, passageAudioCtx.currentTime + n.start);
+
+                    gain.gain.setValueAtTime(0.001, passageAudioCtx.currentTime + n.start);
+                    gain.gain.exponentialRampToValueAtTime(0.38, passageAudioCtx.currentTime + n.start + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, passageAudioCtx.currentTime + n.start + n.duration);
+
+                    osc.connect(gain);
+                    gain.connect(passageAudioCtx.destination);
+                    osc.start(passageAudioCtx.currentTime + n.start);
+                    osc.stop(passageAudioCtx.currentTime + n.start + n.duration);
+                });
+            } catch (e) {}
+        }
+
+        function checkExpiredPassages(shouldBeep) {
+            const nowMs = Date.now();
+            const due   = passages.filter(p => nowMs >= p.expires_ts);
+
+            if (due.length === 0) {
+                box.classList.add('d-none');
+                return;
+            }
+
+            box.classList.remove('d-none');
+            countEl.textContent = due.length;
+
+            listEl.innerHTML = due.map(p => {
+                const expDate   = new Date(p.expires_ts);
+                const graceDate = new Date(p.grace_ends_ts);
+                const expStr    = expDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                const graceStr  = graceDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                const cardBadge = nowMs >= p.grace_ends_ts
+                    ? '<span class="badge bg-danger ms-1">Badge désactivé</span>'
+                    : '<span class="badge bg-warning text-dark ms-1">Latence 5 min jusqu\'à ' + graceStr + '</span>';
+
+                return `
+                    <div class="col-md-6">
+                        <div class="p-2 px-3 rounded-3 bg-white border border-warning d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <span class="badge bg-danger me-1">Chambre ${p.room_number}</span>
+                                <strong class="text-dark small">Passage ${p.hours}h terminé à ${expStr}</strong>
+                                ${cardBadge}
+                            </div>
+                            <a href="{{ route('billing.index') }}" class="btn btn-sm btn-dark rounded-pill fw-bold px-3">
+                                <i class="bi bi-door-open-fill text-warning me-1"></i> Check-out / +Heure
+                            </a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (shouldBeep) {
+                playPassageEndBeep();
+            }
+        }
+
+        if (btnTest) btnTest.addEventListener('click', playPassageEndBeep);
+
+        // Vérification visuelle toutes les 10 secondes + bip sonore toutes les 60 secondes si au moins 1 passage est expiré
+        checkExpiredPassages(true);
+        setInterval(() => checkExpiredPassages(false), 10000);
+        setInterval(() => checkExpiredPassages(true), 60000);
+    });
+    </script>
+@endif
+
+
+@php
+    $oooRoomsList = \App\Models\Room::where('status', 'maintenance')->orderBy('number')->get();
+@endphp
+@if($oooRoomsList->count() > 0)
+    <div class="alert alert-secondary border-0 shadow-sm rounded-4 d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <i class="bi bi-tools text-danger me-2 fs-5"></i>
+            <strong>Chambres Hors Service / Maintenance ({{ $oooRoomsList->count() }}) :</strong>
+            @foreach($oooRoomsList as $oooRoom)
+                <span class="badge bg-danger text-white ms-1">Ch. {{ $oooRoom->number }}</span>
+            @endforeach
+        </div>
+        <a href="{{ route('housekeeping.index') }}" class="btn btn-sm btn-dark rounded-pill fw-bold px-3">
+            Gérer la Maintenance
+        </a>
+    </div>
+@endif
 
 
 @if(isset($lowStockItems) && $lowStockItems->count() > 0)

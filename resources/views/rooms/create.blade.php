@@ -8,7 +8,7 @@
             <h3 class="fw-bold mb-1">
                 <i class="bi bi-door-open-fill text-primary me-2"></i>Gestion des Chambres
             </h3>
-            <p class="text-muted small mb-0">Ajoutez de nouvelles chambres au parc hôtelier et consultez les tarifs en vigueur.</p>
+            <p class="text-muted small mb-0">Ajoutez de nouvelles chambres (Nuitée ou Passage à l'heure) et modifiez leurs tarifs directement dans le tableau.</p>
         </div>
         <a href="{{ route('rooms.status') }}" class="btn btn-outline-primary rounded-pill px-3 fw-semibold">
             <i class="bi bi-grid-3x3-gap me-1"></i> Plan des chambres
@@ -34,63 +34,65 @@
     @endif
 
     <div class="row g-4">
-        <!-- Colonne gauche : Formulaire aligné sur votre méthode store() -->
+        <!-- Colonne gauche : Formulaire d'ajout -->
         <div class="col-lg-5">
             <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
                 <div class="card-header bg-primary text-white py-3 px-4">
                     <h5 class="card-title fw-bold mb-0"><i class="bi bi-plus-circle me-2"></i>Ajouter une Chambre</h5>
                 </div>
                 <div class="card-body p-4">
-                    <form action="{{ route('admin.rooms.store') }}" method="POST">
+                    <form action="{{ route('admin.rooms.store') }}" method="POST" enctype="multipart/form-data">
                         @csrf
-
-                        <!-- Numéro de chambre -->
                         <div class="mb-3">
                             <label class="form-label fw-bold">Numéro de la chambre *</label>
-                            <input type="text"
-                                   name="number"
-                                   value="{{ old('number') }}"
-                                   class="form-control fw-bold @error('number') is-invalid @enderror"
-                                   placeholder="Ex: 101, 205, Suite A"
-                                   maxlength="50"
-                                   required>
-                            @error('number')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
+                            <input type="text" name="number" value="{{ old('number') }}" class="form-control fw-bold" placeholder="Ex: 101, Passage-01" maxlength="50" required>
                         </div>
 
-                        <!-- Type de chambre -->
                         <div class="mb-3">
                             <label class="form-label fw-bold">Type / Standing *</label>
-                            <select name="type" class="form-select fw-semibold @error('type') is-invalid @enderror" required>
-                                <option value="Standard" {{ old('type') == 'Standard' ? 'selected' : '' }}>🛏️ Standard</option>
-                                <option value="Double" {{ old('type') == 'Double' ? 'selected' : '' }}>👥 Double / Twin</option>
-                                <option value="Deluxe" {{ old('type') == 'Deluxe' ? 'selected' : '' }}>✨ Deluxe</option>
-                                <option value="Suite Junior" {{ old('type') == 'Suite Junior' ? 'selected' : '' }}>👑 Suite Junior</option>
-                                <option value="Suite VIP" {{ old('type') == 'Suite VIP' ? 'selected' : '' }}>💎 Suite VIP</option>
+                            <select name="type" class="form-select fw-semibold" required>
+                                <option value="Standard" {{ old('type') === 'Standard' ? 'selected' : '' }}>🛏️ Standard</option>
+                                <option value="Double" {{ old('type') === 'Double' ? 'selected' : '' }}>👥 Double / Twin</option>
+                                <option value="Deluxe" {{ old('type') === 'Deluxe' ? 'selected' : '' }}>✨ Deluxe</option>
+                                <option value="Suite Junior" {{ old('type') === 'Suite Junior' ? 'selected' : '' }}>👑 Suite Junior</option>
+                                <option value="Suite VIP" {{ old('type') === 'Suite VIP' ? 'selected' : '' }}>💎 Suite VIP</option>
+                                <option value="Passage" {{ old('type') === 'Passage' ? 'selected' : '' }}>⏱️ Chambre de Passage</option>
                             </select>
-                            @error('type')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
                         </div>
 
-                        <!-- Tarif par nuit -->
-                        <div class="mb-4">
-                            <label class="form-label fw-bold">Tarif par nuit (FCFA) *</label>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Mode de location *</label>
+                            <select id="roomRentalMode" class="form-select fw-bold border-primary-subtle">
+                                <option value="both" selected>🔄 Mixte (Nuitée + Passage à l'heure)</option>
+                                <option value="hourly_only">⏱️ Passage à l'heure uniquement (Day-Use)</option>
+                                <option value="nightly_only">🌙 Nuitée uniquement</option>
+                            </select>
+                            <input type="hidden" name="allow_hourly" id="hiddenAllowHourly" value="1">
+                        </div>
+
+                        <div class="mb-3" id="nightPriceWrapper">
+                            <label class="form-label fw-bold">Tarif par nuit (FCFA)</label>
                             <div class="input-group">
-                                <input type="number"
-                                       name="price_per_night"
-                                       value="{{ old('price_per_night') }}"
-                                       class="form-control fw-bold text-success @error('price_per_night') is-invalid @enderror"
-                                       placeholder="Ex: 35000"
-                                       min="0"
-                                       step="500"
-                                       required>
-                                <span class="input-group-text fw-bold">FCFA</span>
+                                <input type="number" name="price_per_night" id="inputPricePerNight" value="{{ old('price_per_night', 35000) }}" class="form-control fw-bold text-success" placeholder="Ex: 35000" min="0" step="500">
+                                <span class="input-group-text fw-bold">FCFA / nuit</span>
                             </div>
-                            @error('price_per_night')
-                                <div class="invalid-feedback d-block">{{ $message }}</div>
-                            @enderror
+                        </div>
+
+                        <div class="mb-3" id="hourlyPriceWrapper">
+                            <label class="form-label fw-bold">Tarif Passage / Heure (FCFA) *</label>
+                            <div class="input-group">
+                                <input type="number" name="hourly_rate" id="inputHourlyRate" value="{{ old('hourly_rate', 5000) }}" class="form-control fw-bold text-warning-emphasis" placeholder="Ex: 5000" min="0" step="500">
+                                <span class="input-group-text fw-bold">FCFA / heure</span>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">
+                                <i class="bi bi-camera-fill text-primary me-1"></i>Photo de la chambre <span class="text-muted fw-normal small">(Optionnel)</span>
+                            </label>
+                            <input type="file" name="image" id="newRoomImageInput" class="form-control" accept="image/jpeg,image/png,image/jpg,image/webp">
+                            <div class="form-text small">Format JPG, PNG ou WebP (max 2 Mo).</div>
+                            <img id="newRoomImagePreview" src="#" alt="Aperçu" class="img-fluid rounded-3 border mt-2 d-none" style="max-height: 140px; width: 100%; object-fit: cover;">
                         </div>
 
                         <button type="submit" class="btn btn-primary w-100 py-2 fw-bold rounded-pill shadow-sm">
@@ -112,21 +114,36 @@
                         <table class="table table-hover align-middle mb-0">
                             <thead class="table-light small text-uppercase">
                                 <tr>
-                                    <th class="ps-4">N° Chambre</th>
+                                    <th class="ps-4">N°</th>
                                     <th>Type</th>
                                     <th class="text-end">Tarif / Nuit</th>
-                                    <th class="text-center pe-4">Statut actuel</th>
+                                    <th class="text-end">Passage / Heure</th>
+                                    <th class="text-center">Statut</th>
+                                    <th class="text-end pe-4">Action</th>
                                 </tr>
                             </thead>
+
                             <tbody>
                                 @forelse($rooms ?? [] as $room)
-                                    <tr>
+                                    <!-- Ligne d'affichage -->
+                                    <tr id="room-view-{{ $room->id }}">
                                         <td class="ps-4 fw-bold text-primary">{{ $room->number }}</td>
                                         <td class="fw-semibold">{{ $room->type }}</td>
-                                        <td class="text-end fw-bold text-success">
-                                            {{ number_format($room->price_per_night, 0, ',', ' ') }} F
+                                        <td class="text-end fw-bold text-success text-nowrap">
+                                            @if((float) $room->price_per_night > 0)
+                                                {{ number_format($room->price_per_night, 0, ',', ' ') }} F
+                                            @else
+                                                <span class="badge bg-light text-muted border">Heure seul</span>
+                                            @endif
                                         </td>
-                                        <td class="text-center pe-4">
+                                        <td class="text-end text-nowrap">
+                                            @if($room->allow_hourly)
+                                                <span class="fw-bold text-warning-emphasis">{{ number_format($room->hourly_rate ?? 5000, 0, ',', ' ') }} F/h</span>
+                                            @else
+                                                <span class="badge bg-light text-muted border">Désactivé</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-center">
                                             @if($room->status === 'available')
                                                 <span class="badge bg-success-subtle text-success rounded-pill px-3">Disponible</span>
                                             @elseif($room->status === 'occupied')
@@ -137,10 +154,75 @@
                                                 <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3">{{ ucfirst($room->status) }}</span>
                                             @endif
                                         </td>
+                                        <td class="text-end pe-4 text-nowrap">
+                                            <button type="button" onclick="toggleEditRoom({{ $room->id }})" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0 me-1" title="Modifier">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </button>
+                                            <form action="{{ route('admin.rooms.destroy', $room->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Voulez-vous vraiment supprimer la chambre {{ $room->number }} ?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0" title="Supprimer">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+
+                                    <tr id="room-edit-{{ $room->id }}" class="d-none table-warning">
+                                        <td colspan="6" class="p-3">
+                                            <form action="{{ route('admin.rooms.update', $room->id) }}" method="POST" enctype="multipart/form-data" class="row g-2 align-items-center m-0">
+                                                @csrf
+                                                @method('PUT')
+                                                <div class="col-md-2">
+                                                    <label class="small fw-bold text-muted mb-0">N°</label>
+                                                    <input type="text" name="number" value="{{ $room->number }}" class="form-control form-control-sm fw-bold" required>
+                                                </div>
+                                                <div class="col-md-2">
+                                                    <label class="small fw-bold text-muted mb-0">Type</label>
+                                                    <select name="type" class="form-select form-select-sm fw-semibold" required>
+                                                        <option value="Standard" {{ $room->type === 'Standard' ? 'selected' : '' }}>Standard</option>
+                                                        <option value="Double" {{ $room->type === 'Double' ? 'selected' : '' }}>Double / Twin</option>
+                                                        <option value="Deluxe" {{ $room->type === 'Deluxe' ? 'selected' : '' }}>Deluxe</option>
+                                                        <option value="Suite Junior" {{ $room->type === 'Suite Junior' ? 'selected' : '' }}>Suite Junior</option>
+                                                        <option value="Suite VIP" {{ $room->type === 'Suite VIP' ? 'selected' : '' }}>Suite VIP</option>
+                                                        <option value="Passage" {{ $room->type === 'Passage' ? 'selected' : '' }}>Passage</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-2">
+                                                    <label class="small fw-bold text-muted mb-0">Nuit (F)</label>
+                                                    <input type="number" name="price_per_night" value="{{ intval($room->price_per_night) }}" class="form-control form-control-sm fw-bold text-success text-end" min="0" step="500">
+                                                </div>
+                                                <div class="col-md-2">
+                                                    <label class="small fw-bold text-muted mb-0">Heure (F/h)</label>
+                                                    <input type="number" name="hourly_rate" value="{{ intval($room->hourly_rate ?? 5000) }}" class="form-control form-control-sm fw-bold text-warning-emphasis text-end" min="0" step="500">
+                                                </div>
+                                                <div class="col-md-2">
+                                                    <label class="small fw-bold text-muted mb-0">Statut & Passage</label>
+                                                    <select name="status" class="form-select form-select-sm fw-semibold mb-1">
+                                                        <option value="available" {{ $room->status === 'available' ? 'selected' : '' }}>Disponible</option>
+                                                        <option value="occupied" {{ $room->status === 'occupied' ? 'selected' : '' }}>Occupée</option>
+                                                        <option value="dirty" {{ $room->status === 'dirty' ? 'selected' : '' }}>À nettoyer</option>
+                                                        <option value="maintenance" {{ $room->status === 'maintenance' ? 'selected' : '' }}>Maintenance</option>
+                                                    </select>
+                                                    <div class="form-check form-switch mb-0">
+                                                        <input class="form-check-input" type="checkbox" name="allow_hourly" value="1" id="editAllowHourly{{ $room->id }}" {{ $room->allow_hourly ? 'checked' : '' }}>
+                                                        <label class="form-check-label small fw-bold" for="editAllowHourly{{ $room->id }}">Passage (h)</label>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-2 text-end text-nowrap pt-3">
+                                                    <button type="submit" class="btn btn-sm btn-success rounded-pill px-2 me-1 fw-bold" title="Valider">
+                                                        <i class="bi bi-check-lg"></i>
+                                                    </button>
+                                                    <button type="button" onclick="toggleEditRoom({{ $room->id }})" class="btn btn-sm btn-secondary rounded-pill px-2" title="Annuler">
+                                                        <i class="bi bi-x-lg"></i>
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="4" class="text-center py-4 text-muted small">
+                                        <td colspan="6" class="text-center py-4 text-muted small">
                                             Aucune chambre enregistrée pour le moment.
                                         </td>
                                     </tr>
@@ -153,4 +235,63 @@
         </div>
     </div>
 </div>
+
+<script>
+function toggleEditRoom(id) {
+    const viewRow = document.getElementById('room-view-' + id);
+    const editRow = document.getElementById('room-edit-' + id);
+    if (viewRow && editRow) {
+        viewRow.classList.toggle('d-none');
+        editRow.classList.toggle('d-none');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    const modeSelect     = document.getElementById('roomRentalMode');
+    const nightWrapper   = document.getElementById('nightPriceWrapper');
+    const hourlyWrapper  = document.getElementById('hourlyPriceWrapper');
+    const nightInput     = document.getElementById('inputPricePerNight');
+    const allowHourlyInp = document.getElementById('hiddenAllowHourly');
+
+    function updateRentalFields() {
+        if (!modeSelect) return;
+        const mode = modeSelect.value;
+
+        if (mode === 'hourly_only') {
+            nightWrapper.style.display  = 'none';
+            hourlyWrapper.style.display = 'block';
+            nightInput.value            = 0;
+            allowHourlyInp.value        = 1;
+        } else if (mode === 'nightly_only') {
+            nightWrapper.style.display  = 'block';
+            hourlyWrapper.style.display = 'none';
+            allowHourlyInp.value        = 0;
+        } else {
+            nightWrapper.style.display  = 'block';
+            hourlyWrapper.style.display = 'block';
+            if (parseInt(nightInput.value || 0, 10) === 0) nightInput.value = 35000;
+            allowHourlyInp.value = 1;
+        }
+    }
+
+    if (modeSelect) {
+        modeSelect.addEventListener('change', updateRentalFields);
+        updateRentalFields();
+    }
+
+    const imgInput   = document.getElementById('newRoomImageInput');
+    const imgPreview = document.getElementById('newRoomImagePreview');
+    if (imgInput && imgPreview) {
+        imgInput.addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (file) {
+                imgPreview.src = URL.createObjectURL(file);
+                imgPreview.classList.remove('d-none');
+            } else {
+                imgPreview.classList.add('d-none');
+            }
+        });
+    }
+});
+</script>
 @endsection

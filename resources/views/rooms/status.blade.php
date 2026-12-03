@@ -9,17 +9,30 @@
         <h1 class="h2 fw-bold text-dark mb-0">
             <i class="bi bi-grid-3x3-gap-fill text-primary me-2"></i>État des Chambres en Temps Réel
         </h1>
-        <p class="text-muted small mb-0 mt-1">Supervision visuelle de l'occupation et des badges RFID actifs</p>
+        <p class="text-muted small mb-0 mt-1">Supervision visuelle de l'occupation, des dépannages et des badges RFID actifs</p>
     </div>
-    <a href="{{ route('checkin.form') }}" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
-        <i class="bi bi-person-plus-fill me-1"></i> Nouveau Check-in
-    </a>
+    <div class="d-flex gap-2">
+        <a href="{{ route('housekeeping.index') }}" class="btn btn-outline-dark rounded-pill px-3 fw-bold shadow-sm">
+            <i class="bi bi-tools me-1"></i> Gouvernance & Dépannage
+        </a>
+        <a href="{{ route('checkin.form') }}" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+            <i class="bi bi-person-plus-fill me-1"></i> Nouveau Check-in
+        </a>
+    </div>
 </div>
 
 @php
-    $countAvailable = $rooms->where('status', 'available')->count();
-    $countOccupied  = $rooms->where('status', 'occupied')->count();
-    $countCleaning  = $rooms->where('status', 'cleaning')->count();
+    $countAvailable   = $rooms->where('status', 'available')->count();
+    $countOccupied    = $rooms->where('status', 'occupied')->count();
+    $countCleaning    = $rooms->where('status', 'cleaning')->count();
+    $countMaintenance = $rooms->where('status', 'maintenance')->count();
+
+    $activeMaintenanceNotes = \Illuminate\Support\Facades\DB::table('housekeeping_logs')
+        ->where('action_type', 'maintenance_report')
+        ->orderByDesc('created_at')
+        ->get()
+        ->unique('room_id')
+        ->keyBy('room_id');
 @endphp
 
 <!-- Légende interactive avec compteurs en direct -->
@@ -40,6 +53,11 @@
         <span class="rounded-circle bg-warning me-2" style="width: 10px; height: 10px;"></span>
         En nettoyage ({{ $countCleaning }})
     </div>
+
+    <div class="d-flex align-items-center bg-secondary-subtle text-dark border border-secondary-subtle px-3 py-1 rounded-pill fw-bold small">
+        <span class="rounded-circle bg-dark me-2" style="width: 10px; height: 10px;"></span>
+        En dépannage ({{ $countMaintenance }})
+    </div>
 </div>
 
 <!-- Grille interactive des chambres -->
@@ -48,14 +66,21 @@
         @php
             // Dégradés modernes selon le statut
             $cardStyle = 'background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #ffffff;'; // Disponible (Émeraude)
+            $iconClass = 'bi-door-open-fill';
+
             if ($room->status === 'occupied') {
                 $cardStyle = 'background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); color: #ffffff;'; // Occupée (Rubis)
-            } elseif ($room->status === 'cleaning') {
+                $iconClass = 'bi-door-closed-fill';
+            } elseif ($room->status === 'cleaning' || $room->status === 'dirty') {
                 $cardStyle = 'background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #ffffff;'; // Nettoyage (Ambre)
+                $iconClass = 'bi-brush-fill';
+            } elseif ($room->status === 'maintenance') {
+                $cardStyle = 'background: linear-gradient(135deg, #475569 0%, #1e293b 100%); color: #ffffff;'; // En dépannage (Ardoise)
+                $iconClass = 'bi-tools';
             }
 
-            // Récupération de la première carte active trouvée
             $activeCard = $room->magneticCards->first();
+            $maintInfo  = $activeMaintenanceNotes->get($room->id);
         @endphp
 
         <div class="col">
@@ -65,7 +90,7 @@
                     <div>
                         <!-- Icône dans un cercle translucide -->
                         <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle bg-white bg-opacity-25" style="width: 60px; height: 60px;">
-                            <i class="bi {{ $room->status === 'occupied' ? 'bi-door-closed-fill' : ($room->status === 'cleaning' ? 'bi-brush-fill' : 'bi-door-open-fill') }} fs-2 text-white"></i>
+                            <i class="bi {{ $iconClass }} fs-2 text-white"></i>
                         </div>
 
                         <h4 class="card-title fw-black mb-1">{{ $room->number }}</h4>
@@ -77,24 +102,61 @@
                     <div>
                         <div class="my-3" style="border-top: 1px dashed rgba(255,255,255,0.4);"></div>
 
-                        @if($room->status === 'occupied' && $activeCard)
+                        @php
+                            $latestCard = $activeCard ?? \Illuminate\Support\Facades\DB::table('magnetic_cards')
+                                ->where('room_id', $room->id)
+                                ->latest('id')
+                                ->first();
+                        @endphp
+
+                        @if($room->status === 'occupied' && $latestCard)
+                            @php
+                                $isHourlyCard = ($latestCard->stay_type ?? 'nightly') === 'hourly';
+                                $expTime      = \Carbon\Carbon::parse($latestCard->expires_at);
+                                $isExpired    = $expTime->isPast();
+                            @endphp
                             <div class="small">
-                                <span class="d-inline-block bg-white text-danger fw-bold px-2 py-1 rounded-3 mb-1 shadow-sm" style="font-size: 0.75rem;">
-                                    <i class="bi bi-upc-scan me-1"></i>{{ $activeCard->card_uid }}
-                                </span>
-                                <span class="d-block text-white opacity-90 mt-1 fw-semibold" style="font-size: 0.75rem;">
-                                    <i class="bi bi-clock-history me-1"></i>Départ : {{ \Carbon\Carbon::parse($activeCard->expires_at)->format('d/m à H:i') }}
-                                </span>
+                                @if($isHourlyCard)
+                                    <span class="d-inline-block bg-warning text-dark fw-bold px-2 py-1 rounded-pill mb-1 shadow-sm" style="font-size: 0.72rem;">
+                                        ⏱️ PASSAGE • {{ $latestCard->duration_hours ?? 2 }}h
+                                    </span>
+                                    <span class="d-block text-white mt-1 fw-bold" style="font-size: 0.8rem;">
+                                        <i class="bi bi-alarm-fill me-1"></i>Fin prévue : {{ $expTime->format('H:i') }}
+                                    </span>
+                                @else
+                                    <span class="d-inline-block bg-white text-danger fw-bold px-2 py-1 rounded-3 mb-1 shadow-sm" style="font-size: 0.75rem;">
+                                        <i class="bi bi-upc-scan me-1"></i>{{ $latestCard->card_uid }}
+                                    </span>
+                                    <span class="d-block text-white opacity-90 mt-1 fw-semibold" style="font-size: 0.75rem;">
+                                        <i class="bi bi-clock-history me-1"></i>Départ : {{ $expTime->format('d/m à H:i') }}
+                                    </span>
+                                @endif
+
+                                @if($isExpired)
+                                    <span class="badge bg-dark text-warning border border-warning mt-1 px-2 py-1 rounded-pill">
+                                        ⚠️ Créneau expiré
+                                    </span>
+                                @endif
                             </div>
                         @elseif($room->status === 'available')
                             <span class="badge bg-white text-success fw-bold px-3 py-2 rounded-pill shadow-sm">
                                 <i class="bi bi-check-circle-fill me-1"></i> Libre
                             </span>
+                        @elseif($room->status === 'maintenance')
+                            <span class="badge bg-warning text-dark fw-bold px-3 py-2 rounded-pill shadow-sm mb-1">
+                                <i class="bi bi-tools me-1"></i> En dépannage
+                            </span>
+                            @if($maintInfo && !empty($maintInfo->notes))
+                                <span class="d-block text-white opacity-90 mt-1" style="font-size: 0.72rem;">
+                                    {{ \Illuminate\Support\Str::limit($maintInfo->notes, 48) }}
+                                </span>
+                            @endif
                         @else
                             <span class="badge bg-white text-warning-emphasis fw-bold px-3 py-2 rounded-pill shadow-sm">
                                 <i class="bi bi-stars me-1"></i> Entretien
                             </span>
                         @endif
+
                     </div>
 
                 </div>

@@ -41,11 +41,11 @@
                     <h5 class="card-title fw-bold mb-0"><i class="bi bi-plus-circle me-2"></i>Ajouter une Chambre</h5>
                 </div>
                 <div class="card-body p-4">
-                    <form action="{{ route('admin.rooms.store') }}" method="POST" enctype="multipart/form-data">
+                                       <form action="{{ route('admin.rooms.store') }}" method="POST" enctype="multipart/form-data">
                         @csrf
                         <div class="mb-3">
                             <label class="form-label fw-bold">Numéro de la chambre *</label>
-                            <input type="text" name="number" value="{{ old('number') }}" class="form-control fw-bold" placeholder="Ex: 101, 205" maxlength="50" required>
+                            <input type="text" name="number" value="{{ old('number') }}" class="form-control fw-bold" placeholder="Ex: 101, Passage-01" maxlength="50" required>
                         </div>
 
                         <div class="mb-3">
@@ -56,14 +56,33 @@
                                 <option value="Deluxe" {{ old('type') === 'Deluxe' ? 'selected' : '' }}>✨ Deluxe</option>
                                 <option value="Suite Junior" {{ old('type') === 'Suite Junior' ? 'selected' : '' }}>👑 Suite Junior</option>
                                 <option value="Suite VIP" {{ old('type') === 'Suite VIP' ? 'selected' : '' }}>💎 Suite VIP</option>
+                                <option value="Passage" {{ old('type') === 'Passage' ? 'selected' : '' }}>⏱️ Chambre de Passage</option>
                             </select>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Tarif par nuit (FCFA) *</label>
+                            <label class="form-label fw-bold">Mode de location *</label>
+                            <select id="roomRentalMode" class="form-select fw-bold border-primary-subtle">
+                                <option value="both" selected>🔄 Mixte (Nuitée + Passage à l'heure)</option>
+                                <option value="hourly_only">⏱️ Passage à l'heure uniquement (Day-Use)</option>
+                                <option value="nightly_only">🌙 Nuitée uniquement</option>
+                            </select>
+                            <input type="hidden" name="allow_hourly" id="hiddenAllowHourly" value="1">
+                        </div>
+
+                        <div class="mb-3" id="nightPriceWrapper">
+                            <label class="form-label fw-bold">Tarif par nuit (FCFA)</label>
                             <div class="input-group">
-                                <input type="number" name="price_per_night" value="{{ old('price_per_night') }}" class="form-control fw-bold text-success" placeholder="Ex: 35000" min="0" step="500" required>
-                                <span class="input-group-text fw-bold">FCFA</span>
+                                <input type="number" name="price_per_night" id="inputPricePerNight" value="{{ old('price_per_night', 35000) }}" class="form-control fw-bold text-success" placeholder="Ex: 35000" min="0" step="500">
+                                <span class="input-group-text fw-bold">FCFA / nuit</span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3" id="hourlyPriceWrapper">
+                            <label class="form-label fw-bold">Tarif Passage / Heure (FCFA) *</label>
+                            <div class="input-group">
+                                <input type="number" name="hourly_rate" id="inputHourlyRate" value="{{ old('hourly_rate', 5000) }}" class="form-control fw-bold text-warning-emphasis" placeholder="Ex: 5000" min="0" step="500">
+                                <span class="input-group-text fw-bold">FCFA / heure</span>
                             </div>
                         </div>
 
@@ -80,6 +99,7 @@
                             <i class="bi bi-check-lg me-1"></i> Enregistrer la Chambre
                         </button>
                     </form>
+
                 </div>
             </div>
         </div>
@@ -112,17 +132,18 @@
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
+                                                <table class="table table-hover align-middle mb-0">
                             <thead class="table-light small text-uppercase">
                                 <tr>
                                     <th class="ps-4">N°</th>
                                     <th>Type</th>
                                     <th class="text-end">Tarif / Nuit</th>
+                                    <th class="text-end">Tarif / h</th>
                                     <th class="text-center">Statut</th>
                                     <th class="text-end pe-4">Action</th>
                                 </tr>
                             </thead>
-                                                       <tbody>
+                            <tbody>
                                 @forelse($rooms ?? [] as $room)
                                     @php
                                         $roomThumb = $room->image
@@ -145,7 +166,20 @@
                                             </div>
                                         </td>
                                         <td class="fw-semibold">{{ $room->type }}</td>
-                                        <td class="text-end fw-bold text-success text-nowrap">{{ number_format($room->price_per_night, 0, ',', ' ') }} F</td>
+                                        <td class="text-end fw-bold text-success text-nowrap">
+                                            @if((float) $room->price_per_night > 0)
+                                                {{ number_format($room->price_per_night, 0, ',', ' ') }} F
+                                            @else
+                                                <span class="badge bg-light text-muted border">Heure seul</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            @if($room->allow_hourly)
+                                                <span class="fw-bold text-warning-emphasis">{{ number_format($room->hourly_rate ?? 5000, 0, ',', ' ') }} F/h</span>
+                                            @else
+                                                <span class="badge bg-light text-muted border">Désactivé</span>
+                                            @endif
+                                        </td>
                                         <td class="text-center">
                                             @if($room->status === 'available')
                                                 <span class="badge bg-success-subtle text-success rounded-pill px-3">Disponible</span>
@@ -174,64 +208,80 @@
                                         </td>
                                     </tr>
 
-                                    <!-- Ligne de modification (s'affiche au clic sur Modifier) -->
+                                    <!-- Ligne de modification rapide (avec tarif horaire + photo) -->
                                     <tr id="room-edit-{{ $room->id }}" class="d-none table-warning">
-                                        <td colspan="5" class="p-3">
-                                            <form action="{{ route('admin.rooms.update', $room->id) }}" method="POST" enctype="multipart/form-data" class="row g-2 align-items-center m-0">
+                                        <td colspan="6" class="p-3">
+                                            <form action="{{ route('admin.rooms.update', $room->id) }}" method="POST" enctype="multipart/form-data" class="row g-2 align-items-end m-0">
                                                 @csrf
                                                 @method('PUT')
                                                 <div class="col-md-2">
+                                                    <label class="small fw-bold text-muted mb-1">N° Chambre</label>
                                                     <input type="text" name="number" value="{{ $room->number }}" class="form-control form-control-sm fw-bold" required>
                                                 </div>
-                                                <div class="col-md-3">
+                                                <div class="col-md-2">
+                                                    <label class="small fw-bold text-muted mb-1">Standing</label>
                                                     <select name="type" class="form-select form-select-sm fw-semibold" required>
                                                         <option value="Standard" {{ $room->type === 'Standard' ? 'selected' : '' }}>Standard</option>
                                                         <option value="Double" {{ $room->type === 'Double' ? 'selected' : '' }}>Double / Twin</option>
                                                         <option value="Deluxe" {{ $room->type === 'Deluxe' ? 'selected' : '' }}>Deluxe</option>
                                                         <option value="Suite Junior" {{ $room->type === 'Suite Junior' ? 'selected' : '' }}>Suite Junior</option>
                                                         <option value="Suite VIP" {{ $room->type === 'Suite VIP' ? 'selected' : '' }}>Suite VIP</option>
+                                                        <option value="Passage" {{ $room->type === 'Passage' ? 'selected' : '' }}>Passage</option>
                                                     </select>
                                                 </div>
-                                                <div class="col-md-3">
+                                                <div class="col-md-2">
+                                                    <label class="small fw-bold text-muted mb-1">Tarif Nuit (F)</label>
                                                     <input type="number" name="price_per_night" value="{{ intval($room->price_per_night) }}" class="form-control form-control-sm fw-bold text-success text-end" min="0" step="500" required>
                                                 </div>
                                                 <div class="col-md-2">
+                                                    <label class="small fw-bold text-muted mb-1">Tarif Heure (F/h)</label>
+                                                    <input type="number" name="hourly_rate" value="{{ intval($room->hourly_rate ?? 5000) }}" class="form-control form-control-sm fw-bold text-warning-emphasis text-end" min="0" step="500">
+                                                </div>
+                                                <div class="col-md-2">
+                                                    <label class="small fw-bold text-muted mb-1">Statut</label>
                                                     <select name="status" class="form-select form-select-sm fw-semibold">
                                                         <option value="available" {{ $room->status === 'available' ? 'selected' : '' }}>Disponible</option>
                                                         <option value="occupied" {{ $room->status === 'occupied' ? 'selected' : '' }}>Occupée</option>
                                                         <option value="dirty" {{ $room->status === 'dirty' ? 'selected' : '' }}>À nettoyer</option>
-                                                        <option value="maintenance" {{ $room->status === 'maintenance' ? 'selected' : '' }}>Maintenance</option>
+ <option value="maintenance" {{ $room->status === 'maintenance' ? 'selected' : '' }}>Maintenance</option>
                                                     </select>
                                                 </div>
-                                                <div class="col-md-2 text-end text-nowrap">
-                                                    <button type="submit" class="btn btn-sm btn-success rounded-pill px-2 me-1" title="Valider">
-                                                        <i class="bi bi-check-lg"></i>
+                                                <div class="col-md-2">
+                                                    <div class="form-check form-switch mb-1">
+                                                        <input class="form-check-input" type="checkbox" name="allow_hourly" value="1" id="editAllowHourly{{ $room->id }}" {{ $room->allow_hourly ? 'checked' : '' }}>
+                                                        <label class="form-check-label small fw-bold" for="editAllowHourly{{ $room->id }}">Passage (h)</label>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-8 mt-2">
+                                                    <label class="small fw-bold text-muted mb-1">
+                                                        <i class="bi bi-camera-fill text-primary me-1"></i>{{ $roomThumb ? 'Remplacer la photo' : 'Ajouter une photo' }} (JPG, PNG, WebP)
+                                                    </label>
+                                                    <input type="file" name="image" class="form-control form-control-sm" accept="image/jpeg,image/png,image/jpg,image/webp">
+                                                </div>
+                                                <div class="col-md-4 text-end text-nowrap mt-2">
+                                                    <button type="submit" class="btn btn-sm btn-success rounded-pill px-3 me-1 fw-bold" title="Valider">
+                                                        <i class="bi bi-check-lg me-1"></i> Enregistrer
                                                     </button>
-                                                    <button type="button" onclick="toggleEditRoom({{ $room->id }})" class="btn btn-sm btn-secondary rounded-pill px-2" title="Annuler">
+                                                    <button type="button" onclick="toggleEditRoom({{ $room->id }})" class="btn btn-sm btn-secondary rounded-pill px-3" title="Annuler">
                                                         <i class="bi bi-x-lg"></i>
                                                     </button>
-                                                </div>
-
-                                                <div class="col-12 mt-2 pt-2 border-top border-warning-subtle d-flex align-items-center gap-3">
-                                                    <label class="form-label fw-bold small mb-0 text-nowrap">
-                                                        <i class="bi bi-camera-fill text-primary me-1"></i>Photo de la chambre :
-                                                    </label>
-                                                    <input type="file" name="image" class="form-control form-control-sm" accept="image/*">
-                                                    @if($roomThumb)
-                                                        <img src="{{ $roomThumb }}" alt="Aperçu" class="rounded border" style="width: 32px; height: 32px; object-fit: cover;">
-                                                    @endif
                                                 </div>
                                             </form>
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="5" class="text-center py-4 text-muted small">Aucune chambre enregistrée.</td>
+                                        <td colspan="6" class="text-center py-4 text-muted small">
+                                            Aucune chambre enregistrée pour le moment.
+                                        </td>
                                     </tr>
                                 @endforelse
                             </tbody>
-
                         </table>
+
+
+
+
                     </div>
                 </div>
             </div>
@@ -240,9 +290,14 @@
 </div>
 
 <script>
-    function toggleEditRoom(id) {
-        document.getElementById('room-view-' + id).classList.toggle('d-none');
-        document.getElementById('room-edit-' + id).classList.toggle('d-none');
+function toggleEditRoom(id) {
+    const viewRow = document.getElementById('room-view-' + id);
+    const editRow = document.getElementById('room-edit-' + id);
+    if (viewRow && editRow) {
+        viewRow.classList.toggle('d-none');
+        editRow.classList.toggle('d-none');
     }
+}
 </script>
+
 @endsection
