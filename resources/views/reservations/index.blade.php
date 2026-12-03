@@ -43,6 +43,38 @@
     @endif
 
     <div class="row g-4">
+        
+               @if(session('error') || session('info') || $errors->any())
+            <div class="col-12">
+                @if(session('error'))
+                    <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-4 mb-2" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+                        <strong>{{ session('error') }}</strong>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                @endif
+
+                @if(session('info'))
+                    <div class="alert alert-info alert-dismissible fade show border-0 shadow-sm rounded-4 mb-2" role="alert">
+                        <i class="bi bi-info-circle-fill me-2 fs-5"></i>
+                        <span>{{ session('info') }}</span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                @endif
+
+                @if($errors->any())
+                    <div class="alert alert-warning alert-dismissible fade show border-0 shadow-sm rounded-4 mb-2" role="alert">
+                        <ul class="mb-0 small fw-semibold">
+                            @foreach($errors->all() as $err)
+                                <li>{{ $err }}</li>
+                            @endforeach
+                        </ul>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                @endif
+            </div>
+        @endif
+
         <!-- Formulaire de réservation (Gauche) -->
         <div class="col-lg-4">
             <div class="card border-0 shadow-sm rounded-4 overflow-hidden">

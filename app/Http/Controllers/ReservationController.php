@@ -125,15 +125,22 @@ class ReservationController extends Controller
         ]);
 
         // 1. Vérification complète de disponibilité sur les dates précises
-        $availabilityError = $this->checkRoomAvailability(
-            $validated['room_id'],
+       
+        $availability = $this->checkRoomAvailability(
+            (int) $validated['room_id'],
             $validated['check_in_date'],
             $validated['check_out_date']
         );
 
-        if ($availabilityError) {
-            return back()->withErrors(['room_id' => $availabilityError])->withInput();
+        if ($availability) {
+            return back()
+                ->with('error', $availability['error'])
+                ->with('info', $availability['info'])
+                ->withInput();
         }
+
+
+        
 
         // 2. Récupération ou création de la fiche client
         if (!empty($validated['customer_id'])) {
@@ -309,7 +316,7 @@ class ReservationController extends Controller
        /**
      * Vérifie si la chambre demandée est libre et propose des alternatives ou signale l'hôtel complet.
      */
-       private function checkRoomAvailability(int $roomId, string $checkIn, string $checkOut, ?int $ignoreReservationId = null): ?string
+       private function checkRoomAvailability(int $roomId, string $checkIn, string $checkOut, ?int $ignoreReservationId = null): ?array
     {
         $room         = Room::findOrFail($roomId);
         $inDate       = Carbon::parse($checkIn)->startOfDay();
@@ -319,46 +326,54 @@ class ReservationController extends Controller
         $inFormatted  = $inDate->format('d/m/Y');
         $outFormatted = $outDate->format('d/m/Y');
 
-        // 1. Vérifier si la chambre est en maintenance
-        $isUnavailable = ($room->status === 'maintenance');
+        $conflictReason = null;
 
-        // 2. Vérifier si la chambre est actuellement occupée sur la période demandée (via carte active ou séjour en cours)
-        if (!$isUnavailable && $room->status === 'occupied') {
+        // 1. Maintenance
+        if ($room->status === 'maintenance') {
+            $conflictReason = "en maintenance";
+        }
+
+        // 2. Occupation en cours (carte magnétique active)
+        if (!$conflictReason && $room->status === 'occupied') {
             $activeCard = DB::table('magnetic_cards')
                 ->where('room_id', $roomId)
                 ->where('is_active', 1)
                 ->latest('id')
                 ->first();
 
-            $occStart = $activeCard
-                ? Carbon::parse($activeCard->created_at)->startOfDay()
-                : now()->startOfDay();
-
-            $occEnd = ($activeCard && !empty($activeCard->expires_at))
+            $occStart = $activeCard ? Carbon::parse($activeCard->created_at)->startOfDay() : now()->startOfDay();
+            $occEnd   = ($activeCard && !empty($activeCard->expires_at))
                 ? Carbon::parse($activeCard->expires_at)->startOfDay()
                 : $occStart->copy()->addDays(max(1, (int) ($activeCard->duration_days ?? 1)));
 
             if ($occStart->lt($outDate) && $occEnd->gt($inDate)) {
-                $isUnavailable = true;
+                $conflictReason = "actuellement occupée jusqu'au " . $occEnd->format('d/m/Y');
             }
         }
 
-        // 3. Vérifier les réservations existantes (confirmées ou en cours) qui chevauchent la période
-        if (!$isUnavailable) {
-            $isUnavailable = Reservation::where('room_id', $roomId)
+        // 3. Réservation antérieure sur la même période
+        if (!$conflictReason) {
+            $existingRes = Reservation::with('customer')
+                ->where('room_id', $roomId)
                 ->when($ignoreReservationId, fn ($q) => $q->where('id', '!=', $ignoreReservationId))
                 ->whereIn('status', ['confirmed', 'checked_in'])
                 ->whereDate('check_in_date', '<', $outStr)
                 ->whereDate('check_out_date', '>', $inStr)
-                ->exists();
+                ->first();
+
+            if ($existingRes) {
+                $resIn  = Carbon::parse($existingRes->check_in_date)->format('d/m/Y');
+                $resOut = Carbon::parse($existingRes->check_out_date)->format('d/m/Y');
+                $client = $existingRes->customer->full_name ?? 'un autre client';
+                $conflictReason = "déjà réservée du {$resIn} au {$resOut} pour {$client}";
+            }
         }
 
-        // Chambre libre sur toute la période demandée
-        if (!$isUnavailable) {
+        if (!$conflictReason) {
             return null;
         }
 
-        // 4. Chambre indisponible : rechercher toutes les chambres réellement libres sur ce créneau
+        // 4. Recherche des chambres libres sur ce créneau
         $busyByReservationIds = Reservation::query()
             ->when($ignoreReservationId, fn ($q) => $q->where('id', '!=', $ignoreReservationId))
             ->whereIn('status', ['confirmed', 'checked_in'])
@@ -367,16 +382,9 @@ class ReservationController extends Controller
             ->pluck('room_id')
             ->toArray();
 
-        $occupiedRooms = Room::where('status', 'occupied')->get();
         $busyByOccupationIds = [];
-
-        foreach ($occupiedRooms as $occRoom) {
-            $card = DB::table('magnetic_cards')
-                ->where('room_id', $occRoom->id)
-                ->where('is_active', 1)
-                ->latest('id')
-                ->first();
-
+        foreach (Room::where('status', 'occupied')->get() as $occRoom) {
+            $card  = DB::table('magnetic_cards')->where('room_id', $occRoom->id)->where('is_active', 1)->latest('id')->first();
             $start = $card ? Carbon::parse($card->created_at)->startOfDay() : now()->startOfDay();
             $end   = ($card && !empty($card->expires_at))
                 ? Carbon::parse($card->expires_at)->startOfDay()
@@ -387,21 +395,21 @@ class ReservationController extends Controller
             }
         }
 
-        $allBusyIds = array_unique(array_merge($busyByReservationIds, $busyByOccupationIds));
-
         $freeRooms = Room::where('status', '!=', 'maintenance')
-            ->whereNotIn('id', $allBusyIds)
+            ->whereNotIn('id', array_unique(array_merge($busyByReservationIds, $busyByOccupationIds)))
             ->orderBy('number')
             ->get();
 
-        // Cas A : Aucune chambre disponible dans tout l'hôtel
-        if ($freeRooms->isEmpty()) {
-            return "INDISPONIBILITÉ HÔTEL : La chambre {$room->number} est occupée ou réservée et aucune autre chambre n'est disponible du {$inFormatted} au {$outFormatted}.";
-        }
+        $alertMessage = "Alerte disponibilité : La Chambre {$room->number} est indisponible du {$inFormatted} au {$outFormatted} ({$conflictReason}).";
 
-        // Cas B : D'autres chambres sont libres, on affiche la liste pour changer immédiatement
-        $suggestions = $freeRooms->map(fn ($r) => "Ch. {$r->number} ({$r->type})")->implode(', ');
-        return "La chambre {$room->number} n'est pas disponible du {$inFormatted} au {$outFormatted} (déjà réservée ou occupée). Chambres libres sur ces dates : {$suggestions}.";
+        $infoMessage = $freeRooms->isEmpty()
+            ? "Information : Aucune autre chambre n'est libre dans l'établissement sur cette période."
+            : "Information : Chambres libres disponibles du {$inFormatted} au {$outFormatted} — " . $freeRooms->map(fn ($r) => "Ch. {$r->number} ({$r->type})")->implode(', ') . ".";
+
+        return [
+            'error' => $alertMessage,
+            'info'  => $infoMessage,
+        ];
     }
 
 

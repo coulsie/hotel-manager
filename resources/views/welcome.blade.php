@@ -3,6 +3,127 @@
 @section('title', 'Tableau de Bord Statistique - Hotel Manager')
 
 @section('content')
+
+@php
+    $liveRoomRequests = \Illuminate\Support\Facades\DB::table('room_requests')
+        ->join('rooms', 'room_requests.room_id', '=', 'rooms.id')
+        ->where('room_requests.status', '!=', 'completed')
+        ->select('room_requests.*', 'rooms.number as room_number')
+        ->orderByDesc('room_requests.created_at')
+        ->get();
+@endphp
+
+@if($liveRoomRequests->count() > 0)
+    <div id="liveRoomRequestsAlert" class="alert alert-danger border-0 shadow-sm rounded-4 mb-3 p-3">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <div class="fw-bold text-danger d-flex align-items-center gap-2">
+                <i class="bi bi-bell-fill fs-5"></i>
+                <span>Demandes Clients en Chambre en attente ({{ $liveRoomRequests->count() }})</span>
+                <span class="badge bg-danger text-white rounded-pill">Rappel sonore : 1 min</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" id="btnTestRoomBeep" class="btn btn-sm btn-warning text-dark rounded-pill fw-bold px-3">
+                    <i class="bi bi-volume-up-fill me-1"></i> Tester / Activer le bip
+                </button>
+                <a href="{{ route('room.directory.qrcodes') }}" class="btn btn-sm btn-outline-danger rounded-pill fw-bold px-3">
+                    Voir tout
+                </a>
+            </div>
+        </div>
+        <div class="row g-2">
+            @foreach($liveRoomRequests as $req)
+                @php
+                    $reqTitle = data_get($req, 'type') ?? data_get($req, 'request_type') ?? data_get($req, 'subject') ?? 'Demande client';
+                    $reqDesc  = data_get($req, 'details') ?? data_get($req, 'notes') ?? data_get($req, 'description') ?? data_get($req, 'content');
+                @endphp
+                <div class="col-md-6">
+                    <div class="p-2 px-3 rounded-3 bg-white border border-danger-subtle d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="badge bg-primary me-1">Chambre {{ $req->room_number }}</span>
+                            <strong class="text-dark small">{{ $reqTitle }}</strong>
+                            @if(!empty($reqDesc))
+                                <span class="text-muted small"> — {{ $reqDesc }}</span>
+                            @endif
+                            <div class="text-muted" style="font-size: 0.72rem;">
+                                {{ \Carbon\Carbon::parse($req->created_at)->diffForHumans() }}
+                            </div>
+                        </div>
+                        <form action="{{ route('room.directory.complete', $req->id) }}" method="POST">
+                            @csrf
+                            <button type="submit" class="btn btn-sm btn-success rounded-pill fw-bold px-3">
+                                <i class="bi bi-check2-circle me-1"></i> Traité
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        let audioCtx = null;
+
+        function playReminderBeep() {
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
+
+                if (!audioCtx) {
+                    audioCtx = new AudioContextClass();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                // Double bip clair façon sonnette de réception (880 Hz puis 1175 Hz)
+                const tones = [
+                    { freq: 880,  start: 0,    duration: 0.18 },
+                    { freq: 1175, start: 0.24, duration: 0.28 }
+                ];
+
+                tones.forEach(t => {
+                    const osc  = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(t.freq, audioCtx.currentTime + t.start);
+
+                    gain.gain.setValueAtTime(0.001, audioCtx.currentTime + t.start);
+                    gain.gain.exponentialRampToValueAtTime(0.35, audioCtx.currentTime + t.start + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + t.start + t.duration);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc.start(audioCtx.currentTime + t.start);
+                    osc.stop(audioCtx.currentTime + t.start + t.duration);
+                });
+            } catch (e) {
+                console.warn('Audio bloqué par le navigateur tant que la page n’a pas reçu un clic :', e);
+            }
+        }
+
+        // Premier bip au chargement (ou dès le premier clic sur la page si Chrome bloque l'autoplay)
+        playReminderBeep();
+        document.addEventListener('click', function unlockAudioOnce() {
+            playReminderBeep();
+            document.removeEventListener('click', unlockAudioOnce);
+        }, { once: true });
+
+        // Bouton manuel de test
+        const btnTest = document.getElementById('btnTestRoomBeep');
+        if (btnTest) {
+            btnTest.addEventListener('click', playReminderBeep);
+        }
+
+        // Répétition automatique toutes les 60 secondes (60 000 ms) tant que la demande reste non traitée
+        setInterval(playReminderBeep, 60000);
+    });
+    </script>
+@endif
+
+
+
 @if(isset($lowStockItems) && $lowStockItems->count() > 0)
     <div class="alert alert-danger border-0 shadow-sm rounded-4 d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
         <div>
@@ -56,6 +177,26 @@
         <a href="{{ route('bookings.shows.form') }}" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm">
             <i class="bi bi-ticket-perforated-fill me-1"></i> Billetterie
         </a>
+        @php
+    $dashWaLines = [
+        "📊 *POINT DE SITUATION DIRECTION*",
+        "🏨 *" . config('hotel.name', 'Hotel Manager Resort') . "*",
+        "📅 " . \Carbon\Carbon::now()->translatedFormat('l d F Y'),
+        "",
+        "🛏️ Occupation : *{$roomsStats} ({$occupancyRate}%)*",
+        "💰 Recettes Brutes : *" . number_format($totalTodayRevenue ?? 0, 0, ',', ' ') . " F CFA*",
+        "💸 Dépenses Jour : *-" . number_format($todayExpenses ?? 0, 0, ',', ' ') . " F CFA*",
+        "✅ Bénéfice Net Jour : *" . number_format($netProfitToday ?? 0, 0, ',', ' ') . " F CFA*",
+        "💵 Espèces Nette Caisse : *" . number_format($netCashToday ?? 0, 0, ',', ' ') . " F CFA*",
+    ];
+    $dashPhone   = preg_replace('/\D+/', '', (string) config('hotel.manager_whatsapp', '2250707584396'));
+    $dashWaHost  = implode('.', ['web', 'whatsapp', 'com']);
+    $dashWaUrl   = 'https://' . $dashWaHost . '/send?phone=' . $dashPhone . '&text=' . rawurlencode(implode("\n", $dashWaLines));
+@endphp
+<button type="button" onclick="window.open(this.dataset.url, '_blank', 'noopener,noreferrer')" data-url="{{ $dashWaUrl }}" class="btn btn-success rounded-pill px-3 fw-bold shadow-sm">
+    <i class="bi bi-whatsapp me-1"></i> Point Direction WhatsApp
+</button>
+
     </div>
 </div>
 
@@ -302,6 +443,69 @@
         </div>
     </div>
 </div>
+
+@php
+    $todaySpaces = \Illuminate\Support\Facades\DB::table('space_bookings')
+        ->join('conference_spaces', 'space_bookings.space_id', '=', 'conference_spaces.id')
+        ->whereDate('space_bookings.booking_date', \Carbon\Carbon::today())
+        ->where('space_bookings.status', '!=', 'cancelled')
+        ->select('space_bookings.*', 'conference_spaces.name as space_name', 'conference_spaces.category as space_category')
+        ->orderBy('space_bookings.start_time')
+        ->get();
+@endphp
+
+<div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
+    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h6 class="card-title mb-0 fw-bold text-dark">
+            <i class="bi bi-easel2-fill text-primary me-2"></i>Salles de Réunion, Séminaires & Coworking Aujourd'hui ({{ $todaySpaces->count() }})
+        </h6>
+        <a href="{{ route('conferences.index') }}" class="btn btn-sm btn-outline-primary rounded-pill fw-bold px-3">
+            Ouvrir le planning salles
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light text-uppercase text-muted">
+                <tr>
+                    <th class="ps-4">Créneau</th>
+                    <th>Espace</th>
+                    <th>Client / Société</th>
+                    <th class="text-center">Participants</th>
+                    <th class="text-end">Total</th>
+                    <th class="text-center pe-4">Règlement</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($todaySpaces as $sb)
+                    <tr>
+                        <td class="ps-4 fw-bold text-primary">
+                            {{ substr($sb->start_time, 0, 5) }} - {{ substr($sb->end_time, 0, 5) }}
+                        </td>
+                        <td>
+                            <span class="fw-bold text-dark">{{ $sb->space_name }}</span>
+                            <span class="badge bg-secondary-subtle text-dark text-uppercase ms-1" style="font-size: 0.65rem;">{{ $sb->space_category }}</span>
+                        </td>
+                        <td class="fw-semibold">{{ $sb->client_name }}</td>
+                        <td class="text-center"><span class="badge bg-light text-dark border">{{ $sb->attendees }}</span></td>
+                        <td class="text-end fw-bold">{{ number_format($sb->total_amount, 0, ',', ' ') }} F</td>
+                        <td class="text-center pe-4">
+                            @if($sb->payment_status === 'paid')
+                                <span class="badge bg-success-subtle text-success rounded-pill px-2">Soldé</span>
+                            @else
+                                <span class="badge bg-warning-subtle text-dark rounded-pill px-2">Reste dû</span>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="6" class="text-center py-3 text-muted">Aucune réservation de salle ou coworking prévue aujourd'hui.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
 
 <!-- ===================================================================== -->
 <!-- 3. PROCHAINS SPECTACLES & JOURNAL D'ACCÈS RFID EN DIRECT              -->
