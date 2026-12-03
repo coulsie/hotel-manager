@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Hôte : 127.0.0.1:3307
--- Généré le : mar. 01 déc. 2026 à 14:45
+-- Généré le : jeu. 03 déc. 2026 à 16:13
 -- Version du serveur : 11.4.9-MariaDB
 -- Version de PHP : 8.3.28
 
@@ -68,14 +68,17 @@ CREATE TABLE IF NOT EXISTS `audit_logs` (
   KEY `audit_logs_user_id_index` (`user_id`),
   KEY `audit_logs_action_index` (`action`),
   KEY `audit_logs_module_index` (`module`)
-) ENGINE=MyISAM AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `audit_logs`
 --
 
 INSERT INTO `audit_logs` (`id`, `user_id`, `user_name`, `user_role`, `action`, `module`, `target_label`, `details`, `ip_address`, `created_at`, `updated_at`) VALUES
-(1, 1, 'Admin', 'admin', 'RAPPEL_ARRIVEE_CLIENT', 'Communication Client', 'RES-00008', 'Rappel J-1 envoyé à Koné Ibrahim (0700112233).', '127.0.0.1', '2026-12-01 13:21:34', '2026-12-01 13:21:34');
+(1, 1, 'Admin', 'admin', 'RAPPEL_ARRIVEE_CLIENT', 'Communication Client', 'RES-00008', 'Rappel J-1 envoyé à Koné Ibrahim (0700112233).', '127.0.0.1', '2026-12-01 13:21:34', '2026-12-01 13:21:34'),
+(2, 1, 'Admin', 'admin', 'ENCAISSEMENT_CHAMBRE', 'Facturation', 'Reçu REC-20261203-0001 • Ch. Chambre 103', 'Encaissement de 90 000 F CFA (Mode : cash).', '127.0.0.1', '2026-12-03 09:05:48', '2026-12-03 09:05:48'),
+(3, 1, 'Admin', 'admin', 'ENCAISSEMENT_CHAMBRE', 'Facturation', 'Reçu REC-20261203-0005 • Ch. Chambre 101', 'Encaissement de 18 000 F CFA (Mode : cash).', '127.0.0.1', '2026-12-03 10:15:14', '2026-12-03 10:15:14'),
+(4, 1, 'Admin', 'admin', 'ENCAISSEMENT_CHAMBRE', 'Facturation', 'Reçu REC-20261203-0008 • Ch. Chambre 101', 'Encaissement de 27 000 F CFA (Mode : cash).', '127.0.0.1', '2026-12-03 14:40:20', '2026-12-03 14:40:20');
 
 -- --------------------------------------------------------
 
@@ -103,7 +106,7 @@ CREATE TABLE IF NOT EXISTS `billings` (
   KEY `billings_event_ticket_id_foreign` (`event_ticket_id`),
   KEY `room_id` (`room_id`),
   KEY `billings_space_booking_id_foreign` (`space_booking_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=40 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=49 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `billings`
@@ -145,7 +148,16 @@ INSERT INTO `billings` (`id`, `receipt_number`, `room_id`, `order_id`, `event_ti
 (36, 'REC-20261201-0006', NULL, NULL, NULL, 6, 'coworking', 25000.00, 'cash', 'completed', '2026-12-01 11:13:21', '2026-12-01 11:13:21'),
 (37, 'REC-20261201-0007', NULL, NULL, NULL, 6, 'coworking', 50000.00, 'cash', 'completed', '2026-12-01 11:13:54', '2026-12-01 11:13:54'),
 (38, 'REC-20261201-0008', NULL, NULL, NULL, 7, 'seminaire', 55000.00, 'card', 'completed', '2026-12-01 11:25:12', '2026-12-01 11:25:12'),
-(39, 'REC-20261201-0009', NULL, NULL, NULL, 8, 'coworking', 215000.00, 'cash', 'completed', '2026-12-01 14:36:37', '2026-12-01 14:36:37');
+(39, 'REC-20261201-0009', NULL, NULL, NULL, 8, 'coworking', 215000.00, 'cash', 'completed', '2026-12-01 14:36:37', '2026-12-01 14:36:37'),
+(40, 'REC-20261201-0010', 10, NULL, NULL, NULL, 'room_booking', 80000.00, 'cash', 'completed', '2026-12-01 15:34:22', '2026-12-03 16:08:01'),
+(41, 'REC-20261203-0001', 3, NULL, NULL, NULL, 'room_booking', 90000.00, 'cash', 'completed', '2026-12-03 09:05:48', '2026-12-03 09:05:48'),
+(42, 'REC-20261203-0002', NULL, 5, NULL, NULL, 'restaurant', 68500.00, 'cash', 'completed', '2026-12-03 09:09:59', '2026-12-03 09:09:59'),
+(43, 'REC-20261203-0003', NULL, NULL, NULL, 8, 'coworking', 200000.00, 'cash', 'completed', '2026-12-03 09:10:15', '2026-12-03 09:10:15'),
+(44, 'REC-20261203-0004', NULL, NULL, NULL, 7, 'seminaire', 35000.00, 'cash', 'completed', '2026-12-03 09:10:27', '2026-12-03 09:10:27'),
+(45, 'REC-20261203-0005', 1, NULL, NULL, NULL, 'room_booking', 18000.00, 'cash', 'completed', '2026-12-03 10:15:14', '2026-12-03 10:15:14'),
+(46, 'REC-20261203-0006', 1, NULL, NULL, NULL, 'room_booking', 18000.00, 'wave', 'completed', '2026-12-03 11:30:59', '2026-12-03 11:30:59'),
+(47, 'REC-20261203-0007', 11, NULL, NULL, NULL, 'room_booking', 25000.00, 'cash', 'completed', '2026-12-03 12:58:05', '2026-12-03 12:58:05'),
+(48, 'REC-20261203-0008', 1, NULL, NULL, NULL, 'room_booking', 27000.00, 'cash', 'completed', '2026-12-03 14:40:20', '2026-12-03 14:40:20');
 
 -- --------------------------------------------------------
 
@@ -167,7 +179,7 @@ CREATE TABLE IF NOT EXISTS `cache` (
 --
 
 INSERT INTO `cache` (`key`, `value`, `expiration`) VALUES
-('laravel-cache-spatie.permission.cache', 'a:3:{s:5:\"alias\";a:4:{s:1:\"a\";s:2:\"id\";s:1:\"b\";s:4:\"name\";s:1:\"c\";s:10:\"guard_name\";s:1:\"r\";s:5:\"roles\";}s:11:\"permissions\";a:22:{i:0;a:4:{s:1:\"a\";i:27;s:1:\"b\";s:15:\"voir_audit_logs\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:1;a:4:{s:1:\"a\";i:26;s:1:\"b\";s:15:\"modifier_tarifs\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:2;a:4:{s:1:\"a\";i:25;s:1:\"b\";s:14:\"supprimer_recu\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:3;a:4:{s:1:\"a\";i:5;s:1:\"b\";s:17:\"configurer_salles\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:4;a:4:{s:1:\"a\";i:24;s:1:\"b\";s:17:\"gerer_conferences\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:5;a:4:{s:1:\"a\";i:7;s:1:\"b\";s:14:\"voir_dashboard\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:4:{i:0;i:1;i:1;i:2;i:2;i:3;i:3;i:4;}}i:6;a:4:{s:1:\"a\";i:8;s:1:\"b\";s:13:\"gerer_checkin\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:7;a:4:{s:1:\"a\";i:9;s:1:\"b\";s:8:\"voir_iot\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:8;a:4:{s:1:\"a\";i:10;s:1:\"b\";s:13:\"voir_chambres\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:9;a:4:{s:1:\"a\";i:11;s:1:\"b\";s:12:\"gerer_menage\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:10;a:4:{s:1:\"a\";i:12;s:1:\"b\";s:18:\"gerer_restauration\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:11;a:4:{s:1:\"a\";i:13;s:1:\"b\";s:14:\"gerer_services\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:12;a:4:{s:1:\"a\";i:14;s:1:\"b\";s:13:\"gerer_encours\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:13;a:4:{s:1:\"a\";i:15;s:1:\"b\";s:16:\"voir_grand_livre\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:14;a:4:{s:1:\"a\";i:16;s:1:\"b\";s:14:\"voir_rapport_z\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:15;a:4:{s:1:\"a\";i:17;s:1:\"b\";s:17:\"gerer_billetterie\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:16;a:4:{s:1:\"a\";i:18;s:1:\"b\";s:9:\"voir_rack\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:17;a:4:{s:1:\"a\";i:19;s:1:\"b\";s:15:\"gerer_activites\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:18;a:4:{s:1:\"a\";i:20;s:1:\"b\";s:14:\"gerer_depenses\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:19;a:4:{s:1:\"a\";i:21;s:1:\"b\";s:11:\"gerer_stock\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:20;a:4:{s:1:\"a\";i:22;s:1:\"b\";s:9:\"gerer_crm\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:21;a:4:{s:1:\"a\";i:23;s:1:\"b\";s:8:\"gerer_rh\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}}s:5:\"roles\";a:4:{i:0;a:3:{s:1:\"a\";i:1;s:1:\"b\";s:5:\"admin\";s:1:\"c\";s:3:\"web\";}i:1;a:3:{s:1:\"a\";i:2;s:1:\"b\";s:14:\"receptionniste\";s:1:\"c\";s:3:\"web\";}i:2;a:3:{s:1:\"a\";i:3;s:1:\"b\";s:12:\"restauration\";s:1:\"c\";s:3:\"web\";}i:3;a:3:{s:1:\"a\";i:4;s:1:\"b\";s:11:\"gouvernante\";s:1:\"c\";s:3:\"web\";}}}', 1796216821);
+('laravel-cache-spatie.permission.cache', 'a:3:{s:5:\"alias\";a:4:{s:1:\"a\";s:2:\"id\";s:1:\"b\";s:4:\"name\";s:1:\"c\";s:10:\"guard_name\";s:1:\"r\";s:5:\"roles\";}s:11:\"permissions\";a:22:{i:0;a:4:{s:1:\"a\";i:27;s:1:\"b\";s:15:\"voir_audit_logs\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:1;a:4:{s:1:\"a\";i:26;s:1:\"b\";s:15:\"modifier_tarifs\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:2;a:4:{s:1:\"a\";i:25;s:1:\"b\";s:14:\"supprimer_recu\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:3;a:4:{s:1:\"a\";i:5;s:1:\"b\";s:17:\"configurer_salles\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:4;a:4:{s:1:\"a\";i:24;s:1:\"b\";s:17:\"gerer_conferences\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:5;a:4:{s:1:\"a\";i:7;s:1:\"b\";s:14:\"voir_dashboard\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:4:{i:0;i:1;i:1;i:2;i:2;i:3;i:3;i:4;}}i:6;a:4:{s:1:\"a\";i:8;s:1:\"b\";s:13:\"gerer_checkin\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:7;a:4:{s:1:\"a\";i:9;s:1:\"b\";s:8:\"voir_iot\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:8;a:4:{s:1:\"a\";i:10;s:1:\"b\";s:13:\"voir_chambres\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:9;a:4:{s:1:\"a\";i:11;s:1:\"b\";s:12:\"gerer_menage\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:10;a:4:{s:1:\"a\";i:12;s:1:\"b\";s:18:\"gerer_restauration\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:11;a:4:{s:1:\"a\";i:13;s:1:\"b\";s:14:\"gerer_services\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:12;a:4:{s:1:\"a\";i:14;s:1:\"b\";s:13:\"gerer_encours\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:13;a:4:{s:1:\"a\";i:15;s:1:\"b\";s:16:\"voir_grand_livre\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:14;a:4:{s:1:\"a\";i:16;s:1:\"b\";s:14:\"voir_rapport_z\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:15;a:4:{s:1:\"a\";i:17;s:1:\"b\";s:17:\"gerer_billetterie\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:16;a:4:{s:1:\"a\";i:18;s:1:\"b\";s:9:\"voir_rack\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:17;a:4:{s:1:\"a\";i:19;s:1:\"b\";s:15:\"gerer_activites\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:18;a:4:{s:1:\"a\";i:20;s:1:\"b\";s:14:\"gerer_depenses\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:19;a:4:{s:1:\"a\";i:21;s:1:\"b\";s:11:\"gerer_stock\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:20;a:4:{s:1:\"a\";i:22;s:1:\"b\";s:9:\"gerer_crm\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:21;a:4:{s:1:\"a\";i:23;s:1:\"b\";s:8:\"gerer_rh\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}}s:5:\"roles\";a:4:{i:0;a:3:{s:1:\"a\";i:1;s:1:\"b\";s:5:\"admin\";s:1:\"c\";s:3:\"web\";}i:1;a:3:{s:1:\"a\";i:2;s:1:\"b\";s:14:\"receptionniste\";s:1:\"c\";s:3:\"web\";}i:2;a:3:{s:1:\"a\";i:3;s:1:\"b\";s:12:\"restauration\";s:1:\"c\";s:3:\"web\";}i:3;a:3:{s:1:\"a\";i:4;s:1:\"b\";s:11:\"gouvernante\";s:1:\"c\";s:3:\"web\";}}}', 1796399533);
 
 -- --------------------------------------------------------
 
@@ -259,7 +271,7 @@ CREATE TABLE IF NOT EXISTS `customers` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `customers_company_id_foreign` (`company_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=32 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=34 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `customers`
@@ -296,7 +308,9 @@ INSERT INTO `customers` (`id`, `company_id`, `full_name`, `phone`, `email`, `nat
 (28, NULL, 'Yao Théophile', '0707584639', 'theoyao@gmail.com', 'Ivoirienne', 'standard', NULL, 'CNI', NULL, 'Paris', 'Client inscrit via réservation en ligne (Site Web)', '2026-11-27 14:36:55', '2026-11-27 14:36:55'),
 (29, NULL, 'Agodio Toti Lazarre', '0412356894', 'lazearretoti@gmail.com', 'Ivoirienne', 'standard', NULL, 'CNI', NULL, 'Amsterdam', 'Client inscrit via réservation en ligne (Site Web)', '2026-11-30 09:48:02', '2026-11-30 09:48:02'),
 (30, NULL, 'Koné Ibrahim', '0700112233', 'ibrahimkone@gmail.com', 'Ivoirienne', 'standard', NULL, 'CNI', NULL, 'Divo', 'Client inscrit via réservation en ligne (Site Web)', '2026-12-01 09:32:30', '2026-12-01 09:32:30'),
-(31, NULL, 'Ettien Franck', '2012365498', 'fracke@gmail.com', 'Ivoirienne', 'standard', NULL, 'CNI', NULL, 'Duékou', 'Client inscrit via réservation en ligne (Site Web)', '2026-12-01 09:35:18', '2026-12-01 09:35:18');
+(31, NULL, 'Ettien Franck', '2012365498', 'fracke@gmail.com', 'Ivoirienne', 'standard', NULL, 'CNI', NULL, 'Duékou', 'Client inscrit via réservation en ligne (Site Web)', '2026-12-01 09:35:18', '2026-12-01 09:35:18'),
+(32, NULL, 'Silué Yaya', '0504062456', NULL, 'Ivoirienne', 'standard', NULL, 'CNI', 'CNI 001245678', NULL, NULL, '2026-12-03 11:30:59', '2026-12-03 11:30:59'),
+(33, NULL, 'Amara Kanté', '0102034568', NULL, 'Ivoirienne', 'standard', NULL, 'CNI', 'CNI 123333', NULL, NULL, '2026-12-03 12:58:05', '2026-12-03 12:58:05');
 
 -- --------------------------------------------------------
 
@@ -607,7 +621,7 @@ CREATE TABLE IF NOT EXISTS `housekeeping_logs` (
   PRIMARY KEY (`id`),
   KEY `housekeeping_logs_room_id_foreign` (`room_id`),
   KEY `housekeeping_logs_user_id_foreign` (`user_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `housekeeping_logs`
@@ -618,7 +632,12 @@ INSERT INTO `housekeeping_logs` (`id`, `room_id`, `user_id`, `housekeeper_name`,
 (2, 4, 1, 'Non assigné', 'checkout_clean', 'Nettoyage complet après départ validé (Agent : Non assigné).', '2026-11-27 08:10:00', '2026-11-27 08:10:00'),
 (3, 2, 1, 'Non assigné', 'checkout_clean', 'Nettoyage complet après départ validé (Agent : Non assigné).', '2026-12-01 11:54:39', '2026-12-01 11:54:39'),
 (4, 10, 1, 'Non assigné', 'checkout_clean', 'Nettoyage complet après départ validé (Agent : Non assigné).', '2026-12-01 11:54:45', '2026-12-01 11:54:45'),
-(5, 11, 1, 'Non assigné', 'checkout_clean', 'Nettoyage complet après départ validé (Agent : Non assigné).', '2026-12-01 11:54:48', '2026-12-01 11:54:48');
+(5, 11, 1, 'Non assigné', 'checkout_clean', 'Nettoyage complet après départ validé (Agent : Non assigné).', '2026-12-01 11:54:48', '2026-12-01 11:54:48'),
+(6, 3, 1, 'Non assigné', 'checkout_clean', 'Nettoyage complet après départ validé (Agent : Non assigné).', '2026-12-03 09:15:21', '2026-12-03 09:15:21'),
+(7, 13, 1, 'Non assigné', 'checkout_clean', 'Nettoyage complet après départ validé (Agent : Non assigné).', '2026-12-03 09:15:24', '2026-12-03 09:15:24'),
+(8, 1, 1, 'Non assigné', 'checkout_clean', 'Nettoyage complet après départ validé (Agent : Non assigné).', '2026-12-03 10:16:40', '2026-12-03 10:16:40'),
+(9, 4, 1, NULL, 'maintenance_report', '[Urgent] Incident Technique : Climatiseur', '2026-12-03 16:06:48', '2026-12-03 16:06:48'),
+(10, 1, 1, 'Non assigné', 'checkout_clean', 'Nettoyage complet après départ validé (Agent : Non assigné).', '2026-12-03 16:08:58', '2026-12-03 16:08:58');
 
 -- --------------------------------------------------------
 
@@ -695,7 +714,9 @@ CREATE TABLE IF NOT EXISTS `magnetic_cards` (
   `card_uid` varchar(50) NOT NULL,
   `security_token` varchar(100) NOT NULL,
   `room_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `stay_type` varchar(20) NOT NULL DEFAULT 'nightly',
   `duration_days` int(11) NOT NULL DEFAULT 1,
+  `duration_hours` int(10) UNSIGNED DEFAULT NULL,
   `expires_at` timestamp NULL DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT 1,
   `created_at` timestamp NULL DEFAULT NULL,
@@ -704,15 +725,17 @@ CREATE TABLE IF NOT EXISTS `magnetic_cards` (
   UNIQUE KEY `magnetic_cards_card_uid_unique` (`card_uid`),
   KEY `magnetic_cards_room_id_foreign` (`room_id`),
   KEY `room_id` (`room_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `magnetic_cards`
 --
 
-INSERT INTO `magnetic_cards` (`id`, `card_uid`, `security_token`, `room_id`, `duration_days`, `expires_at`, `is_active`, `created_at`, `updated_at`) VALUES
-(1, 'RFID_P9GPBY', 'XTUVEVeTGrSeJCb73iKdr2Vm85elmLBu', 4, 3, '2026-11-26 12:00:00', 0, '2026-11-23 16:32:02', '2026-11-27 08:09:36'),
-(2, 'RFID_WCV75S', 'SwF3cipDk3tvTxhCiECeonr1vSTr7gP0', 10, 5, '2026-11-28 12:00:00', 0, '2026-11-23 16:43:42', '2026-11-30 15:24:40');
+INSERT INTO `magnetic_cards` (`id`, `card_uid`, `security_token`, `room_id`, `stay_type`, `duration_days`, `duration_hours`, `expires_at`, `is_active`, `created_at`, `updated_at`) VALUES
+(1, 'RFID_P9GPBY', 'XTUVEVeTGrSeJCb73iKdr2Vm85elmLBu', 10, 'nightly', 3, NULL, '2026-11-26 12:00:00', 0, '2026-11-23 16:32:02', '2026-12-03 16:08:01'),
+(2, 'RFID_WCV75S', 'SwF3cipDk3tvTxhCiECeonr1vSTr7gP0', 10, 'nightly', 5, NULL, '2026-11-28 12:00:00', 0, '2026-11-23 16:43:42', '2026-11-30 15:24:40'),
+(3, 'RFID_BW8IMQ', 'g5qHnK3Swc8SotqBvfYV86ORSuRsnF1Z', 1, 'hourly', 0, 3, '2026-12-03 14:30:59', 0, '2026-12-03 11:30:59', '2026-12-03 14:53:39'),
+(4, 'RFID_TWSJAH', '7NPHXYoLdYGqJIiCL78ceHP4L0sRJlIj', 11, 'hourly', 0, 6, '2026-12-03 18:58:05', 1, '2026-12-03 12:58:05', '2026-12-03 14:39:21');
 
 -- --------------------------------------------------------
 
@@ -757,7 +780,7 @@ CREATE TABLE IF NOT EXISTS `migrations` (
   `migration` varchar(191) NOT NULL,
   `batch` int(11) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=45 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=46 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `migrations`
@@ -806,7 +829,8 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES
 (41, '2026_11_30_095104_create_event_inquiries_table', 23),
 (42, '2026_11_30_113856_add_quote_fields_to_event_inquiries_table', 24),
 (43, '2026_11_30_114809_add_catering_unit_price_to_event_inquiries_table', 25),
-(44, '2026_11_30_115846_add_detailed_lines_to_event_inquiries_table', 26);
+(44, '2026_11_30_115846_add_detailed_lines_to_event_inquiries_table', 26),
+(45, '2026_12_03_120000_add_hourly_day_use_support', 27);
 
 -- --------------------------------------------------------
 
@@ -866,7 +890,7 @@ CREATE TABLE IF NOT EXISTS `orders` (
   KEY `orders_restaurant_table_id_foreign` (`restaurant_table_id`),
   KEY `orders_room_id_foreign` (`room_id`),
   KEY `room_id` (`room_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `orders`
@@ -877,7 +901,8 @@ INSERT INTO `orders` (`id`, `restaurant_table_id`, `room_id`, `total_amount`, `s
 (2, 2, 10, 39500.00, 'paid', '2026-11-24 09:41:53', '2026-11-24 09:45:15'),
 (3, 12, 1, 73000.00, 'paid', '2026-11-24 11:30:48', '2026-11-24 15:09:48'),
 (4, 2, 4, 96000.00, 'paid', '2026-12-01 09:54:27', '2026-12-01 09:56:10'),
-(5, 4, NULL, 68500.00, 'pending', '2026-12-01 11:08:37', '2026-12-01 11:08:37');
+(5, 4, NULL, 68500.00, 'paid', '2026-12-01 11:08:37', '2026-12-03 09:09:59'),
+(6, NULL, 10, 45000.00, 'pending', '2026-12-03 10:17:41', '2026-12-03 16:08:01');
 
 -- --------------------------------------------------------
 
@@ -897,7 +922,7 @@ CREATE TABLE IF NOT EXISTS `order_items` (
   PRIMARY KEY (`id`),
   KEY `order_items_order_id_foreign` (`order_id`),
   KEY `order_items_menu_item_id_foreign` (`menu_item_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=31 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `order_items`
@@ -929,7 +954,11 @@ INSERT INTO `order_items` (`id`, `order_id`, `menu_item_id`, `quantity`, `price_
 (23, 5, 2, 1, 6000.00, '2026-12-01 11:08:37', '2026-12-01 11:08:37'),
 (24, 5, 3, 5, 7500.00, '2026-12-01 11:08:37', '2026-12-01 11:08:37'),
 (25, 5, 4, 4, 5000.00, '2026-12-01 11:08:37', '2026-12-01 11:08:37'),
-(26, 5, 6, 1, 1500.00, '2026-12-01 11:08:37', '2026-12-01 11:08:37');
+(26, 5, 6, 1, 1500.00, '2026-12-01 11:08:37', '2026-12-01 11:08:37'),
+(27, 6, 6, 2, 1500.00, '2026-12-03 10:17:41', '2026-12-03 10:17:41'),
+(28, 6, 2, 2, 6000.00, '2026-12-03 10:17:41', '2026-12-03 10:17:41'),
+(29, 6, 5, 3, 5000.00, '2026-12-03 10:17:41', '2026-12-03 10:17:41'),
+(30, 6, 3, 2, 7500.00, '2026-12-03 10:17:41', '2026-12-03 10:17:41');
 
 -- --------------------------------------------------------
 
@@ -1040,7 +1069,7 @@ CREATE TABLE IF NOT EXISTS `reservations` (
   PRIMARY KEY (`id`),
   KEY `reservations_customer_id_foreign` (`customer_id`),
   KEY `reservations_room_id_foreign` (`room_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `reservations`
@@ -1051,10 +1080,13 @@ INSERT INTO `reservations` (`id`, `customer_id`, `room_id`, `check_in_date`, `ch
 (2, 26, 2, '2026-11-26', '2026-11-30', 4, 300000.00, 120000.00, 'completed', NULL, NULL, 'Abidjan', NULL, '2026-11-24 13:12:45', '2026-11-30 15:23:07'),
 (3, 23, 1, '2026-11-28', '2026-11-29', 1, 45000.00, 0.00, 'completed', NULL, 'Abidjan', 'Abidjan', '15h30', '2026-11-27 13:37:34', '2026-11-30 15:23:48'),
 (4, 27, 11, '2026-11-28', '2026-11-29', 1, 25000.00, 0.00, 'completed', NULL, 'Abidjan', 'Abidjan', '17h30', '2026-11-27 13:52:17', '2026-11-30 15:23:44'),
-(7, 21, 1, '2026-12-01', '2026-12-04', 3, 135000.00, 72000.00, 'checked_in', NULL, 'Aboisso', 'Abidjan', NULL, '2026-12-01 08:48:57', '2026-12-01 09:16:42'),
-(6, 29, 3, '2026-12-01', '2026-12-03', 2, 90000.00, 0.00, 'checked_in', NULL, 'Amsterdam', 'Abidjan', '22H30', '2026-11-30 09:48:02', '2026-12-01 09:16:39'),
-(8, 30, 13, '2026-12-02', '2026-12-04', 2, 100000.00, 50000.00, 'confirmed', NULL, 'Divo', 'Abidjan', 'Acompte Mobile Money (Wave) : 50 000 F CFA • Réf Tx : 50000 | Note client : 13h45', '2026-12-01 09:32:30', '2026-12-01 09:32:30'),
-(9, 31, 4, '2026-12-01', '2026-12-03', 2, 150000.00, 75000.00, 'checked_in', NULL, 'Duékou', 'Abidjan', 'Acompte Mobile Money (Wave) : 75 000 F CFA • Réf Tx : 75000 | Note client : 13h00', '2026-12-01 09:35:18', '2026-12-01 09:53:11');
+(7, 21, 1, '2026-12-01', '2026-12-03', 2, 90000.00, 72000.00, 'completed', NULL, 'Aboisso', 'Abidjan', NULL, '2026-12-01 08:48:57', '2026-12-03 10:15:51'),
+(6, 29, 3, '2026-12-01', '2026-12-03', 2, 90000.00, 0.00, 'completed', NULL, 'Amsterdam', 'Abidjan', '22H30', '2026-11-30 09:48:02', '2026-12-03 09:06:30'),
+(8, 30, 13, '2026-12-02', '2026-12-03', 1, 50000.00, 50000.00, 'completed', NULL, 'Divo', 'Abidjan', 'Acompte Mobile Money (Wave) : 50 000 F CFA • Réf Tx : 50000 | Note client : 13h45', '2026-12-01 09:32:30', '2026-12-03 09:14:20'),
+(9, 31, 4, '2026-12-01', '2026-12-03', 2, 150000.00, 75000.00, 'completed', NULL, 'Duékou', 'Abidjan', 'Acompte Mobile Money (Wave) : 75 000 F CFA • Réf Tx : 75000 | Note client : 13h00', '2026-12-01 09:35:18', '2026-12-03 09:02:26'),
+(10, 7, 10, '2026-12-03', '2026-12-10', 7, 525000.00, 80000.00, 'checked_in', NULL, 'Accra', 'Abidjan', 'Délogement Ch.Chambre 104 -> Ch.Chambre 106 (Panne de climatisation) | Délogement Ch.Chambre 106 -> Ch.Chambre 110 (eau)', '2026-12-01 15:34:22', '2026-12-03 16:08:01'),
+(11, 32, 1, '2026-12-03', '2026-12-04', 0, 27000.00, 18000.00, 'completed', NULL, NULL, NULL, 'Passage Day-Use (3h)', '2026-12-03 11:58:37', '2026-12-03 15:11:08'),
+(12, 33, 11, '2026-12-03', '2026-12-04', 0, 30000.00, 25000.00, 'checked_in', NULL, NULL, NULL, 'Passage Day-Use (6h)', '2026-12-03 12:58:05', '2026-12-03 14:39:21');
 
 -- --------------------------------------------------------
 
@@ -1202,33 +1234,36 @@ CREATE TABLE IF NOT EXISTS `rooms` (
   `type` varchar(191) NOT NULL,
   `status` varchar(191) NOT NULL DEFAULT 'available',
   `price_per_night` decimal(10,2) NOT NULL,
+  `hourly_rate` decimal(10,2) NOT NULL DEFAULT 5000.00,
+  `allow_hourly` tinyint(1) NOT NULL DEFAULT 1,
   `image` varchar(255) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `rooms_number_unique` (`number`)
-) ENGINE=MyISAM AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `rooms`
 --
 
-INSERT INTO `rooms` (`id`, `number`, `type`, `status`, `price_per_night`, `image`, `created_at`, `updated_at`) VALUES
-(1, 'Chambre 101', 'Standard', 'occupied', 45000.00, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-01 09:16:42'),
-(2, 'Chambre 102', 'Luxe', 'available', 75000.00, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-01 11:54:39'),
-(3, 'Chambre 103', 'Standard', 'occupied', 45000.00, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-01 09:16:39'),
-(4, 'Chambre 104', 'Luxe', 'occupied', 75000.00, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-01 09:53:11'),
-(5, 'Chambre 105', 'Standard', 'available', 45000.00, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
-(6, 'Chambre 106', 'Luxe', 'available', 75000.00, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
-(7, 'Chambre 107', 'Standard', 'available', 45000.00, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
-(8, 'Chambre 108', 'Luxe', 'available', 75000.00, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
-(9, 'Chambre 109', 'Standard', 'available', 45000.00, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
-(10, 'Chambre 110', 'Luxe', 'available', 75000.00, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-01 11:54:45'),
-(11, 'Chambre 111', 'Suite Junior', 'available', 25000.00, 'rooms/suite-junior.jpg', '2026-11-13 08:56:51', '2026-12-01 11:54:48'),
-(12, 'Chambre 112', 'Standard', 'available', 45000.00, 'rooms/standard.jpg', '2026-11-13 08:57:16', '2026-11-27 13:15:24'),
-(13, 'Chambre 113', 'Standard', 'available', 50000.00, 'rooms/standard.jpg', '2026-11-13 09:16:41', '2026-11-27 13:15:24'),
-(14, 'Chambre 114', 'Double', 'available', 55000.00, 'rooms/double.jpg', '2026-11-13 09:19:18', '2026-11-27 13:15:24'),
-(15, 'Chambre 115', 'Suite VIP', 'available', 100000.00, 'rooms/suite-vip.jpg', '2026-11-13 09:19:53', '2026-11-27 13:15:24');
+INSERT INTO `rooms` (`id`, `number`, `type`, `status`, `price_per_night`, `hourly_rate`, `allow_hourly`, `image`, `created_at`, `updated_at`) VALUES
+(1, 'Chambre 101', 'Standard', 'available', 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-03 16:08:58'),
+(2, 'Chambre 102', 'Luxe', 'available', 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-01 11:54:39'),
+(3, 'Chambre 103', 'Standard', 'available', 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-03 09:15:21'),
+(4, 'Chambre 104', 'Luxe', 'maintenance', 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-03 16:06:48'),
+(5, 'Chambre 105', 'Standard', 'available', 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
+(6, 'Chambre 106', 'Luxe', 'maintenance', 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-03 16:08:01'),
+(7, 'Chambre 107', 'Standard', 'available', 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
+(8, 'Chambre 108', 'Luxe', 'available', 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
+(9, 'Chambre 109', 'Standard', 'available', 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
+(10, 'Chambre 110', 'Luxe', 'occupied', 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-03 16:08:01'),
+(11, 'Chambre 111', 'Suite Junior', 'occupied', 25000.00, 5000.00, 1, 'rooms/suite-junior.jpg', '2026-11-13 08:56:51', '2026-12-03 12:58:05'),
+(12, 'Chambre 112', 'Standard', 'available', 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-11-13 08:57:16', '2026-11-27 13:15:24'),
+(13, 'Chambre 113', 'Standard', 'available', 50000.00, 10000.00, 1, 'rooms/standard.jpg', '2026-11-13 09:16:41', '2026-12-03 09:15:24'),
+(14, 'Chambre 114', 'Double', 'available', 55000.00, 11000.00, 1, 'rooms/double.jpg', '2026-11-13 09:19:18', '2026-11-27 13:15:24'),
+(15, 'Chambre 115', 'Suite VIP', 'available', 100000.00, 20000.00, 1, 'rooms/suite-vip.jpg', '2026-11-13 09:19:53', '2026-11-27 13:15:24'),
+(16, 'Chambre 116', 'Standard', 'available', 58000.00, 5000.00, 1, 'rooms/kIkYadgY5yonGJWdDKKKvPGD2Wfk5kCCQAYF3kXn.jpg', '2026-12-03 12:34:24', '2026-12-03 12:43:07');
 
 -- --------------------------------------------------------
 
@@ -1265,7 +1300,21 @@ CREATE TABLE IF NOT EXISTS `room_requests` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `room_requests_room_id_foreign` (`room_id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Déchargement des données de la table `room_requests`
+--
+
+INSERT INTO `room_requests` (`id`, `room_id`, `type`, `details`, `status`, `created_at`, `updated_at`) VALUES
+(1, 4, 'serviettes', NULL, 'completed', '2026-12-03 10:31:23', '2026-12-03 10:57:40'),
+(2, 4, 'reveil', NULL, 'completed', '2026-12-03 10:58:39', '2026-12-03 10:59:32'),
+(3, 4, 'reveil', 'Reveillez moi à 10h et un taxi pour le plateau à 10h45', 'completed', '2026-12-03 11:00:14', '2026-12-03 15:11:55'),
+(4, 4, 'serviettes', NULL, 'completed', '2026-12-03 11:10:11', '2026-12-03 11:11:00'),
+(5, 4, 'Prolongation (+1 nuit)', 'Supplément estimé : 75 000 F CFA — Demandé depuis le portail chambre', 'completed', '2026-12-03 14:26:44', '2026-12-03 14:27:31'),
+(6, 4, 'Prolongation (+1 nuit)', 'Supplément estimé : 75 000 F CFA — Demandé depuis le portail chambre', 'completed', '2026-12-03 14:32:31', '2026-12-03 14:32:43'),
+(7, 11, 'serviettes', NULL, 'completed', '2026-12-03 14:33:30', '2026-12-03 14:33:40'),
+(8, 11, 'Prolongation (+1h)', 'Supplément estimé : 5 000 F CFA — Demandé depuis le portail chambre', 'completed', '2026-12-03 14:39:12', '2026-12-03 14:39:21');
 
 -- --------------------------------------------------------
 
@@ -1328,7 +1377,7 @@ CREATE TABLE IF NOT EXISTS `sessions` (
 --
 
 INSERT INTO `sessions` (`id`, `user_id`, `ip_address`, `user_agent`, `payload`, `last_activity`) VALUES
-('Na449WDPeY0LpqsaQ0afJQljMEgtZNfpX1BnF1uH', 1, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiJ4QnJqZ3BwanRoQzVGWlZkbEhnNGh5TE5USXB1RHBJV0liVjlvT1NrIiwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwXC9iaWxsaW5nXC9kYWlseS1jbG9zZSIsInJvdXRlIjoiYmlsbGluZy5kYWlseS5jbG9zZSJ9LCJfZmxhc2giOnsib2xkIjpbXSwibmV3IjpbXX0sInVybCI6eyJpbnRlbmRlZCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwXC9iaWxsaW5nIn0sImxvZ2luX3dlYl81OWJhMzZhZGRjMmIyZjk0MDE1ODBmMDE0YzdmNThlYTRlMzA5ODlkIjoxLCJwYXNzd29yZF9oYXNoX3dlYiI6IjZhY2Y1OTJjYjY1ODk1MDZkZTdhOGM4YmMwNDE4ZDAzNTJhMWU5NTg4NjYwN2Q1YTk3ODk2MDI3ZTQ5ZTQ3ZWUifQ==', 1796135849);
+('vvGjG8sqiaN86ax0KcoK84frEsUci10eauo77Vdy', 1, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiJXT2R4M1RvaG85RE5iVjkyalA3anpoYlJJeXdBQlJNZmEyczRxcTdyIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDBcL3Jlc2VydmF0aW9ucyJ9LCJfcHJldmlvdXMiOnsidXJsIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDBcL3Jvb21zXC9zdGF0dXMiLCJyb3V0ZSI6InJvb21zLnN0YXR1cyJ9LCJfZmxhc2giOnsib2xkIjpbXSwibmV3IjpbXX0sImxvZ2luX3dlYl81OWJhMzZhZGRjMmIyZjk0MDE1ODBmMDE0YzdmNThlYTRlMzA5ODlkIjoxLCJwYXNzd29yZF9oYXNoX3dlYiI6IjZhY2Y1OTJjYjY1ODk1MDZkZTdhOGM4YmMwNDE4ZDAzNTJhMWU5NTg4NjYwN2Q1YTk3ODk2MDI3ZTQ5ZTQ3ZWUifQ==', 1796314334);
 
 -- --------------------------------------------------------
 
@@ -1430,8 +1479,8 @@ INSERT INTO `space_bookings` (`id`, `space_id`, `company_id`, `room_id`, `client
 (4, 2, NULL, NULL, 'Groupe ESA', '0751246355', '2026-11-25', '08:30:00', '17:00:00', 'full_day', 20, 250000.00, 250000.00, 'paid', 'confirmed', NULL, '2026-11-25 13:28:45', '2026-11-30 15:17:49'),
 (5, 2, NULL, NULL, 'Zamble bi balo', '0102010201', '2026-12-02', '08:30:00', '15:00:00', 'full_day', 30, 452500.00, 452500.00, 'paid', 'confirmed', 'Devis DEV-0002 | Salle: 100 000F | Forfait: 110 000F | Pause-café: 55 000F | Resto: 137 500F | Matériel: 50 000F', '2026-11-30 13:19:32', '2026-11-30 15:18:01'),
 (6, 3, NULL, NULL, 'Groupe ESA', '0751246355', '2026-12-01', '08:30:00', '17:00:00', 'full_day', 5, 75000.00, 75000.00, 'paid', 'confirmed', NULL, '2026-12-01 11:13:21', '2026-12-01 11:13:54'),
-(7, 1, NULL, NULL, 'Groupe DSESF', '0104070809', '2026-12-01', '08:30:00', '14:30:00', 'full_day', 10, 90000.00, 55000.00, 'partial', 'confirmed', 'Pause Café', '2026-12-01 11:25:12', '2026-12-01 11:25:12'),
-(8, 3, NULL, NULL, 'KJules N\'guettia', '0102035859', '2026-12-03', '09:00:00', '17:00:00', 'full_day', 20, 415000.00, 215000.00, 'partial', 'confirmed', 'Devis DEV-0001 | Salle: 125 000F | Forfait: 75 000F | Pause-café: 15 000F | Resto: 75 000F | Matériel: 125 000F', '2026-12-01 14:36:37', '2026-12-01 14:36:37');
+(7, 1, NULL, NULL, 'Groupe DSESF', '0104070809', '2026-12-01', '08:30:00', '14:30:00', 'full_day', 10, 90000.00, 90000.00, 'paid', 'confirmed', 'Pause Café', '2026-12-01 11:25:12', '2026-12-03 09:10:27'),
+(8, 3, NULL, NULL, 'KJules N\'guettia', '0102035859', '2026-12-03', '09:00:00', '17:00:00', 'full_day', 20, 415000.00, 415000.00, 'paid', 'confirmed', 'Devis DEV-0001 | Salle: 125 000F | Forfait: 75 000F | Pause-café: 15 000F | Resto: 75 000F | Matériel: 125 000F', '2026-12-01 14:36:37', '2026-12-03 09:10:15');
 
 -- --------------------------------------------------------
 
