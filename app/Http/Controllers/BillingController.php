@@ -502,9 +502,10 @@ class BillingController extends Controller
     $room = Room::findOrFail($roomId);
 
     // 1. Récupération de la réservation active (checked_in) OU confirmée (confirmed) et de la carte magnétique
-        // 1. Récupération de la réservation active (checked_in) OU confirmée (confirmed) et de la carte magnétique
+    // 1. Récupération de la réservation active (checked_in) OU confirmée (confirmed) et de la carte magnétique
     /** @var \App\Models\Reservation|null $activeReservation */
-      $activeReservation = Reservation::where('room_id', $room->id)
+      
+    $activeReservation = Reservation::where('room_id', $room->id)
         ->whereIn('status', ['checked_in', 'confirmed'])
         ->orderByRaw("FIELD(status, 'checked_in', 'confirmed')")
         ->latest('id')
@@ -512,27 +513,32 @@ class BillingController extends Controller
 
     $activeCard = DB::table('magnetic_cards')
         ->where('room_id', $room->id)
-        ->where('is_active', 1)
         ->latest('id')
         ->first();
 
-    if ($activeReservation) {
+    $isHourlyStay = ($activeCard && ($activeCard->stay_type ?? 'nightly') === 'hourly')
+        || ($activeReservation && ((int) $activeReservation->nights === 0 || str_contains((string) $activeReservation->special_requests, 'Passage Day-Use')));
+
+    if ($isHourlyStay) {
+        // Mode Passage / Day-Use payable au nombre d'heures
+        $hours         = $activeCard ? max(1, (int) ($activeCard->duration_hours ?? 2)) : 2;
+        $days          = 0;
+        $stayStartDate = $activeCard ? Carbon::parse($activeCard->created_at) : Carbon::parse($activeReservation->created_at);
+        $roomCost      = $activeReservation && (float) $activeReservation->total_amount > 0
+            ? (float) $activeReservation->total_amount
+            : (float) ($room->hourly_rate ?? 5000) * $hours;
+    } elseif ($activeReservation) {
         // Priorité directe aux nuits de la réservation
+        $hours         = 0;
         $days          = max(1, (int) $activeReservation->nights);
         $stayStartDate = Carbon::parse($activeReservation->check_in_date)->setTime(14, 0, 0);
         $roomCost      = $room->price_per_night * $days;
-    } elseif ($activeCard && ($activeCard->stay_type ?? 'nightly') === 'hourly') {
-        // Mode Passage / Day-Use payable au nombre d'heures
-        $hours         = max(1, (int) ($activeCard->duration_hours ?? 1));
-        $days          = 0;
-        $stayStartDate = Carbon::parse($activeCard->created_at);
-        $roomCost      = (float) ($room->hourly_rate ?? 5000) * $hours;
     } else {
+        $hours         = 0;
         $days          = $activeCard ? max(1, (int) ($activeCard->duration_days ?? 1)) : 1;
         $stayStartDate = $activeCard ? Carbon::parse($activeCard->created_at) : now()->startOfDay();
         $roomCost      = $room->price_per_night * $days;
     }
-
 
     // 2. Commandes restaurant du séjour actuel non payées
     $orders = Order::where('room_id', $room->id)

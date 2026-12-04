@@ -103,17 +103,45 @@
                         <div class="my-3" style="border-top: 1px dashed rgba(255,255,255,0.4);"></div>
 
                         @php
+                            $activeRes = \App\Models\Reservation::where('room_id', $room->id)
+                                ->where('status', 'checked_in')
+                                ->latest('id')
+                                ->first();
+
                             $latestCard = $activeCard ?? \Illuminate\Support\Facades\DB::table('magnetic_cards')
                                 ->where('room_id', $room->id)
                                 ->latest('id')
                                 ->first();
                         @endphp
 
-                        @if($room->status === 'occupied' && $latestCard)
+                        @if($room->status === 'occupied' && ($latestCard || $activeRes))
                             @php
-                                $isHourlyCard = ($latestCard->stay_type ?? 'nightly') === 'hourly';
-                                $expTime      = \Carbon\Carbon::parse($latestCard->expires_at);
-                                $isExpired    = $expTime->isPast();
+                                $isHourlyCard = ($latestCard && ($latestCard->stay_type ?? 'nightly') === 'hourly')
+                                    || ($activeRes && ((int) $activeRes->nights === 0 || str_contains((string) $activeRes->special_requests, 'Passage Day-Use')));
+
+                                if ($isHourlyCard) {
+                                    $expTime = ($latestCard && $latestCard->expires_at)
+                                        ? \Carbon\Carbon::parse($latestCard->expires_at)
+                                        : \Carbon\Carbon::parse($activeRes->created_at)->addHours(2);
+                                } elseif ($activeRes) {
+                                    // Priorité à la date de départ officielle de la réservation en cours (12h00)
+                                    $expTime = \Carbon\Carbon::parse($activeRes->check_out_date)->setTime(12, 0, 0);
+
+                                    // Resynchronisation silencieuse du badge RFID si sa date était décalée
+                                    if ($latestCard && \Carbon\Carbon::parse($latestCard->expires_at)->ne($expTime)) {
+                                        \Illuminate\Support\Facades\DB::table('magnetic_cards')
+                                            ->where('id', $latestCard->id)
+                                            ->update([
+                                                'expires_at' => $expTime,
+                                                'is_active'  => 1,
+                                                'updated_at' => now(),
+                                            ]);
+                                    }
+                                } else {
+                                    $expTime = \Carbon\Carbon::parse($latestCard->expires_at);
+                                }
+
+                                $isExpired = $expTime->isPast();
                             @endphp
                             <div class="small">
                                 @if($isHourlyCard)
@@ -124,9 +152,11 @@
                                         <i class="bi bi-alarm-fill me-1"></i>Fin prévue : {{ $expTime->format('H:i') }}
                                     </span>
                                 @else
-                                    <span class="d-inline-block bg-white text-danger fw-bold px-2 py-1 rounded-3 mb-1 shadow-sm" style="font-size: 0.75rem;">
-                                        <i class="bi bi-upc-scan me-1"></i>{{ $latestCard->card_uid }}
-                                    </span>
+                                    @if($latestCard)
+                                        <span class="d-inline-block bg-white text-danger fw-bold px-2 py-1 rounded-3 mb-1 shadow-sm" style="font-size: 0.75rem;">
+                                            <i class="bi bi-upc-scan me-1"></i>{{ $latestCard->card_uid }}
+                                        </span>
+                                    @endif
                                     <span class="d-block text-white opacity-90 mt-1 fw-semibold" style="font-size: 0.75rem;">
                                         <i class="bi bi-clock-history me-1"></i>Départ : {{ $expTime->format('d/m à H:i') }}
                                     </span>
@@ -139,6 +169,7 @@
                                 @endif
                             </div>
                         @elseif($room->status === 'available')
+
                             <span class="badge bg-white text-success fw-bold px-3 py-2 rounded-pill shadow-sm">
                                 <i class="bi bi-check-circle-fill me-1"></i> Libre
                             </span>

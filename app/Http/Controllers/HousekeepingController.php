@@ -347,6 +347,7 @@ public function assignWeek(Request $request)
             ]);
 
             // Imputation automatique dans le registre des dépenses si coût > 0
+            // Imputation automatique dans le registre des dépenses si coût > 0
             if ($repairCost > 0 && \Illuminate\Support\Facades\Schema::hasTable('expenses')) {
                 $expenseData = [
                     'description' => "Maintenance Chambre {$room->number} ({$techName}) : {$resNotes}",
@@ -354,6 +355,12 @@ public function assignWeek(Request $request)
                     'created_at'  => now(),
                     'updated_at'  => now(),
                 ];
+                if (\Illuminate\Support\Facades\Schema::hasColumn('expenses', 'voucher_number')) {
+                    $expenseData['voucher_number'] = 'DEP-' . now()->format('Ymd-His') . '-' . strtoupper(\Illuminate\Support\Str::random(4));
+                }
+                if (\Illuminate\Support\Facades\Schema::hasColumn('expenses', 'payment_method')) {
+                    $expenseData['payment_method'] = 'cash';
+                }
                 if (\Illuminate\Support\Facades\Schema::hasColumn('expenses', 'category')) {
                     $expenseData['category'] = 'Maintenance & Réparations';
                 }
@@ -365,6 +372,7 @@ public function assignWeek(Request $request)
                 }
                 DB::table('expenses')->insert($expenseData);
             }
+
         });
 
         $statusText = $nextStatus === 'available' ? 'remise Disponible immédiatement' : 'placée en attente de nettoyage';
