@@ -32,6 +32,21 @@
     </div>
 @endif
 
+@if(session('warning'))
+    <div class="alert alert-warning alert-dismissible fade show border-0 shadow-sm rounded-4 mb-4" role="alert">
+        <i class="bi bi-exclamation-circle-fill me-2 fs-5"></i><strong>{{ session('warning') }}</strong>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+@endif
+
+@if(session('error'))
+    <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-4 mb-4" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i><strong>{{ session('error') }}</strong>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+@endif
+
+
 @php
     $sumRoomCost    = collect($roomAccounts)->sum('room_cost');
     $sumRestoCost   = collect($roomAccounts)->sum('resto_cost');
@@ -199,14 +214,36 @@
 
                                            {{ number_format($account['remaining'], 0, ',', ' ') }} F
                             </td>
-                            <td class="text-center pe-4">
+                            <td class="text-center pe-4 text-nowrap">
                                 <button class="btn btn-sm btn-info text-white rounded-pill fw-bold px-3 shadow-sm" type="button" data-bs-toggle="collapse" data-bs-target="#details-room-{{ $index }}">
                                     <i class="bi bi-eye-fill me-1"></i> Détails ({{ $account['transactions']->count() }})
                                 </button>
                                 <a href="{{ route('billing.room', $account['room']->id) }}" class="btn btn-sm btn-dark rounded-pill px-3 ms-1 shadow-sm" title="Voir la facture globale">
                                     <i class="bi bi-receipt"></i>
                                 </a>
+
+                                {{-- Bouton Facture Normalisée FNE pour le séjour complet --}}
+                                @if(!empty($account['fne_invoice']))
+                                    <a href="{{ route('billing.pdf', $account['fne_invoice']->id) }}" target="_blank"
+                                       class="btn btn-sm btn-success rounded-pill px-3 ms-1 fw-bold shadow-sm"
+                                       title="Imprimer la Facture Normalisée DGI ({{ $account['fne_invoice']->fne_reference }})">
+                                        <i class="bi bi-qr-code me-1"></i> PDF FNE
+                                    </a>
+                                @elseif($account['transactions']->isNotEmpty())
+                                    @php $lastTrx = $account['transactions']->first(); @endphp
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-success rounded-pill px-3 ms-1 fw-bold shadow-sm"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#issueFneModal"
+                                            data-billing-id="{{ $lastTrx->id }}"
+                                            data-receipt-number="Séjour Ch. {{ $account['room']->number }}"
+                                            data-amount="{{ number_format($account['total_paid'], 0, ',', ' ') }}"
+                                            data-default-client="{{ $account['client_name'] ?? 'Client Chambre ' . $account['room']->number }}">
+                                        <i class="bi bi-qr-code-scan me-1"></i> FNE
+                                    </button>
+                                @endif
                             </td>
+
                         </tr>
 
                         <!-- LIGNE DÉPLIABLE AVEC LE DÉTAIL DES COMMANDES RESTO ET DES REÇUS -->
@@ -229,17 +266,44 @@
                                                         </div>
                                                         <div class="d-flex align-items-center gap-2">
                                                             <span class="fw-bold text-success fs-6">{{ number_format($trx->amount_paid, 0, ',', ' ') }} F</span>
+
+                                                            {{-- Reçu interne --}}
                                                             <a href="{{ route('billing.print', $trx->id) }}" target="_blank" class="btn btn-sm btn-primary rounded-pill py-0 px-2" title="Imprimer ce reçu">
                                                                 <i class="bi bi-printer-fill"></i>
                                                             </a>
+
+                                                            {{-- Facture Normalisée FNE (DGI) sur ce versement --}}
+                                                            @if($trx->invoice_id && $trx->invoice)
+                                                                <a href="{{ route('billing.pdf', $trx->invoice_id) }}" target="_blank"
+                                                                   class="btn btn-sm btn-success rounded-pill py-0 px-2 fw-bold"
+                                                                   title="Imprimer la Facture Normalisée DGI ({{ $trx->invoice->fne_reference ?? 'En cours' }})">
+                                                                    <i class="bi bi-qr-code me-1"></i> PDF FNE
+                                                                </a>
+                                                            @else
+                                                                <button type="button"
+                                                                        class="btn btn-sm btn-outline-dark rounded-pill py-0 px-2 fw-bold"
+                                                                        data-bs-toggle="modal"
+                                                                        data-bs-target="#issueFneModal"
+                                                                        data-billing-id="{{ $trx->id }}"
+                                                                        data-receipt-number="{{ $trx->receipt_number }}"
+                                                                        data-amount="{{ number_format($trx->amount_paid, 0, ',', ' ') }}"
+                                                                        data-default-client="Client Chambre {{ $account['room']->number }}"
+                                                                        title="Émettre une Facture Normalisée DGI pour ce versement">
+                                                                    <i class="bi bi-file-earmark-check text-success me-1"></i> FNE
+                                                                </button>
+                                                            @endif
+
                                                             @role('Admin')
                                                             <form action="{{ route('billing.payments.destroy', $trx->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Supprimer ce reçu ?');">
                                                                 @csrf
                                                                 @method('DELETE')
-                                                                <button type="submit" class="btn btn-sm btn-danger rounded-pill py-0 px-2"><i class="bi bi-trash-fill"></i></button>
+                                                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill py-0 px-2" title="Supprimer">
+                                                                    <i class="bi bi-trash-fill"></i>
+                                                                </button>
                                                             </form>
                                                             @endrole
                                                         </div>
+
                                                     </li>
                                                 @endforeach
                                             </ul>
@@ -590,7 +654,7 @@
                         <th class="text-center pe-4 py-3">Action</th>
                     </tr>
                 </thead>
-                               <tbody>
+                 <tbody>
                     @php
                         $grandTotalAmount = 0;
                         $grandTotalPaid   = 0;
@@ -721,12 +785,36 @@
                                     <td class="text-end fw-bold text-success fs-6">{{ number_format($billing->calc_paid, 0, ',', ' ') }} F</td>
                                     <td class="text-end fw-bold {{ $billing->calc_due > 0 ? 'text-danger' : 'text-muted' }}">
                                         {{ number_format($billing->calc_due, 0, ',', ' ') }} F
+
                                     </td>
-                                    <td class="text-center pe-4">
-                                        <a href="{{ route('billing.print', $billing->id) }}" target="_blank" class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm">
-                                            <i class="bi bi-printer-fill me-1"></i> Imprimer
+                                    <td class="text-center pe-4 text-nowrap">
+                                        {{-- 1. Reçu interne classique --}}
+                                        <a href="{{ route('billing.print', $billing->id) }}" target="_blank" class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" title="Imprimer le reçu interne">
+                                            <i class="bi bi-printer-fill me-1"></i> Reçu
                                         </a>
-                                                                              @role('Admin')
+
+                                        {{-- 2. Option Facture Normalisée FNE (DGI) --}}
+                                        @if($billing->invoice_id && $billing->invoice)
+                                            <a href="{{ route('billing.pdf', $billing->invoice_id) }}" target="_blank"
+                                               class="btn btn-sm btn-success rounded-pill px-3 ms-1 fw-bold shadow-sm"
+                                               title="Imprimer la Facture Normalisée DGI ({{ $billing->invoice->fne_reference ?? 'En cours' }})">
+                                                <i class="bi bi-qr-code me-1"></i> PDF FNE
+                                            </a>
+                                        @else
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-dark rounded-pill px-3 ms-1 fw-bold shadow-sm"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#issueFneModal"
+                                                    data-billing-id="{{ $billing->id }}"
+                                                    data-receipt-number="{{ $billing->receipt_number }}"
+                                                    data-amount="{{ number_format($billing->calc_paid, 0, ',', ' ') }}"
+                                                    data-default-client="{{ $billing->calc_origin }}"
+                                                    title="Émettre une Facture Normalisée DGI à la demande du client">
+                                                <i class="bi bi-file-earmark-check me-1 text-success"></i> Facture FNE
+                                            </button>
+                                        @endif
+
+                                        @role('Admin')
                                         <form action="{{ route('billing.payments.destroy', $billing->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Supprimer ce reçu ?');">
                                             @csrf
                                             @method('DELETE')
@@ -736,6 +824,7 @@
                                         </form>
                                         @endrole
                                     </td>
+
                                 </tr>
                             @endforeach
                         @endif
@@ -777,5 +866,79 @@
     });
 </script>
 @endif
+<!-- MODALE : ÉMETTRE UNE FACTURE NORMALISÉE FNE (À LA DEMANDE DU CLIENT) -->
+<div class="modal fade" id="issueFneModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form id="issueFneForm" method="POST" class="modal-content rounded-4 border-0 shadow">
+            @csrf
+            <div class="modal-header text-white rounded-top-4" style="background: linear-gradient(135deg, #065f46 0%, #059669 100%);">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-qr-code-scan text-warning me-2"></i>Émettre une Facture Normalisée (FNE - DGI)
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="alert alert-light border d-flex justify-content-between align-items-center mb-3">
+                    <span>Reçu n° <strong id="fneModalReceipt" class="text-primary"></strong></span>
+                    <span class="fw-bold text-success fs-6"><span id="fneModalAmount"></span> F CFA</span>
+                </div>
+
+                <div class="mb-3">
+                    <label for="fneClientName" class="form-label fw-bold small text-uppercase">Nom du Client ou de l'Entreprise *</label>
+                    <input type="text" name="client_name" id="fneClientName" class="form-control fw-bold" required
+                           placeholder="Ex: Kouassi Jean ou SOCIÉTÉ IVOIRIENNE...">
+                </div>
+
+                <div class="mb-3">
+                    <label for="fneClientNcc" class="form-label fw-bold small text-uppercase">
+                        NCC Client <span class="text-muted fw-normal">(Obligatoire uniquement si Entreprise / B2B)</span>
+                    </label>
+                    <input type="text" name="client_ncc" id="fneClientNcc" class="form-control font-monospace"
+                           placeholder="Laisser vide pour un particulier (B2C) • Ex: 0912345 M">
+                </div>
+
+                <div class="row g-2">
+                    <div class="col-md-6">
+                        <label for="fneClientPhone" class="form-label fw-bold small text-uppercase">Téléphone (Optionnel)</label>
+                        <input type="text" name="client_phone" id="fneClientPhone" class="form-control" placeholder="+225 07...">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="fneClientEmail" class="form-label fw-bold small text-uppercase">Email (Optionnel)</label>
+                        <input type="email" name="client_email" id="fneClientEmail" class="form-control" placeholder="client@email.ci">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm">
+                    <i class="bi bi-patch-check-fill me-1"></i> Certifier & Générer FNE
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const fneModal = document.getElementById('issueFneModal');
+    if (fneModal) {
+        fneModal.addEventListener('show.bs.modal', function (event) {
+            const btn = event.relatedTarget;
+            const billingId = btn.getAttribute('data-billing-id');
+            const receiptNum = btn.getAttribute('data-receipt-number');
+            const amount = btn.getAttribute('data-amount');
+            const defaultClient = btn.getAttribute('data-default-client');
+
+            document.getElementById('fneModalReceipt').textContent = receiptNum;
+            document.getElementById('fneModalAmount').textContent = amount;
+            document.getElementById('fneClientName').value = defaultClient || 'Client Comptoir';
+            document.getElementById('fneClientNcc').value = '';
+            document.getElementById('fneClientPhone').value = '';
+            document.getElementById('fneClientEmail').value = '';
+            document.getElementById('issueFneForm').action = `/billing/receipt/${billingId}/fne`;
+        });
+    }
+});
+</script>
 
 @endsection

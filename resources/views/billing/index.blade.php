@@ -11,9 +11,12 @@
         </h1>
         <p class="text-muted small mb-0 mt-1">Suivi en temps réel des soldes d'hébergement et des consommations restaurant en attente</p>
     </div>
-    <a href="{{ route('billing.payments') }}" class="btn btn-dark rounded-pill px-4 fw-bold shadow-sm">
-        <i class="bi bi-journal-check text-warning me-1"></i> Grand Livre des Recettes
-    </a>
+        <a href="{{ route('settings.edit') }}" class="btn btn-outline-primary rounded-pill px-3 fw-bold shadow-sm">
+            <i class="bi bi-qr-code-scan me-1"></i> Config. FNE (DGI)
+        </a>
+        <a href="{{ route('billing.payments') }}" class="btn btn-dark rounded-pill px-4 fw-bold shadow-sm">
+            <i class="bi bi-journal-check text-warning me-1"></i> Grand Livre des Recettes
+        </a>
 </div>
 
 @if(session('success'))
@@ -571,6 +574,128 @@
     </div>
 </div>
 
+<!-- ===================================================================== -->
+<!-- SECTION E : FACTURES NORMALISÉES ÉLECTRONIQUES (FNE - DGI)            -->
+<!-- ===================================================================== -->
+<div class="card shadow border-0 rounded-4 overflow-hidden mt-5 mb-5">
+    <div class="card-header text-white fw-bold py-3 px-4 d-flex justify-content-between align-items-center"
+         style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);">
+        <span><i class="bi bi-qr-code text-warning me-2 fs-5"></i>Factures Normalisées Électroniques (FNE - DGI)</span>
+        <span class="badge bg-white text-dark rounded-pill px-3 py-1 fw-bold">
+            {{ isset($fneInvoices) ? $fneInvoices->count() : 0 }} facture(s) récente(s)
+        </span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="small text-uppercase" style="background-color: #f1f5f9; color: #1e3a8a;">
+                    <tr>
+                        <th class="ps-4 py-3">N° Facture & Date</th>
+                        <th class="py-3">Client & Type</th>
+                        <th class="text-end py-3">Montant TTC</th>
+                        <th class="text-center py-3">Statut DGI (FNE)</th>
+                        <th class="py-3">Référence Officielle DGI</th>
+                        <th class="text-center pe-4 py-3">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($fneInvoices ?? [] as $inv)
+                        <tr>
+                            <td class="ps-4 small">
+                                <div class="fw-bold text-dark">
+                                    {{ $inv->invoice_number }}
+                                    @if($inv->is_credit_note)
+                                        <span class="badge bg-danger text-white ms-1">AVOIR</span>
+                                    @endif
+                                </div>
+                                <div class="text-muted">{{ $inv->created_at->format('d/m/Y H:i') }}</div>
+                            </td>
+                            <td class="small">
+                                <div class="fw-bold text-dark">{{ $inv->client_name }}</div>
+                                <span class="badge bg-light text-dark border">{{ $inv->invoice_type }}</span>
+                                @if($inv->client_ncc)
+                                    <span class="text-muted ms-1">NCC: {{ $inv->client_ncc }}</span>
+                                @endif
+                            </td>
+                            <td class="text-end fw-bold text-dark fs-6">
+                                {{ number_format($inv->total_ttc, 0, ',', ' ') }} F
+                            </td>
+                            <td class="text-center">
+                                @if($inv->fne_status === 'certified')
+                                    <span class="badge bg-success-subtle text-success border border-success rounded-pill px-3 py-1 fw-bold">
+                                        <i class="bi bi-patch-check-fill me-1"></i> Certifiée DGI
+                                    </span>
+                                @elseif($inv->fne_status === 'failed')
+                                    <span class="badge bg-danger-subtle text-danger border border-danger rounded-pill px-3 py-1 fw-bold"
+                                          title="{{ $inv->fne_error_message }}">
+                                        <i class="bi bi-exclamation-octagon-fill me-1"></i> Échec API
+                                    </span>
+                                @elseif($inv->fne_status === 'skipped')
+                                    <span class="badge bg-secondary-subtle text-secondary border rounded-pill px-3 py-1">
+                                        Non soumise
+                                    </span>
+                                @else
+                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning rounded-pill px-3 py-1 fw-bold">
+                                        <i class="bi bi-hourglass-split me-1"></i> En attente
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="small">
+                                @if($inv->fne_reference)
+                                    <span class="fw-bold text-success font-monospace">{{ $inv->fne_reference }}</span>
+                                @elseif($inv->fne_error_message)
+                                    <span class="text-danger" style="font-size: 0.75rem;">{{ Str::limit($inv->fne_error_message, 45) }}</span>
+                                @else
+                                    <span class="text-muted">—</span>
+                                @endif
+                            </td>
+                            <td class="text-center pe-4">
+                                <div class="d-flex justify-content-center align-items-center gap-1 flex-wrap">
+                                    {{-- Bouton Imprimer PDF avec QR Code --}}
+                                    <a href="{{ route('billing.pdf', $inv->id) }}" target="_blank"
+                                       class="btn btn-sm btn-primary rounded-pill fw-bold px-3 shadow-sm"
+                                       title="Imprimer la facture normalisée PDF">
+                                        <i class="bi bi-printer-fill me-1"></i> PDF
+                                    </a>
+
+                                    {{-- Si non encore certifiée : bouton Certifier / Relancer --}}
+                                    @if(!$inv->isCertified())
+                                        <form action="{{ route('billing.certify', $inv->id) }}" method="POST" class="d-inline">
+                                            @csrf
+                                            <button type="submit" class="btn btn-sm btn-success rounded-pill fw-bold px-3 shadow-sm"
+                                                    title="Envoyer à la DGI pour certification">
+                                                <i class="bi bi-send-check-fill me-1"></i> Certifier
+                                            </button>
+                                        </form>
+                                    @endif
+
+                                    {{-- Si certifiée et pas encore un avoir : bouton Émettre un Avoir --}}
+                                    @if($inv->isCertified() && !$inv->is_credit_note)
+                                        <form action="{{ route('billing.credit-note', $inv->id) }}" method="POST" class="d-inline"
+                                              onsubmit="return confirm('Confirmer l\'émission d\'une facture d\'avoir FNE pour annuler la facture {{ $inv->fne_reference }} ?');">
+                                            @csrf
+                                            <input type="hidden" name="reason" value="Annulation client">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill fw-bold px-2"
+                                                    title="Émettre une facture d'avoir DGI">
+                                                <i class="bi bi-arrow-counterclockwise"></i> Avoir
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted small">
+                                <i class="bi bi-receipt text-primary me-1"></i> Aucune facture normalisée enregistrée pour le moment.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
 
 <!-- Modale de prolongation à coller tout en bas de billing/index.blade.php avant  -->
 <!-- MODALE : PROLONGER OU RÉDUIRE LA DURÉE DU SÉJOUR -->

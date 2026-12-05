@@ -194,7 +194,7 @@
                 </div>
             </div>
         @endif
-        @if(session('ticket_confirmed'))
+                @if(session('ticket_confirmed'))
             @php $tkConf = session('ticket_confirmed'); @endphp
             <div class="alert alert-success border-0 shadow-sm rounded-4 p-4 mb-4">
                 <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
@@ -210,12 +210,13 @@
                             Montant rÃ©glÃ© : <strong class="text-success">{{ $tkConf['total'] }}</strong> ({{ $tkConf['operator'] }} â€¢ RÃ©f. {{ $tkConf['tx_ref'] }})
                         </p>
                     </div>
-                    <button type="button" onclick="window.print()" class="btn btn-dark rounded-pill px-4 fw-bold shadow-sm">
+                    <a href="{{ route('public.ticket.receipt', $tkConf['billing_id']) }}" target="_blank" class="btn btn-dark rounded-pill px-4 fw-bold shadow-sm">
                         <i class="bi bi-printer-fill text-warning me-1"></i> Imprimer mon E-Billet
-                    </button>
+                    </a>
                 </div>
             </div>
         @endif
+
 
 
         @if(session('error'))
@@ -314,7 +315,7 @@
                                         <span class="text-primary fw-bold fs-5">{{ number_format($room->price_per_night, 0, ',', ' ') }} F <small class="text-muted fw-normal fs-6">/ nuit</small></span>
                                     </div>
                                     <p class="text-muted small mb-3">
-                                        Séjour de {{ $nights }} nuit(s) : <strong class="text-dark">{{ number_format($stayTotal, 0, ',', ' ') }} F CFA</strong>
+                                        Sï¿½jour de {{ $nights }} nuit(s) : <strong class="text-dark">{{ number_format($stayTotal, 0, ',', ' ') }} F CFA</strong>
                                     </p>
                                     <div class="row g-2 mb-4">
                                         @foreach($amenities as $am)
@@ -335,7 +336,7 @@
                                         data-room-label="Chambre {{ $room->number }} ({{ $room->type }})"
                                         data-stay-total="{{ number_format($stayTotal, 0, ',', ' ') }} F CFA ({{ $nights }} nuit(s))"
                                         data-deposit-amount="{{ number_format(($depositAmount ?? round($stayTotal * 0.5)), 0, ',', ' ') }} F CFA">
-                                    <i class="bi bi-calendar-check me-1"></i> Réserver cette chambre
+                                    <i class="bi bi-calendar-check me-1"></i> Rï¿½server cette chambre
                                 </button>
                             </div>
                         </div>
@@ -357,13 +358,13 @@
             <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-4">
                 <div>
                     <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-3 py-1 fw-bold mb-2">
-                        <i class="bi bi-music-note-beamed me-1"></i> AGENDA CULTUREL & SOIRÉES LIVE
+                        <i class="bi bi-music-note-beamed me-1"></i> AGENDA CULTUREL & SOIRï¿½ES LIVE
                     </span>
-                    <h2 class="fw-bold text-dark mb-1">Concerts & Spectacles à l'Hôtel</h2>
-                    <p class="text-muted small mb-0">Consultez notre calendrier des soirées programmées et achetez vos pass en ligne.</p>
+                    <h2 class="fw-bold text-dark mb-1">Concerts & Spectacles ï¿½ l'Hï¿½tel</h2>
+                    <p class="text-muted small mb-0">Consultez notre calendrier des soirï¿½es programmï¿½es et achetez vos pass en ligne.</p>
                 </div>
                 <span class="badge bg-dark text-warning rounded-pill px-3 py-2 fw-semibold">
-                    {{ ($upcomingEvents ?? collect())->count() }} événement(s) à venir
+                    {{ ($upcomingEvents ?? collect())->count() }} ï¿½vï¿½nement(s) ï¿½ venir
                 </span>
             </div>
 
@@ -402,7 +403,7 @@
                                 <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden bg-white">
                                     <div class="p-3 text-white d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #4c1d95 0%, #db2777 100%);">
                                         <span class="badge bg-warning text-dark fw-bold rounded-pill px-2 py-1">
-                                            <i class="bi bi-calendar-event me-1"></i>{{ $evDateObj->format('d/m/Y') }} à {{ $evDateObj->format('H\hi') }}
+                                            <i class="bi bi-calendar-event me-1"></i>{{ $evDateObj->format('d/m/Y') }} ï¿½ {{ $evDateObj->format('H\hi') }}
                                         </span>
                                         <span class="badge bg-white bg-opacity-25 rounded-pill small">{{ $seatsLeft > 0 ? $seatsLeft . ' places' : 'Complet' }}</span>
                                     </div>
@@ -424,18 +425,18 @@
                                         </div>
                                         <div class="d-flex justify-content-between align-items-center pt-2 border-top">
                                             <div>
-                                                <small class="text-muted d-block" style="font-size: 0.72rem;">À partir de</small>
-                                                <span class="fw-bold text-dark fs-6">{{ $minPrice ? number_format($minPrice, 0, ',', ' ') . ' F CFA' : 'Entrée libre' }}</span>
+                                                <small class="text-muted d-block" style="font-size: 0.72rem;">ï¿½ partir de</small>
+                                                <span class="fw-bold text-dark fs-6">{{ $minPrice ? number_format($minPrice, 0, ',', ' ') . ' F CFA' : 'Entrï¿½e libre' }}</span>
                                             </div>
                                             @if($seatsLeft > 0)
                                                 @php
                                                     $ticketsPayload = $ev->tickets->where('available_seats', '>', 0)->map(fn($t) => ['id' => $t->id, 'name' => $t->ticket_type, 'price' => (float)$t->price, 'seats' => (int)$t->available_seats])->values();
                                                 @endphp
-                                                <button type="button" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold shadow-sm open-ticket-modal-btn" data-bs-toggle="modal" data-bs-target="#ticketBookingModal" data-event-title="{{ $ev->title }}" data-event-date="{{ $evDateObj->format('d/m/Y à H\hi') }}" data-tickets='@json($ticketsPayload)'>
+                                                <button type="button" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold shadow-sm open-ticket-modal-btn" data-bs-toggle="modal" data-bs-target="#ticketBookingModal" data-event-title="{{ $ev->title }}" data-event-date="{{ $evDateObj->format('d/m/Y ï¿½ H\hi') }}" data-tickets='@json($ticketsPayload)'>
                                                     <i class="bi bi-ticket-perforated-fill me-1"></i> Acheter Pass
                                                 </button>
                                             @else
-                                                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" disabled>Guichet fermé</button>
+                                                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" disabled>Guichet fermï¿½</button>
                                             @endif
                                         </div>
                                     </div>
@@ -445,7 +446,7 @@
                             <div class="col-12">
                                 <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white">
                                     <i class="bi bi-calendar2-x fs-1 text-muted opacity-50 mb-2"></i>
-                                    <h6 class="fw-bold text-dark">Aucun spectacle programmé prochainement</h6>
+                                    <h6 class="fw-bold text-dark">Aucun spectacle programmï¿½ prochainement</h6>
                                 </div>
                             </div>
                         @endforelse
@@ -457,13 +458,13 @@
             <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-4">
                 <div>
                     <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-3 py-1 fw-bold mb-2">
-                        <i class="bi bi-music-note-beamed me-1"></i> AGENDA CULTUREL & SOIRÉES LIVE
+                        <i class="bi bi-music-note-beamed me-1"></i> AGENDA CULTUREL & SOIRï¿½ES LIVE
                     </span>
-                    <h2 class="fw-bold text-dark mb-1">Concerts & Spectacles à l'Hôtel</h2>
-                    <p class="text-muted small mb-0">Consultez notre calendrier des soirées programmées et achetez vos pass en ligne.</p>
+                    <h2 class="fw-bold text-dark mb-1">Concerts & Spectacles ï¿½ l'Hï¿½tel</h2>
+                    <p class="text-muted small mb-0">Consultez notre calendrier des soirï¿½es programmï¿½es et achetez vos pass en ligne.</p>
                 </div>
                 <span class="badge bg-dark text-warning rounded-pill px-3 py-2 fw-semibold">
-                    {{ ($upcomingEvents ?? collect())->count() }} événement(s) à venir
+                    {{ ($upcomingEvents ?? collect())->count() }} ï¿½vï¿½nement(s) ï¿½ venir
                 </span>
             </div>
             <div class="row g-4">
@@ -497,7 +498,7 @@
                             <div class="col-md-6 event-show-card" data-event-date="{{ $evDateIso }}">
                                 <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden bg-white">
                                     <div class="p-3 text-white d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #4c1d95 0%, #db2777 100%);">
-                                        <span class="badge bg-warning text-dark fw-bold rounded-pill px-2 py-1"><i class="bi bi-calendar-event me-1"></i>{{ $evDateObj->format('d/m/Y') }} à {{ $evDateObj->format('H\hi') }}</span>
+                                        <span class="badge bg-warning text-dark fw-bold rounded-pill px-2 py-1"><i class="bi bi-calendar-event me-1"></i>{{ $evDateObj->format('d/m/Y') }} ï¿½ {{ $evDateObj->format('H\hi') }}</span>
                                         <span class="badge bg-white bg-opacity-25 rounded-pill small">{{ $seatsLeft > 0 ? $seatsLeft . ' places' : 'Complet' }}</span>
                                     </div>
                                     <div class="card-body p-4 d-flex flex-column justify-content-between">
@@ -518,21 +519,21 @@
                                         </div>
                                         <div class="d-flex justify-content-between align-items-center pt-2 border-top">
                                             <div>
-                                                <small class="text-muted d-block" style="font-size: 0.72rem;">À partir de</small>
-                                                <span class="fw-bold text-dark fs-6">{{ $minPrice ? number_format($minPrice, 0, ',', ' ') . ' F CFA' : 'Entrée libre' }}</span>
+                                                <small class="text-muted d-block" style="font-size: 0.72rem;">ï¿½ partir de</small>
+                                                <span class="fw-bold text-dark fs-6">{{ $minPrice ? number_format($minPrice, 0, ',', ' ') . ' F CFA' : 'Entrï¿½e libre' }}</span>
                                             </div>
                                             @if($seatsLeft > 0)
                                                 @php $ticketsPayload = $ev->tickets->where('available_seats', '>', 0)->map(fn($t) => ['id' => $t->id, 'name' => $t->ticket_type, 'price' => (float)$t->price, 'seats' => (int)$t->available_seats])->values(); @endphp
-                                                <button type="button" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold shadow-sm open-ticket-modal-btn" data-bs-toggle="modal" data-bs-target="#ticketBookingModal" data-event-title="{{ $ev->title }}" data-event-date="{{ $evDateObj->format('d/m/Y à H\hi') }}" data-tickets='@json($ticketsPayload)'><i class="bi bi-ticket-perforated-fill me-1"></i> Acheter Pass</button>
+                                                <button type="button" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold shadow-sm open-ticket-modal-btn" data-bs-toggle="modal" data-bs-target="#ticketBookingModal" data-event-title="{{ $ev->title }}" data-event-date="{{ $evDateObj->format('d/m/Y ï¿½ H\hi') }}" data-tickets='@json($ticketsPayload)'><i class="bi bi-ticket-perforated-fill me-1"></i> Acheter Pass</button>
                                             @else
-                                                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" disabled>Guichet fermé</button>
+                                                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" disabled>Guichet fermï¿½</button>
                                             @endif
                                         </div>
                                     </div>
                                 </div>
                             </div>
                         @empty
-                            <div class="col-12"><div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white"><h6 class="fw-bold text-dark">Aucun spectacle programmé prochainement</h6></div></div>
+                            <div class="col-12"><div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white"><h6 class="fw-bold text-dark">Aucun spectacle programmï¿½ prochainement</h6></div></div>
                         @endforelse
                     </div></div></div></section>
         <!-- SECTION 2 : GALERIE ALBUM & INFRASTRUCTURES DE L'HÃ”TEL            -->
@@ -826,7 +827,7 @@
         </div>
     </div>
 
-   
+
     @php
         $waDomain = 'https://wa' . '.me/';
         $waPhone  = config('hotel.manager_whatsapp');
@@ -1209,6 +1210,7 @@
             }
         });
     </script>
+
 </body>
 </html>
 

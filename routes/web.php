@@ -23,6 +23,9 @@ use App\Http\Controllers\ConferenceSpaceController;
 use App\Http\Controllers\PublicBookingController;
 use App\Http\Controllers\Admin\GalleryController;
 use App\Http\Controllers\Admin\EventInquiryController;
+use App\Http\Controllers\TicketScanController;
+use App\Http\Controllers\SettingController;
+
 
 
 // ==========================================================================
@@ -37,7 +40,13 @@ Route::controller(AuthController::class)->group(function () {
 // ==========================================================================
 // SECTEUR SÉCURISÉ (Authentification requise)
 // ==========================================================================
+
 Route::middleware(['auth'])->group(function () {
+
+    Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit');
+    Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
+    Route::post('/settings/test-fne', [SettingController::class, 'testFne'])->name('settings.test-fne');
+
 
     // 1. Accueil / Tableau de bord
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
@@ -51,7 +60,7 @@ Route::middleware(['auth'])->group(function () {
         });
 
         // Gestion des séjours & État des chambres
-      
+
             Route::middleware('permission:voir_chambres')->prefix('rooms')->name('rooms.')->group(function () {
             Route::get('/status', 'statusGrid')->name('status');
             Route::post('/{room}/checkout', 'earlyCheckout')->name('checkout');
@@ -103,6 +112,11 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/room/{room}', 'storeRoomPayment')->name('room.pay');
             Route::post('/room/{room}/checkout', 'checkoutRoom')->name('room.checkout');
             Route::post('/restaurant/{order}', 'storeRestaurantPayment')->name('restaurant.pay');
+
+            // Actions FNE (Certification, Avoir, Génération à la demande depuis un reçu)
+            Route::post('/{invoice}/certify', 'certify')->name('certify');
+            Route::post('/{invoice}/credit-note', 'createCreditNote')->name('credit-note');
+            Route::post('/receipt/{billingId}/fne', 'generateFneFromBilling')->name('receipt.fne');
         });
 
         // Grand Livre & Export
@@ -117,9 +131,11 @@ Route::middleware(['auth'])->group(function () {
         // Rapport Z (Clôture de caisse)
         Route::middleware('permission:voir_rapport_z')->get('/daily-close', 'dailyCloseReport')->name('daily.close');
 
-        // Impression de reçu (accessible à tout agent habilité à encaisser)
+        // Impression de reçu & PDF Facture Normalisée FNE
         Route::get('/{id}/print', 'printReceipt')->name('print');
+        Route::get('/{invoice}/pdf', 'downloadPdf')->name('pdf');
     });
+
 
     // 7. Administration Centralisée (Sécurisée par permission configurer_salles)
     Route::middleware('permission:configurer_salles')->prefix('admin')->name('admin.')->group(function () {
@@ -289,6 +305,26 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/{id}', [EventInquiryController::class, 'destroy'])->name('destroy');
     });
 
+
+    Route::middleware(['auth'])->group(function () {
+        // Écran de contrôle d'accès à l'entrée de la salle
+        Route::get('/tickets/scanner', [TicketScanController::class, 'index'])->name('tickets.scanner');
+
+        // Traitement et validation du code scanné
+        Route::post('/tickets/verify', [TicketScanController::class, 'verify'])->name('tickets.verify');
+    });
+
+    // Actions spécifiques FNE & PDF
+    Route::post('/billing/{invoice}/certify', [BillingController::class, 'certify'])
+        ->name('billing.certify');
+
+    Route::post('/billing/{invoice}/credit-note', [BillingController::class, 'createCreditNote'])
+        ->name('billing.credit-note');
+
+    Route::get('/billing/{invoice}/pdf', [BillingController::class, 'downloadPdf'])
+        ->name('billing.pdf');
+
+
 });
 
 
@@ -306,6 +342,7 @@ Route::prefix('room-service')->name('guest.')->controller(GuestPortalController:
 // Vitrine Publique & Réservation en ligne (accessible aux clients sans connexion)
 Route::get('/reserver', [PublicBookingController::class, 'index'])->name('public.booking.index');
 Route::post('/reserver', [PublicBookingController::class, 'store'])->name('public.booking.store');
+Route::get('/reserver/recu/{billing}', [PublicBookingController::class, 'printTicketReceipt'])->name('public.ticket.receipt');
 
 // Suivi & Annulation de réservation par le client
 Route::match(['get', 'post'], '/ma-reservation', [PublicBookingController::class, 'manageBooking'])->name('public.booking.manage');

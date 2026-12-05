@@ -75,5 +75,14 @@ protected $fillable = [
         return $this->belongsTo(SpaceBooking::class, 'space_booking_id');
     }
 
+    public function issuedTickets()
+    {
+        return $this->hasMany(IssuedTicket::class);
+    }
+    public function invoice()
+    {
+        return $this->belongsTo(\App\Models\Invoice::class, 'invoice_id');
+    }
 
+    
 }

@@ -365,6 +365,13 @@
                                     <span>Émettre un Billet</span>
                                 </a>
                             </li>
+
+                            <li class="nav-item mb-2">
+                                <a class="nav-link {{ Request::routeIs('tickets.scanner') ? 'active' : '' }}" href="{{ route('tickets.scanner') }}">
+                                    <i class="bi bi-qr-code-scan text-indigo"></i>
+                                    <span>Contrôle d'Accès (Scan)</span>
+                                </a>
+                            </li>
                             @endcan
 
                             <!-- 6. FINANCE & COMPTABILITÉ -->
@@ -425,7 +432,7 @@
                             </li>
                             @endcan
 
-                            @can('configurer_salles')
+                                                       @can('configurer_salles')
                             <li class="nav-item">
                                 <a class="nav-link {{ request()->routeIs('admin.rooms.create') ? 'active fw-bold text-primary' : '' }}" href="{{ route('admin.rooms.create') }}">
                                     <i class="bi bi-door-open text-primary me-2"></i>
@@ -439,7 +446,6 @@
                                     <span>Galerie & Album Hôtel</span>
                                 </a>
                             </li>
-
 
                             <li class="nav-item">
                                 <a class="nav-link {{ request()->routeIs('admin.menu.create') ? 'active fw-bold text-primary' : '' }}" href="{{ route('admin.menu.create') }}">
@@ -455,9 +461,6 @@
                                 </a>
                             </li>
 
-
-
-
                             <li class="nav-item">
                                 <a class="nav-link {{ request()->routeIs('admin.events.index') ? 'active fw-bold text-primary' : '' }}" href="{{ route('admin.events.index') }}">
                                     <i class="bi bi-calendar-event-fill text-orange me-2"></i>
@@ -471,20 +474,28 @@
                                     <span>Utilisateurs & Rôles</span>
                                 </a>
                             </li>
-                    @role('admin')
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('admin.security.*') ? 'active fw-bold text-primary' : '' }}" href="{{ route('admin.security.index') }}">
-                            <i class="bi bi-shield-lock-fill text-warning me-2"></i>
-                            <span>Sécurité & Rôles</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('admin.audit.*') ? 'active fw-bold text-primary' : '' }}" href="{{ route('admin.audit.logs') }}">
-                            <i class="bi bi-activity text-danger me-2"></i>
-                            <span>Journal d'Audit</span>
-                        </a>
-                    </li>
-                    @endrole
+
+                            <li class="nav-item">
+                                <a class="nav-link {{ request()->routeIs('settings.*') ? 'active fw-bold text-primary' : '' }}" href="{{ route('settings.edit') }}">
+                                    <i class="bi bi-qr-code-scan text-success me-2"></i>
+                                    <span>Paramètres Hôtel & FNE</span>
+                                </a>
+                            </li>
+
+                            @role('admin')
+                            <li class="nav-item">
+                                <a class="nav-link {{ request()->routeIs('admin.security.*') ? 'active fw-bold text-primary' : '' }}" href="{{ route('admin.security.index') }}">
+                                    <i class="bi bi-shield-lock-fill text-warning me-2"></i>
+                                    <span>Sécurité & Rôles</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link {{ request()->routeIs('admin.audit.*') ? 'active fw-bold text-primary' : '' }}" href="{{ route('admin.audit.logs') }}">
+                                    <i class="bi bi-activity text-danger me-2"></i>
+                                    <span>Journal d'Audit</span>
+                                </a>
+                            </li>
+                            @endrole
                             @endcan
                             @endcanany
 
@@ -498,9 +509,9 @@
                                     <span>Déconnexion</span>
                                 </a>
                             </li>
-</ul>
+                        </ul>
                     </div>
-                </nav>
+            </nav>
 
             <!-- ZONE PRINCIPALE : Injection dynamique des vues de l'application -->
             <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
@@ -509,7 +520,7 @@
                 </div>
 
                 <footer class="text-center text-muted small mt-4 pb-2 d-print-none">
-                    <strong>Hotel Manager Resort</strong> • Système de Gestion Hôtelière, Restauration, Billetterie & Sécurité IoT
+                    <strong>{{ \App\Models\HotelSetting::current()->hotel_name }}</strong> • Système de Gestion Hôtelière, Restauration, Billetterie & Sécurité IoT
                 </footer>
             </main>
         </div>

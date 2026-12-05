@@ -15,7 +15,7 @@ class PublicBookingController extends Controller
     /**
      * Afficher la vitrine publique de réservation en ligne.
      */
-         public function index(Request $request)
+    public function index(Request $request)
     {
         $checkIn  = $request->input('check_in_date', Carbon::tomorrow()->toDateString());
         $checkOut = $request->input('check_out_date', Carbon::tomorrow()->addDay()->toDateString());
@@ -31,11 +31,11 @@ class PublicBookingController extends Controller
         $bookedRoomIds = Reservation::whereNotIn('status', ['cancelled', 'checked_out', 'completed'])
             ->where(function ($q) use ($checkIn, $checkOut) {
                 $q->where('check_in_date', '<', $checkOut)
-                  ->where('check_out_date', '>', $checkIn);
+                    ->where('check_out_date', '>', $checkIn);
             })
             ->pluck('room_id');
 
-        // Chambres disponibles (hors maintenance, hors chambres réservées, et filtrées par standing si demandé)
+        // Chambres disponibles
         $query = Room::whereNotIn('id', $bookedRoomIds)
             ->where('status', '!=', 'maintenance');
 
@@ -51,7 +51,20 @@ class PublicBookingController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        return view('public.booking', compact('availableRooms', 'checkIn', 'checkOut', 'nights', 'galleryItems'));
+        // AJOUT : Récupérer les spectacles à venir (avec relations venue et tickets)
+        $upcomingEvents = \App\Models\Event::with(['venue', 'tickets'])
+            ->where('performance_date', '>=', now()->startOfDay())
+            ->orderBy('performance_date', 'asc')
+            ->get();
+
+        return view('public.booking', compact(
+            'availableRooms',
+            'checkIn',
+            'checkOut',
+            'nights',
+            'galleryItems',
+            'upcomingEvents'
+        ));
     }
 
 
@@ -295,6 +308,7 @@ class PublicBookingController extends Controller
             'quantity'        => 'required|integer|min:1|max:20',
             'customer_name'   => 'required|string|max:191',
             'customer_phone'  => 'required|string|max:191',
+            'customer_email'  => 'nullable|email|max:255',
             'payment_method'  => 'required|in:wave,orange_money,mtn_momo,moov_money',
             'momo_reference'  => 'required|string|max:100',
         ], [
@@ -305,20 +319,19 @@ class PublicBookingController extends Controller
         $qty    = (int) $validated['quantity'];
 
         if ($ticket->available_seats < $qty) {
-            return back()->with('error', "Places insuffisantes : il ne reste que {$ticket->available_seats} place(s) disponible(s) dans cette catégorie.");
+            return back()->with('error', "Places insuffisantes : il ne reste que {$ticket->available_seats} place(s) disponible(s).");
         }
 
         $totalPaid = (float) $ticket->price * $qty;
 
-        $result = DB::transaction(function () use ($ticket, $qty, $totalPaid, $validated) {
-            // 1. Verrouillage et déduction atomique des places disponibles
+        $billing = DB::transaction(function () use ($ticket, $qty, $totalPaid, $validated) {
             $lockedTicket = \App\Models\EventTicket::where('id', $ticket->id)->lockForUpdate()->first();
             if (!$lockedTicket || $lockedTicket->available_seats < $qty) {
                 throw new \RuntimeException('Les dernières places viennent d\'être vendues.');
             }
             $lockedTicket->decrement('available_seats', $qty);
 
-            // 2. Génération du reçu comptable dans Billing (Grand Livre & Rapport Z)
+            // 1. Création du reçu comptable global
             $billing = \App\Models\Billing::create([
                 'receipt_number'  => \App\Models\Billing::generateReceiptNumber(),
                 'room_id'         => null,
@@ -329,22 +342,39 @@ class PublicBookingController extends Controller
                 'status'          => 'completed',
             ]);
 
+            // 2. Séparation en N billets individuels avec code unique
+            for ($i = 1; $i <= $qty; $i++) {
+                \App\Models\IssuedTicket::create([
+                    'billing_id'      => $billing->id,
+                    'event_ticket_id' => $lockedTicket->id,
+                    'ticket_code'     => $billing->receipt_number . '-P' . str_pad($i, 2, '0', STR_PAD_LEFT),
+                    'holder_name'     => $validated['customer_name'],
+                    'holder_phone'    => $validated['customer_phone'],
+                    'holder_email'    => $validated['customer_email'] ?? null,
+                ]);
+            }
+
             return $billing;
         });
 
+        // 3. Envoi automatique par Email si renseigné
+        if (!empty($validated['customer_email'])) {
+            $billing->load('issuedTickets', 'eventTicket.event.venue');
+            \Illuminate\Support\Facades\Mail::to($validated['customer_email'])
+                ->send(new \App\Mail\EventTicketsMail($billing));
+        }
+
         $eventTitle = $ticket->event->title ?? 'Spectacle';
         $eventDate  = $ticket->event ? Carbon::parse($ticket->event->performance_date)->format('d/m/Y à H\hi') : '';
-        $catName = $ticket->ticket_type ?? 'Pass';
-
 
         return redirect()->route('public.booking.index')
             ->with('ticket_confirmed', [
-                'receipt'    => $result->receipt_number,
-                'billing_id' => $result->id,
+                'receipt'    => $billing->receipt_number,
+                'billing_id' => $billing->id,
                 'event'      => $eventTitle,
                 'date'       => $eventDate,
                 'venue'      => $ticket->event->venue->title ?? 'Salle de Spectacle',
-                'category'   => $catName,
+                'category'   => $ticket->ticket_type ?? 'Pass',
                 'quantity'   => $qty,
                 'client'     => $validated['customer_name'],
                 'phone'      => $validated['customer_phone'],
@@ -355,4 +385,13 @@ class PublicBookingController extends Controller
     }
 
 
+
+   
+    public function printTicketReceipt(\App\Models\Billing $billing)
+    {
+        abort_unless($billing->service_type === 'show_ticket', 404);
+        $billing->load(['eventTicket.event.venue', 'issuedTickets']);
+
+        return view('public.ticket-receipt', compact('billing'));
+    }
 }

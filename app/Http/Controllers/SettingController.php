@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\HotelSetting;
+use App\Services\FneService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class SettingController extends Controller
+{
+    /**
+     * Affiche la page des paramètres de l'hôtel.
+     */
+    public function edit(): View
+    {
+        $setting = HotelSetting::current();
+
+        return view('settings.edit', compact('setting'));
+    }
+
+    /**
+     * Met à jour les paramètres de l'hôtel.
+     */
+    public function update(Request $request): RedirectResponse
+    {
+        $setting = HotelSetting::current();
+
+        $validated = $request->validate([
+            // Identité et coordonnées
+            'hotel_name' => ['required', 'string', 'max:255'],
+            'address'    => ['nullable', 'string', 'max:1000'],
+            'phones'     => ['nullable', 'array'],
+            'phones.*'   => ['nullable', 'string', 'max:30'],
+            'email'      => ['nullable', 'email', 'max:255'],
+            'website'    => ['nullable', 'url', 'max:255'],
+            'logo'       => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+
+            // Identifiants fiscaux, taxes et banques (Côte d'Ivoire)
+            'ncc'                   => ['nullable', 'string', 'max:50'],
+            'rccm'                  => ['nullable', 'string', 'max:50'],
+            'vat_rate'              => ['required', 'numeric', 'min:0', 'max:100'],
+            'tourist_tax_per_night' => ['required', 'numeric', 'min:0'],
+            'bank_accounts'         => ['nullable', 'array'],
+            'bank_accounts.*.bank'  => ['required_with:bank_accounts.*.iban', 'nullable', 'string', 'max:100'],
+            'bank_accounts.*.iban'  => ['required_with:bank_accounts.*.bank', 'nullable', 'string', 'max:100'],
+
+            // Paramètres API FNE (DGI)
+            'fne_enabled'       => ['boolean'],
+            'fne_mode'          => ['required', Rule::in(['mock', 'sandbox', 'production'])],
+            'fne_api_url'       => ['nullable', 'url', 'max:255'],
+            'fne_api_key'       => ['nullable', 'string'],
+            'fne_point_of_sale' => ['required', 'string', 'max:50'],
+        ]);
+
+        // Gestion de la case à cocher fne_enabled (non envoyée si décochée)
+        $validated['fne_enabled'] = $request->boolean('fne_enabled');
+
+        // Nettoyage des numéros de téléphone vides
+        $validated['phones'] = array_values(
+            array_filter($validated['phones'] ?? [], fn($phone) => !blank($phone))
+        );
+
+        // Nettoyage des comptes bancaires vides
+        $validated['bank_accounts'] = array_values(
+            array_filter($validated['bank_accounts'] ?? [], fn($acc) => !blank($acc['bank'] ?? null) || !blank($acc['iban'] ?? null))
+        );
+
+        // Ne pas écraser la clé API existante si le champ est laissé vide dans le formulaire
+        if (blank($validated['fne_api_key'] ?? null)) {
+            unset($validated['fne_api_key']);
+        }
+
+        // Gestion de l'upload du logo
+        if ($request->hasFile('logo')) {
+            if ($setting->logo && Storage::disk('public')->exists($setting->logo)) {
+                Storage::disk('public')->delete($setting->logo);
+            }
+
+            $validated['logo'] = $request->file('logo')->store('logos', 'public');
+        }
+
+        $setting->update($validated);
+
+        return back()->with('success', 'Les paramètres de l\'hôtel ont été mis à jour avec succès.');
+    }
+
+    /**
+     * Teste la connexion à l'API FNE (Mock, Sandbox ou Production).
+     */
+    public function testFne(FneService $fneService): JsonResponse
+    {
+        $result = $fneService->testConnection();
+
+        return response()->json($result, $result['success'] ? 200 : 422);
+    }
+}
