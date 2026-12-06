@@ -38,7 +38,7 @@ class BillingController extends Controller
      * PAGE 1 : Encours Clients & Factures en Attente (billing.index)
      * Basé sur la colonne simplifiée duration_days
      */
-       public function index()
+       public function index(Request $request)
     {
         // 1. Récupération des commandes restaurant non soldées (comptoir + chambres)
         $pendingOrders = Order::with(['restaurantTable', 'room'])
@@ -210,11 +210,28 @@ class BillingController extends Controller
             ->orderBy('check_in_date', 'asc')
             ->get();
 
-        // 4. Dernières factures normalisées électroniques (FNE - DGI)
-        $fneInvoices = \App\Models\Invoice::with('parentInvoice')
-            ->latest()
-            ->take(20)
-            ->get();
+        // 4. Factures normalisées électroniques (FNE - DGI) paginées et filtrables
+        $fneQuery = \App\Models\Invoice::with('parentInvoice')->latest();
+
+        if ($request->filled('fne_search')) {
+            $fneSearch = $request->input('fne_search');
+            $fneQuery->where(function ($q) use ($fneSearch) {
+                $q->where('fne_reference', 'LIKE', "%{$fneSearch}%")
+                    ->orWhere('invoice_number', 'LIKE', "%{$fneSearch}%")
+                    ->orWhere('client_name', 'LIKE', "%{$fneSearch}%")
+                    ->orWhere('client_ncc', 'LIKE', "%{$fneSearch}%");
+            });
+        }
+
+        if ($request->filled('fne_status')) {
+            if ($request->input('fne_status') === 'credit_note') {
+                $fneQuery->where('is_credit_note', true);
+            } else {
+                $fneQuery->where('fne_status', $request->input('fne_status'));
+            }
+        }
+
+        $fneInvoices = $fneQuery->paginate(15, ['*'], 'fne_page')->withQueryString();
 
         return view('billing.index', compact(
             'pendingOrders',
@@ -245,32 +262,29 @@ class BillingController extends Controller
    public function paymentsHistory(\Illuminate\Http\Request $request)
 {
 
-        // 1. Initialisation de la requête de base avec chargement des relations (y compris spaceBooking.space)
-        $query = \App\Models\Billing::with(['room', 'order.restaurantTable', 'eventTicket.event', 'spaceBooking.space', 'invoice'])
+        // Période par défaut : 'monthly' (mois en cours) si l'utilisateur n'a rien sélectionné ni lancé de recherche
+        $activePeriod = $request->has('period')
+            ? $request->input('period')
+            : ($request->filled('search') ? 'all' : 'monthly');
+
+        // 1. Requête de base sur les encaissements validés
+        $baseQuery = \App\Models\Billing::with(['room', 'order.restaurantTable', 'eventTicket.event', 'spaceBooking.space', 'invoice'])
             ->where('status', 'completed');
 
-
-        // 2. Filtrage Temporel (Journalier, Hebdomadaire, Mensuel)
-        if ($request->filled('period')) {
-        switch ($request->input('period')) {
-            case 'daily':
-                $query->whereDate('created_at', \Carbon\Carbon::today());
-                break;
-            case 'weekly':
-                $query->whereBetween('created_at', [\Carbon\Carbon::now()->startOfWeek(), \Carbon\Carbon::now()->endOfWeek()]);
-                break;
-            case 'monthly':
-                $query->whereMonth('created_at', \Carbon\Carbon::now()->month)
-                      ->whereYear('created_at', \Carbon\Carbon::now()->year);
-                break;
+        // 2. Filtrage Temporel
+        if ($activePeriod === 'daily') {
+            $baseQuery->whereDate('created_at', \Carbon\Carbon::today());
+        } elseif ($activePeriod === 'weekly') {
+            $baseQuery->whereBetween('created_at', [\Carbon\Carbon::now()->startOfWeek(), \Carbon\Carbon::now()->endOfWeek()]);
+        } elseif ($activePeriod === 'monthly') {
+            $baseQuery->whereMonth('created_at', \Carbon\Carbon::now()->month)
+                ->whereYear('created_at', \Carbon\Carbon::now()->year);
         }
-    }
 
-        // 3. Moteur de Recherche multicritère (N° Reçu, Mode, Numéro de Chambre)
-        // 3. Moteur de Recherche multicritère (N° Reçu, Mode, Chambre, Réf. FNE, Client)
+        // 3. Moteur de Recherche multicritère
         if ($request->filled('search')) {
             $search = $request->input('search');
-            $query->where(function ($q) use ($search) {
+            $baseQuery->where(function ($q) use ($search) {
                 $q->where('receipt_number', 'LIKE', "%{$search}%")
                     ->orWhere('payment_method', 'LIKE', "%{$search}%")
                     ->orWhereHas('room', function ($r) use ($search) {
@@ -285,9 +299,16 @@ class BillingController extends Controller
             });
         }
 
-        // 4. Récupération des transactions filtrées et calcul du total global (inclut bien les arrhes !)
-        $allBillings = $query->latest()->get();
-    $periodTotal = $allBillings->sum('amount_paid');
+        // 4. Totaux globaux de la période calculés en SQL (avant pagination)
+        $periodTotal      = (clone $baseQuery)->sum('amount_paid');
+        $directTotalSum   = (clone $baseQuery)->whereNull('room_id')->sum('amount_paid');
+
+        // Encaissements directs paginés (25 par page)
+        $directTransactions = (clone $baseQuery)
+            ->whereNull('room_id')
+            ->latest()
+            ->paginate(25, ['*'], 'direct_page')
+            ->withQueryString();
 
         // 5. REGROUPEMENT PAR SÉJOUR HÉBERGEMENT (Séjours en cours 'checked_in' + Séjours clôturés 'completed')
         $roomAccounts = [];
@@ -296,16 +317,16 @@ class BillingController extends Controller
             ->whereIn('status', ['checked_in', 'completed']);
 
         // Appliquer le filtre de période uniquement aux séjours déjà clôturés (les séjours en cours restent toujours visibles)
-        if ($request->filled('period')) {
-            $staysQuery->where(function ($q) use ($request) {
+        if ($activePeriod !== 'all') {
+            $staysQuery->where(function ($q) use ($activePeriod) {
                 $q->where('status', 'checked_in')
-                    ->orWhere(function ($sub) use ($request) {
+                    ->orWhere(function ($sub) use ($activePeriod) {
                         $sub->where('status', 'completed');
-                        if ($request->input('period') === 'daily') {
+                        if ($activePeriod === 'daily') {
                             $sub->whereDate('updated_at', Carbon::today());
-                        } elseif ($request->input('period') === 'weekly') {
+                        } elseif ($activePeriod === 'weekly') {
                             $sub->whereBetween('updated_at', [Carbon::now()->startOfWeek(), Carbon::now()->endOfWeek()]);
-                        } elseif ($request->input('period') === 'monthly') {
+                        } elseif ($activePeriod === 'monthly') {
                             $sub->whereMonth('updated_at', Carbon::now()->month)
                                 ->whereYear('updated_at', Carbon::now()->year);
                         }
@@ -323,7 +344,6 @@ class BillingController extends Controller
                         $c->where('full_name', 'LIKE', "%{$search}%")
                             ->orWhere('phone', 'LIKE', "%{$search}%");
                     })
-
                     ->orWhereIn('id', function ($sub) use ($search) {
                         $sub->select('reservation_id')
                             ->from('invoices')
@@ -350,7 +370,10 @@ class BillingController extends Controller
             });
         }
 
-        $stays = $staysQuery->orderByDesc('id')->get();
+        // Pagination des dossiers chambres à 20 par page
+        $stays = $staysQuery->orderByDesc('id')
+            ->paginate(20, ['*'], 'stays_page')
+            ->withQueryString();
 
         foreach ($stays as $stay) {
             $room = $stay->room;
@@ -366,8 +389,8 @@ class BillingController extends Controller
                 $roomBaseCost = $room->price_per_night * $days;
             }
 
-            $stayStart    = Carbon::parse($stay->created_at)->subMinutes(5);
-            $stayEnd      = ($stay->status === 'completed') ? Carbon::parse($stay->updated_at)->addSeconds(5) : now()->addMinute();
+            $stayStart = Carbon::parse($stay->created_at)->subMinutes(5);
+            $stayEnd   = ($stay->status === 'completed') ? Carbon::parse($stay->updated_at)->addSeconds(5) : now()->addMinute();
 
             // Consommations & extras strictement compris dans l'intervalle de CE séjour
             $roomOrders = Order::where('room_id', $room->id)
@@ -447,7 +470,7 @@ class BillingController extends Controller
 
             $roomAccounts[] = [
                 'room'                => $room,
-                'client_name' => $stay->customer?->full_name ?? "Client Chambre {$room->number}",
+                'client_name'         => $stay->customer?->full_name ?? "Client Chambre {$room->number}",
                 'fne_invoice'         => $fneInvoice,
                 'days'                => $days,
                 'room_cost'           => $roomBaseCost,
@@ -466,58 +489,59 @@ class BillingController extends Controller
             ];
         }
 
+
         // 5 bis. RUBRIQUE RÉSERVATIONS, ARRIVÉES & SUIVI DES ARRHES (Uniquement les réservations à venir 'confirmed')
         $reservations = Reservation::with(['customer', 'room'])
-        ->where(function ($q) {
-            $q->where('status', 'confirmed')
-              ->orWhere(function ($sub) {
-                  $sub->where('status', 'cancelled')->where('deposit_paid', '>', 0);
-              });
-        })
-        ->orderByDesc('check_in_date')
-        ->get();
-
-    $reservationAccounts = [];
-    foreach ($reservations as $res) {
-        $depositBillings = Billing::where('room_id', $res->room_id)
-            ->whereIn('service_type', ['room_booking', 'reservation_deposit'])
-            ->where('status', 'completed')
-            ->where('created_at', '>=', Carbon::parse($res->created_at)->subMinutes(5))
-            ->orderBy('created_at', 'asc')
+            ->where(function ($q) {
+                $q->where('status', 'confirmed')
+                    ->orWhere(function ($sub) {
+                        $sub->where('status', 'cancelled')->where('deposit_paid', '>', 0);
+                    });
+            })
+            ->orderByDesc('check_in_date')
             ->get();
 
-        $effectiveNights = (int) $res->nights;
-        $effectiveTotal  = (float) $res->total_amount;
-        $totalPaid       = (float) $res->deposit_paid;
+        $reservationAccounts = [];
+        foreach ($reservations as $res) {
+            $depositBillings = Billing::where('room_id', $res->room_id)
+                ->whereIn('service_type', ['room_booking', 'reservation_deposit'])
+                ->where('status', 'completed')
+                ->where('created_at', '>=', Carbon::parse($res->created_at)->subMinutes(5))
+                ->orderBy('created_at', 'asc')
+                ->get();
 
-        if ($res->status === 'cancelled') {
-            $effectiveTotal = (float) $res->deposit_paid;
-            $remainingRes   = 0;
-        } else {
-            $remainingRes = max(0, $effectiveTotal - $totalPaid);
+            $effectiveNights = (int) $res->nights;
+            $effectiveTotal  = (float) $res->total_amount;
+            $totalPaid       = (float) $res->deposit_paid;
+
+            if ($res->status === 'cancelled') {
+                $effectiveTotal = (float) $res->deposit_paid;
+                $remainingRes   = 0;
+            } else {
+                $remainingRes = max(0, $effectiveTotal - $totalPaid);
+            }
+
+            $reservationAccounts[] = [
+                'reservation'      => $res,
+                'effective_nights' => $effectiveNights,
+                'total_amount'     => $effectiveTotal,
+                'deposit_paid'     => $totalPaid,
+                'remaining'        => $remainingRes,
+                'billings'         => $depositBillings,
+            ];
         }
 
-        $reservationAccounts[] = [
-            'reservation'      => $res,
-            'effective_nights' => $effectiveNights,
-            'total_amount'     => $effectiveTotal,
-            'deposit_paid'     => $totalPaid,
-            'remaining'        => $remainingRes,
-            'billings'         => $depositBillings,
-        ];
-    }
+        // 6. Envoi vers la vue avec les dossiers groupés, les réservations et la pagination
+        return view('billing.payments', compact(
+            'roomAccounts',
+            'stays',
+            'reservationAccounts',
+            'directTransactions',
+            'directTotalSum',
+            'periodTotal',
+            'activePeriod'
+        ));
 
-
-    // 6. VENTES DIRECTES HORS CHAMBRE (utilise directement $allBillings filtré à l'étape 4)
-    $directTransactions = $allBillings->whereNull('room_id');
-
-    // 7. Envoi vers la vue avec les dossiers groupés + les réservations
-    return view('billing.payments', compact(
-        'roomAccounts',
-        'reservationAccounts',
-        'directTransactions',
-        'periodTotal'
-    ));
 }
 
 
@@ -660,21 +684,45 @@ class BillingController extends Controller
     $remainingToPay = max(0, $totalInvoice - $alreadyPaid);
     $isPaid         = ($remainingToPay <= 0);
 
-    return view('billing.room_invoice', compact(
-        'room',
-        'roomCost',
-        'orders',
-        'restaurantTotal',
-        'extraServices',
-        'extraServicesTotal',
-        'spaceBookings',
-        'showsTotal',
-        'totalInvoice',
-        'alreadyPaid',
-        'remainingToPay',
-        'days',
-        'isPaid'
-    ));
+
+    // Récupérer le dernier règlement du séjour et une éventuelle facture FNE déjà émise
+        $lastStayBilling = Billing::with('invoice')
+            ->where('room_id', $room->id)
+            ->whereIn('service_type', ['room_booking', 'reservation_deposit'])
+            ->where('status', 'completed')
+            ->where('created_at', '>=', $cutoffDate)
+            ->latest('id')
+            ->first();
+
+        $fneInvoice = ($activeReservation
+            ? \App\Models\Invoice::where('reservation_id', $activeReservation->id)->latest()->first()
+            : null)
+            ?? $lastStayBilling?->invoice;
+
+        $guestName  = $activeReservation?->customer?->full_name ?? "Client Chambre {$room->number}";
+        $guestPhone = $activeReservation?->customer?->phone ?? null;
+        $guestEmail = $activeReservation?->customer?->email ?? null;
+
+        return view('billing.room_invoice', compact(
+            'room',
+            'roomCost',
+            'orders',
+            'restaurantTotal',
+            'extraServices',
+            'extraServicesTotal',
+            'spaceBookings',
+            'showsTotal',
+            'totalInvoice',
+            'alreadyPaid',
+            'remainingToPay',
+            'days',
+            'isPaid',
+            'lastStayBilling',
+            'fneInvoice',
+            'guestName',
+            'guestPhone',
+            'guestEmail'
+        ));
 }
 
 
@@ -1354,13 +1402,16 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
                 $validated['client_email'] ?? null
             );
 
-            return back()->with('success', "Facture normalisée FNE générée et certifiée : {$invoice->fne_reference}");
+            return back()
+                ->with('success', "Facture normalisée FNE générée et certifiée : {$invoice->fne_reference}")
+                ->with('print_fne_id', $invoice->id);
         } catch (Exception $e) {
             if ($billing->fresh()->invoice) {
                 CertifyInvoiceFneJob::dispatch($billing->fresh()->invoice);
             }
             return back()->with('warning', "Facture enregistrée mais certification DGI en attente : " . $e->getMessage());
-        }
+
+            }
     }
 }
 

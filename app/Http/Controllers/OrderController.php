@@ -109,8 +109,16 @@ class OrderController extends Controller
         $orderItems = OrderItem::where('order_id', $order->id)->with('menuItem')->get();
         $room = $order->room_id ? Room::find($order->room_id) : null;
 
-        return view('orders.receipt', compact('order', 'orderItems', 'room'));
+        // Récupérer l'encaissement associé et son éventuelle facture FNE
+        $billing = \App\Models\Billing::with('invoice')
+            ->where('order_id', $order->id)
+            ->where('status', 'completed')
+            ->latest()
+            ->first();
+
+        return view('orders.receipt', compact('order', 'orderItems', 'room', 'billing'));
     }
+
 
     /**
      * Affiche le formulaire d'administration du menu et la liste des articles existants.

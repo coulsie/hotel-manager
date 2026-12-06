@@ -577,14 +577,48 @@
 <!-- ===================================================================== -->
 <!-- SECTION E : FACTURES NORMALISÉES ÉLECTRONIQUES (FNE - DGI)            -->
 <!-- ===================================================================== -->
-<div class="card shadow border-0 rounded-4 overflow-hidden mt-5 mb-5">
+<div class="card shadow border-0 rounded-4 overflow-hidden mt-5 mb-5" id="section-fne">
     <div class="card-header text-white fw-bold py-3 px-4 d-flex justify-content-between align-items-center"
          style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);">
         <span><i class="bi bi-qr-code text-warning me-2 fs-5"></i>Factures Normalisées Électroniques (FNE - DGI)</span>
         <span class="badge bg-white text-dark rounded-pill px-3 py-1 fw-bold">
-            {{ isset($fneInvoices) ? $fneInvoices->count() : 0 }} facture(s) récente(s)
+            {{ isset($fneInvoices) ? (method_exists($fneInvoices, 'total') ? $fneInvoices->total() : $fneInvoices->count()) : 0 }} facture(s)
         </span>
     </div>
+
+    {{-- Barre de recherche et filtre rapide FNE --}}
+    <div class="p-3 bg-light border-bottom">
+        <form action="{{ route('billing.index') }}#section-fne" method="GET" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white"><i class="bi bi-search text-primary"></i></span>
+                    <input type="text" name="fne_search" class="form-control"
+                           placeholder="Rechercher Réf. FNE, N° Facture, Client ou NCC..."
+                           value="{{ request('fne_search') }}">
+                </div>
+            </div>
+            <div class="col-md-4">
+                <select name="fne_status" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Tous les statuts FNE</option>
+                    <option value="certified" {{ request('fne_status') === 'certified' ? 'selected' : '' }}>✅ Certifiées DGI</option>
+                    <option value="pending" {{ request('fne_status') === 'pending' ? 'selected' : '' }}>⏳ En attente</option>
+                    <option value="failed" {{ request('fne_status') === 'failed' ? 'selected' : '' }}>❌ Échec API</option>
+                    <option value="credit_note" {{ request('fne_status') === 'credit_note' ? 'selected' : '' }}>↩️ Factures d'Avoir</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-primary w-100 fw-bold">
+                    <i class="bi bi-filter me-1"></i> Filtrer
+                </button>
+                @if(request('fne_search') || request('fne_status'))
+                    <a href="{{ route('billing.index') }}#section-fne" class="btn btn-sm btn-outline-danger" title="Réinitialiser">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                @endif
+            </div>
+        </form>
+    </div>
+
     <div class="card-body p-0">
         <div class="table-responsive">
             <table class="table table-hover mb-0 align-middle">
@@ -694,6 +728,19 @@
                 </tbody>
             </table>
         </div>
+
+        {{-- Liens de pagination Bootstrap 5 --}}
+        @if(isset($fneInvoices) && method_exists($fneInvoices, 'hasPages') && $fneInvoices->hasPages())
+            <div class="px-4 py-3 bg-light border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div class="small text-muted">
+                    Affichage de <strong>{{ $fneInvoices->firstItem() }}</strong> à <strong>{{ $fneInvoices->lastItem() }}</strong>
+                    sur <strong>{{ $fneInvoices->total() }}</strong> facture(s)
+                </div>
+                <div>
+                    {{ $fneInvoices->fragment('section-fne')->links('pagination::bootstrap-5') }}
+                </div>
+            </div>
+        @endif
     </div>
 </div>
 

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title>Reçu N° {{ $order->id }}</title>
     <style>
-        body { font-family: 'Courier New', Courier, monospace; width: 80mm; margin: 0 auto; padding: 10px; font-size: 12px; }
+        body { font-family: 'Courier New', Courier, monospace; width: 80mm; margin: 0 auto; padding: 10px; font-size: 12px; color: #000; }
         .text-center { text-align: center; }
         .text-end { text-align: right; }
         .line { border-bottom: 1px dashed #000; margin: 10px 0; }
@@ -12,12 +12,17 @@
     </style>
 </head>
 <body>
+    @php
+        $setting = \App\Models\HotelSetting::current();
+    @endphp
+
     <div class="text-center">
-        <h3>HOTEL MANAGER</h3>
-        <p>Abidjan, Côte d'Ivoire</p>
+        <h3 style="margin-bottom: 2px;">{{ strtoupper($setting->hotel_name) }}</h3>
+        <p style="margin-top: 0;">{{ $setting->address ?? "Abidjan, Côte d'Ivoire" }}</p>
         <strong>REÇU RESTAURATION</strong>
         <p>Commande N° : {{ $order->id }}<br>Date : {{ $order->created_at->format('d/m/Y H:i') }}</p>
     </div>
+
     <div class="line"></div>
     <p>Emplacement : {{ $order->restaurantTable->number ?? 'N/A' }}</p>
     @if($room)
@@ -25,6 +30,7 @@
     @else
         <p>Mode : Règlement Comptoir Direct</p>
     @endif
+
     <div class="line"></div>
     <table>
         <thead>
@@ -44,10 +50,11 @@
             @endforeach
         </tbody>
     </table>
+
     <div class="line"></div>
     <h3 class="text-end">TOTAL : {{ number_format($order->total_amount, 0, ',', ' ') }} FCFA</h3>
     <div class="line"></div>
-    <p class="text-center">Merci de votre visite !<br>Logiciel Hotel-Manager</p>
+    <p class="text-center">Merci de votre visite !<br>{{ $setting->hotel_name }}</p>
 
     <script>
         // Lance automatiquement l'impression matérielle 300ms après le chargement complet des polices

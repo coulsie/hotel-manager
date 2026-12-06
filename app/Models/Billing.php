@@ -18,6 +18,7 @@ class Billing extends Model
      * @var array<int, string>
      */
 protected $fillable = [
+    'invoice_id',
     'receipt_number',
     'room_id',
     'order_id',
@@ -84,5 +85,5 @@ protected $fillable = [
         return $this->belongsTo(\App\Models\Invoice::class, 'invoice_id');
     }
 
-    
+
 }

@@ -53,7 +53,9 @@
     $sumEngagement  = collect($roomAccounts)->sum('total_engagement');
     $sumAlreadyPaid = collect($roomAccounts)->sum('total_paid');
     $sumRemaining   = collect($roomAccounts)->sum('remaining');
-    $sumDirect      = $directTransactions->sum('amount_paid');
+
+    $sumDirect = $directTotalSum ?? $directTransactions->sum('amount_paid');
+
 @endphp
 
 <!-- ===================================================================== -->
@@ -61,7 +63,7 @@
 <!-- ===================================================================== -->
 <div class="row g-3 mb-4">
     <!-- Carte 1 : Total Encaissé Période -->
-    <div class="col-md-6 col-xl-3">
+        <div class="col-md-6 col-xl-3">
         <div class="card border-0 shadow rounded-4 h-100 text-white" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
             <div class="card-body p-3">
                 <div class="d-flex justify-content-between align-items-center mb-2">
@@ -69,9 +71,18 @@
                     <i class="bi bi-safe2-fill fs-4 opacity-75"></i>
                 </div>
                 <h3 class="fw-bold mb-0">{{ number_format($periodTotal, 0, ',', ' ') }} F</h3>
+                <small class="opacity-75 d-block mt-1" style="font-size: 0.72rem;">
+                    @switch($activePeriod ?? 'monthly')
+                        @case('daily') Aujourd'hui @break
+                        @case('weekly') Cette semaine @break
+                        @case('all') Toutes les archives @break
+                        @default Mois en cours
+                    @endswitch
+                </small>
             </div>
         </div>
     </div>
+
 
     <!-- Carte 2 : Engagements Chambres -->
     <div class="col-md-6 col-xl-3">
@@ -122,11 +133,12 @@
             <div class="col-md-3">
                 <label for="period" class="form-label fw-bold small text-primary text-uppercase">Période fiscale :</label>
                 <select class="form-select fw-semibold border-primary-subtle" name="period" id="period" onchange="this.form.submit()">
-                    <option value="" {{ request('period') == '' ? 'selected' : '' }}>🔄 Toutes les transactions</option>
-                    <option value="daily" {{ request('period') == 'daily' ? 'selected' : '' }}>📅 Aujourd'hui (Journalier)</option>
-                    <option value="weekly" {{ request('period') == 'weekly' ? 'selected' : '' }}>📊 Cette semaine (Hebdomadaire)</option>
-                    <option value="monthly" {{ request('period') == 'monthly' ? 'selected' : '' }}>🗓️ Ce mois (Mensuel)</option>
+                    <option value="monthly" {{ ($activePeriod ?? 'monthly') == 'monthly' ? 'selected' : '' }}>🗓️ Ce mois (Mensuel - Défaut)</option>
+                    <option value="daily" {{ ($activePeriod ?? '') == 'daily' ? 'selected' : '' }}>📅 Aujourd'hui (Journalier)</option>
+                    <option value="weekly" {{ ($activePeriod ?? '') == 'weekly' ? 'selected' : '' }}>📊 Cette semaine (Hebdomadaire)</option>
+                    <option value="all" {{ ($activePeriod ?? '') == 'all' ? 'selected' : '' }}>🔄 Toutes les transactions (Archives)</option>
                 </select>
+
             </div>
 
             <div class="col-md-6">
@@ -866,6 +878,14 @@
     });
 </script>
 @endif
+@if(session('print_fne_id'))
+<script>
+    window.addEventListener('load', function() {
+        window.open("{{ route('billing.pdf', session('print_fne_id')) }}", "_blank");
+    });
+</script>
+@endif
+
 <!-- MODALE : ÉMETTRE UNE FACTURE NORMALISÉE FNE (À LA DEMANDE DU CLIENT) -->
 <div class="modal fade" id="issueFneModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">

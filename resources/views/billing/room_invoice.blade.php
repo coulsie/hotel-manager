@@ -3,15 +3,37 @@
 @section('title', 'Facture Chambre ' . $room->number . ' - Hotel Manager')
 
 @section('content')
+@php
+    $setting = \App\Models\HotelSetting::current();
+@endphp
+
 <!-- Boutons d'actions en haut (Masqués à l'impression) -->
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-4 border-bottom d-print-none">
-    <h1 class="h2 text-dark"><i class="bi bi-file-earmark-text text-primary me-2"></i>Facture Clôturée : Chambre {{ $room->number }}</h1>
-    <div class="d-flex gap-2">
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-4 border-bottom d-print-none gap-2">
+    <h1 class="h2 text-dark mb-0">
+        <i class="bi bi-file-earmark-text text-primary me-2"></i>Facture Séjour : Chambre {{ $room->number }}
+    </h1>
+    <div class="d-flex flex-wrap gap-2">
         <a href="{{ route('billing.index') }}" class="btn btn-outline-secondary rounded-pill px-4 fw-bold">
             <i class="bi bi-arrow-left me-1"></i> Retour aux encours
         </a>
+
+        {{-- BOUTON FACTURE NORMALISÉE FNE (DGI) --}}
+        @if(isset($fneInvoice) && $fneInvoice)
+            <a href="{{ route('billing.pdf', $fneInvoice->id) }}" target="_blank"
+               class="btn btn-success rounded-pill px-4 fw-bold shadow-sm">
+                <i class="bi bi-qr-code me-1"></i> Imprimer Facture FNE (PDF)
+            </a>
+        @elseif(isset($lastStayBilling) && $lastStayBilling)
+            <button type="button"
+                    class="btn btn-success rounded-pill px-4 fw-bold shadow-sm"
+                    data-bs-toggle="modal"
+                    data-bs-target="#roomFneModal">
+                <i class="bi bi-qr-code-scan me-1"></i> Émettre Facture FNE (DGI)
+            </button>
+        @endif
+
         <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm" onclick="window.print()">
-            <i class="bi bi-printer me-1"></i> Imprimer
+            <i class="bi bi-printer me-1"></i> Imprimer Reçu Interne
         </button>
     </div>
 </div>
@@ -23,21 +45,41 @@
     </div>
 @endif
 
+@if(session('warning'))
+    <div class="alert alert-warning alert-dismissible fade show border-0 shadow-sm rounded-3 mb-4 d-print-none" role="alert">
+        <i class="bi bi-exclamation-circle-fill me-2"></i>{{ session('warning') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+@endif
+
 <!-- LE REÇU / FACTURE PHYSIQUE -->
 <div class="invoice-box p-5 bg-white shadow rounded-4 border">
 
-    <!-- Entête de la facture -->
+    <!-- Entête de la facture (dynamique depuis /settings) -->
     <div class="row mb-5">
         <div class="col-6">
-            <h3 class="fw-black text-primary mb-1"><i class="bi bi-building-fill me-2"></i>HOTEL MANAGER RESORT</h3>
+            <h3 class="fw-black text-primary mb-1">
+                <i class="bi bi-building-fill me-2"></i>{{ strtoupper($setting->hotel_name) }}
+            </h3>
             <p class="text-muted small mb-0">
-                Boulevard de la Marina, Abidjan, Côte d'Ivoire<br>
-                Tél: +225 07 00 00 00 00 | Email: contact@hotelmanager.com
+                {{ $setting->address ?? "Abidjan, Côte d'Ivoire" }}<br>
+                @if(!empty($setting->phones))
+                    Tél: {{ implode(' / ', $setting->phones) }}
+                @endif
+                @if($setting->email)
+                    | Email: {{ $setting->email }}
+                @endif
+                @if($setting->ncc || $setting->rccm)
+                    <br><strong>NCC :</strong> {{ $setting->ncc ?? 'N/A' }} | <strong>RCCM :</strong> {{ $setting->rccm ?? 'N/A' }}
+                @endif
             </p>
         </div>
         <div class="col-6 text-end">
             <h2 class="fw-bold text-uppercase text-secondary mb-1" style="letter-spacing: 1px;">Facture</h2>
             <div class="text-dark fw-bold mb-1">N° FAC-{{ date('Ymd') }}-{{ $room->id }}</div>
+            @if(isset($fneInvoice) && $fneInvoice && $fneInvoice->fne_reference)
+                <div class="text-success fw-bold small mb-1">Réf. DGI : {{ $fneInvoice->fne_reference }}</div>
+            @endif
             <div class="text-muted small">Date d'émission : {{ date('d/m/Y à H:i') }}</div>
         </div>
     </div>
@@ -345,6 +387,61 @@
         <span class="fw-bold">Hotel Manager System v13.39</span>
     </div>
 </div>
+{{-- MODALE B2C / B2B POUR ÉMISSION DE FACTURE NORMALISÉE FNE --}}
+@if(isset($lastStayBilling) && $lastStayBilling && (!isset($fneInvoice) || !$fneInvoice))
+<div class="modal fade d-print-none" id="roomFneModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="{{ route('billing.receipt.fne', $lastStayBilling->id) }}" method="POST" class="modal-content rounded-4 border-0 shadow">
+            @csrf
+            <div class="modal-header text-white rounded-top-4" style="background: linear-gradient(135deg, #065f46 0%, #059669 100%);">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-qr-code-scan text-warning me-2"></i>Émettre Facture Normalisée (FNE - DGI)
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="alert alert-light border d-flex justify-content-between align-items-center mb-3">
+                    <span>Chambre <strong>{{ $room->number }}</strong></span>
+                    <span class="fw-bold text-success fs-6">{{ number_format($alreadyPaid ?? $totalInvoice ?? 0, 0, ',', ' ') }} F CFA</span>
+                </div>
+
+                <div class="mb-3">
+                    <label for="roomFneClientName" class="form-label fw-bold small text-uppercase">Nom du Client ou de l'Entreprise *</label>
+                    <input type="text" name="client_name" id="roomFneClientName" class="form-control fw-bold" required
+                           value="{{ $guestName ?? 'Client Chambre ' . $room->number }}">
+                </div>
+
+                <div class="mb-3">
+                    <label for="roomFneClientNcc" class="form-label fw-bold small text-uppercase">
+                        NCC Client <span class="text-muted fw-normal">(Obligatoire si Entreprise / B2B)</span>
+                    </label>
+                    <input type="text" name="client_ncc" id="roomFneClientNcc" class="form-control font-monospace"
+                           placeholder="Laisser vide pour un particulier (B2C) • Ex: 0912345 M">
+                </div>
+
+                <div class="row g-2">
+                    <div class="col-md-6">
+                        <label for="roomFneClientPhone" class="form-label fw-bold small text-uppercase">Téléphone</label>
+                        <input type="text" name="client_phone" id="roomFneClientPhone" class="form-control"
+                               value="{{ $guestPhone ?? '' }}" placeholder="+225 07...">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="roomFneClientEmail" class="form-label fw-bold small text-uppercase">Email</label>
+                        <input type="email" name="client_email" id="roomFneClientEmail" class="form-control"
+                               value="{{ $guestEmail ?? '' }}" placeholder="client@email.ci">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm">
+                    <i class="bi bi-patch-check-fill me-1"></i> Certifier & Générer FNE
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+@endif
 
 
 <!-- STYLE DE SÉCURITÉ POUR L'IMPRESSION PROPRE SANS LES MENUS DU SITE -->
@@ -381,7 +478,7 @@
 <!-- ENCLENCHEMENT DE L'IMPRESSION AUTOMATIQUE APRES ENCAISSEMENT REUSSI -->
 
 
-@if(session('print_now') || session('success'))
+@if(session('print_now'))
 <script>
     window.addEventListener('load', function() {
         setTimeout(function() {
