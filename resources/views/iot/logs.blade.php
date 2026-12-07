@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Historique IoT - Hotel Manager')
+@section('title', 'Historique IoT - ' . ($hotelSetting?->hotel_name ?? 'Hotel Manager'))
 
 @section('content')
 <!-- En-tête de la page -->

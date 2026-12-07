@@ -4,7 +4,7 @@
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Réservation en Ligne — {{ config('hotel.name') }}</title>
+    <title>Réservation en Ligne — {{ $hotelSetting?->hotel_name ?? config('hotel.name') }}</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @php
@@ -86,11 +86,15 @@
 
     <!-- Barre de Navigation Vitrine -->
    <!-- Barre de Navigation Vitrine -->
-    <nav class="navbar navbar-expand-lg navbar-dark navbar-hotel sticky-top py-3 shadow-sm">
+       <nav class="navbar navbar-expand-lg navbar-dark navbar-hotel sticky-top py-3 shadow-sm">
         <div class="container">
             <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ route('public.booking.index') }}">
-                <span class="bg-warning text-dark rounded-3 px-2 py-1"><i class="bi bi-building-fill"></i></span>
-                <span>{{ strtoupper(config('hotel.name')) }}</span>
+                @if(!empty($hotelSetting?->logo_url))
+                    <img src="{{ $hotelSetting->logo_url }}" alt="Logo" class="rounded-3 bg-white p-1" style="height: 36px; width: 36px; object-fit: contain;">
+                @else
+                    <span class="bg-warning text-dark rounded-3 px-2 py-1"><i class="bi bi-building-fill"></i></span>
+                @endif
+                <span>{{ strtoupper($hotelSetting?->hotel_name ?? config('hotel.name')) }}</span>
             </a>
             <div class="d-flex align-items-center gap-2 ms-auto">
                 <a href="#resultats" class="btn btn-link text-light text-decoration-none btn-sm d-none d-md-inline">Nos Chambres</a>
@@ -105,6 +109,7 @@
             </div>
         </div>
     </nav>
+
 
     <!-- Bannière d'Accueil -->
     <header class="hero-resort">
@@ -632,9 +637,10 @@
                                 <i class="bi bi-geo-alt-fill text-danger fs-5"></i>
                                 <div>
                                     <strong class="text-dark d-block">Adresse</strong>
-                                    <span class="text-muted">{{ config('hotel.address') }} — {{ config('hotel.city') }}, {{ config('hotel.country') }}</span>
+                                    <span class="text-muted">{{ $hotelSetting?->address ?? (config('hotel.address') . ' — ' . config('hotel.city') . ', ' . config('hotel.country')) }}</span>
                                 </div>
                             </li>
+
                             <li class="d-flex align-items-start gap-2 mb-3">
                                 <i class="bi bi-signpost-split-fill text-primary fs-5"></i>
                                 <div>
@@ -677,17 +683,33 @@
 
 
     <!-- Pied de Page -->
+    <!-- Pied de Page -->
     <footer class="footer-hotel py-4 mt-5">
         <div class="container">
             <div class="row align-items-center g-3 small">
                 <div class="col-md-6">
-                    <span class="fw-bold text-white"><i class="bi bi-building-fill text-warning me-2"></i>HOTEL MANAGER RESORT</span>
-                    <span class="d-block text-secondary mt-1">Abidjan, Côte d'Ivoire • Check-in dès 14h00 • Check-out jusqu'à 12h00</span>
+                    <div class="d-flex align-items-center gap-2">
+                        @if(!empty($hotelSetting?->logo_url))
+                            <img src="{{ $hotelSetting->logo_url }}" alt="Logo" class="rounded bg-white p-1" style="height: 28px; width: 28px; object-fit: contain;">
+                        @else
+                            <i class="bi bi-building-fill text-warning fs-5"></i>
+                        @endif
+                        <span class="fw-bold text-white">{{ strtoupper($hotelSetting?->hotel_name ?? config('hotel.name')) }}</span>
+                    </div>
+                    <span class="d-block text-secondary mt-1">
+                        {{ $hotelSetting?->address ?? "Abidjan, Côte d'Ivoire" }} • Check-in dès 14h00 • Check-out jusqu'à 12h00
+                    </span>
                 </div>
                 <div class="col-md-6 text-md-end text-secondary">
-                    <span><i class="bi bi-telephone-fill text-warning me-1"></i> +225 07 00 00 00 00</span>
+                    <span>
+                        <i class="bi bi-telephone-fill text-warning me-1"></i>
+                        {{ !empty($hotelSetting?->phones) ? implode(' / ', $hotelSetting->phones) : '+225 07 00 00 00 00' }}
+                    </span>
                     <span class="mx-2">•</span>
-                    <span><i class="bi bi-envelope-fill text-warning me-1"></i> reservation@hotelmanager.ci</span>
+                    <span>
+                        <i class="bi bi-envelope-fill text-warning me-1"></i>
+                        {{ $hotelSetting?->email ?? 'contact@hotelmanager.ci' }}
+                    </span>
                 </div>
             </div>
         </div>

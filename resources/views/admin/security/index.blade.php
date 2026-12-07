@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Sécurité, Rôles & Permissions - Hotel Manager')
+@section('title', 'Sécurité, Rôles & Permissions - ' . ($hotelSetting?->hotel_name ?? 'Hotel Manager'))
 
 @section('content')
 <div class="d-flex justify-content-between flex-wrap align-items-center pt-2 pb-3 mb-4 border-bottom">

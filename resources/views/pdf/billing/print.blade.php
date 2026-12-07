@@ -12,16 +12,32 @@
     </style>
 </head>
 <body>
+     @php
+        $setting = $hotelSetting ?? \App\Models\HotelSetting::current();
+    @endphp
     <div class="ticket">
-        <h2 class="text-center">HOTEL MANAGER</h2>
-        <p class="text-center">Abidjan, Côte d'Ivoire</p>
+        @if(!empty($setting->logo_url))
+            <div class="text-center" style="margin-bottom: 6px;">
+                <img src="{{ $setting->logo_url }}" alt="Logo" style="max-height: 55px; max-width: 160px; object-fit: contain;">
+            </div>
+        @endif
+        <h2 class="text-center" style="margin: 2px 0;">{{ strtoupper($setting->hotel_name ?? 'HOTEL MANAGER') }}</h2>
+        <p class="text-center" style="margin: 2px 0; font-size: 12px;">
+            {{ $setting->address ?? "Abidjan, Côte d'Ivoire" }}
+            @if(!empty($setting->phones))
+                <br>Tél : {{ implode(' / ', $setting->phones) }}
+            @endif
+            @if($setting->ncc || $setting->rccm)
+                <br>{{ $setting->ncc ? 'NCC: ' . $setting->ncc : '' }}{{ ($setting->ncc && $setting->rccm) ? ' • ' : '' }}{{ $setting->rccm ? 'RCCM: ' . $setting->rccm : '' }}
+            @endif
+        </p>
         <hr>
         <p><strong>RECU N° :</strong> {{ $billing->receipt_number }}</p>
         <p><strong>Date :</strong> {{ $billing->created_at ? $billing->created_at->format('d/m/Y H:i') : now()->format('d/m/Y H:i') }}</p>
         <p><strong>Règlement :</strong> {{ strtoupper(str_replace('_', ' ', $billing->payment_method)) }}</p>
         <hr>
-
         @php
+           
             // 1. Libellé lisible de la prestation
             $prestationLabel = match ($billing->service_type) {
                 'room_booking', 'reservation_deposit' => 'Hébergement Chambre',

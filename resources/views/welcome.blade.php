@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Tableau de Bord Statistique - Hotel Manager')
+@section('title', 'Tableau de Bord Statistique - ' . ($hotelSetting?->hotel_name ?? 'Hotel Manager'))
 
 @section('content')
 

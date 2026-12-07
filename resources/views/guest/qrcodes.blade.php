@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'QR Codes Chambres & Demandes Clients - Hotel Manager')
+@section('title', 'QR Codes Chambres & Demandes Clients - ' . ($hotelSetting?->hotel_name ?? 'Hotel Manager'))
 
 @section('content')
 <div class="container-fluid py-3">
@@ -81,7 +81,7 @@
             @endphp
             <div class="col-sm-6 col-md-4 col-lg-3">
                 <div class="card border shadow-sm rounded-4 text-center p-3 h-100 bg-white">
-                    <div class="fw-bold text-uppercase text-primary small mb-1">Hotel Manager Resort</div>
+                    <div class="fw-bold text-uppercase text-primary small mb-1">{{ strtoupper($hotelSetting?->hotel_name ?? 'HOTEL MANAGER RESORT') }}</div>
                     <h5 class="fw-bold text-dark mb-2">{{ $room->number }}</h5>
 
                     <!-- QR Code SVG généré localement par Laravel -->

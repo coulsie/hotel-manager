@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Attribution Carte RFID - Hotel Manager')
+@section('title', 'Attribution Carte RFID - ' . ($hotelSetting?->hotel_name ?? 'Hotel Manager'))
 
 @section('content')
 <!-- En-tête de la page -->

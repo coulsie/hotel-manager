@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Nouvelle Commande - Hotel Manager')
+@section('title', 'Nouvelle Commande - ' . ($hotelSetting?->hotel_name ?? 'Hotel Manager'))
 
 @section('content')
 <!-- En-tête de la page -->

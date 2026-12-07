@@ -41,7 +41,15 @@
 
         <!-- Logo ou Titre de l'établissement -->
         <div class="text-center mb-4 text-white">
-            <h2 class="fw-bold mb-1"><i class="bi bi-building-fill text-info me-2"></i>Hotel Manager</h2>
+            @if(!empty($hotelSetting?->logo_url))
+                <img src="{{ $hotelSetting->logo_url }}" alt="Logo" class="mb-3 rounded-3 bg-white p-2 shadow-sm" style="max-height: 75px; max-width: 180px; object-fit: contain;">
+            @endif
+            <h2 class="fw-bold mb-1">
+                @if(empty($hotelSetting?->logo_url))
+                    <i class="bi bi-building-fill text-info me-2"></i>
+                @endif
+                {{ $hotelSetting?->hotel_name ?? 'Hotel Manager' }}
+            </h2>
             <p class="text-light opacity-75 small text-uppercase" style="letter-spacing: 1px;">Portail d'Authentification Personnel</p>
         </div>
 

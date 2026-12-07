@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Gestion de la Galerie & Album - Hotel Manager')
+@section('title', 'Gestion de la Galerie & Album - ' . ($hotelSetting?->hotel_name ?? 'Hotel Manager'))
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center pt-3 pb-2 mb-4 border-bottom">

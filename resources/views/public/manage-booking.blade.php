@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Suivi de ma Réservation — Hotel Manager Resort</title>
+    <title>Suivi de ma Réservation — {{ $hotelSetting?->hotel_name ?? '{{ strtoupper($hotelSetting?->hotel_name ?? '{{ strtoupper($hotelSetting?->hotel_name ?? 'HOTEL MANAGER RESORT') }}') }} Resort' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="https://jsdelivr.net" media="print" onload="this.media='all'">
     <style>

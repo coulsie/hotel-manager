@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Hotel Manager')</title>
+    <title>@yield('title', $hotelSetting?->hotel_name ?? 'Hotel Manager')</title>
     <!-- Chargement de Bootstrap & Chart.js via Vite -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -141,10 +141,14 @@
 <body>
 
     <!-- Barre supérieure -->
-    <header class="navbar navbar-dark fixed-top navbar-custom flex-md-nowrap p-0">
-        <a class="navbar-brand col-md-3 col-lg-2 me-0 px-3 text-white" href="{{ url('/') }}">
-            <i class="bi bi-building-fill-check text-warning me-2 fs-4"></i>
-            <span>HOTEL <span class="text-info">MANAGER</span></span>
+      <header class="navbar navbar-dark fixed-top navbar-custom flex-md-nowrap p-0">
+        <a class="navbar-brand col-md-3 col-lg-2 me-0 px-3 text-white text-truncate" href="{{ url('/') }}" title="{{ $hotelSetting?->hotel_name ?? 'Hotel Manager' }}">
+            @if(!empty($hotelSetting?->logo_url))
+                <img src="{{ $hotelSetting->logo_url }}" alt="Logo" class="rounded me-2 bg-white p-1" style="height: 34px; width: 34px; object-fit: contain;">
+            @else
+                <i class="bi bi-building-fill-check text-warning me-2 fs-4"></i>
+            @endif
+            <span class="text-truncate">{{ strtoupper($hotelSetting?->hotel_name ?? 'HOTEL MANAGER') }}</span>
         </a>
 
         <!-- Bouton menu mobile -->
@@ -167,6 +171,7 @@
             </div>
         </div>
     </header>
+
 
     <div class="container-fluid">
         <div class="row">
@@ -520,7 +525,7 @@
                 </div>
 
                 <footer class="text-center text-muted small mt-4 pb-2 d-print-none">
-                    <strong>{{ \App\Models\HotelSetting::current()->hotel_name }}</strong> • Système de Gestion Hôtelière, Restauration, Billetterie & Sécurité IoT
+                    <strong>{{ $hotelSetting?->hotel_name ?? 'Hotel Manager Resort' }}</strong> • Système de Gestion Hôtelière, Restauration, Billetterie & Sécurité IoT
                 </footer>
             </main>
         </div>

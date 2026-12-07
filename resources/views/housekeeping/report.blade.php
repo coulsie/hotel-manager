@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Rapport & Audit Gouvernance - Hotel Manager')
+@section('title', 'Rapport & Audit Gouvernance - ' . ($hotelSetting?->hotel_name ?? 'Hotel Manager'))
 
 @section('content')
 <style>

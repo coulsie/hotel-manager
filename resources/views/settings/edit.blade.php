@@ -1,18 +1,24 @@
- @extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Paramètres de l\'Établissement & FNE - Hotel Manager')
+@section('title', 'Paramètres de l\'Établissement & FNE - ' . ($hotelSetting?->hotel_name ?? 'Hotel Manager'))
 
 @section('content')
 <!-- En-tête de la page -->
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-2 pb-3 mb-4 border-bottom">
+<div class="p-4 mb-4 rounded-4 text-white shadow-sm d-flex justify-content-between flex-wrap align-items-center gap-3"
+     style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #1d4ed8 100%);">
     <div>
-        <h1 class="h2 fw-bold text-dark mb-0">
-            <i class="bi bi-gear-fill text-primary me-2"></i>Paramètres de l'Établissement & FNE
+        <span class="badge bg-warning text-dark rounded-pill px-3 py-1 fw-bold mb-2 text-uppercase" style="font-size: 0.7rem;">
+            <i class="bi bi-sliders me-1"></i> Configuration Globale & Conformité DGI
+        </span>
+        <h1 class="h3 fw-bold mb-1">
+            <i class="bi bi-gear-fill text-warning me-2"></i>Paramètres de l'Établissement & FNE
         </h1>
-        <p class="text-muted small mb-0 mt-1">Configurez l'identité de l'hôtel, les mentions légales (DGI Côte d'Ivoire) et la Facture Normalisée Électronique</p>
+        <p class="text-white-50 small mb-0">
+            Personnalisez l'identité visuelle de votre hôtel, vos paramètres fiscaux (TVA, taxe de séjour) et la liaison API DGI Côte d'Ivoire.
+        </p>
     </div>
-    <a href="{{ route('billing.index') }}" class="btn btn-outline-dark rounded-pill px-4 fw-bold shadow-sm">
-        <i class="bi bi-arrow-left me-1"></i> Retour Facturation
+    <a href="{{ route('billing.index') }}" class="btn btn-light rounded-pill px-4 fw-bold shadow-sm">
+        <i class="bi bi-arrow-left me-1 text-primary"></i> Retour Facturation
     </a>
 </div>
 
@@ -20,6 +26,13 @@
 @if(session('success'))
     <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm rounded-4 mb-4" role="alert">
         <i class="bi bi-check-circle-fill me-2 fs-5"></i><strong>{{ session('success') }}</strong>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+@endif
+
+@if(session('error'))
+    <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-4 mb-4" role="alert">
+        <i class="bi bi-exclamation-octagon-fill me-2 fs-5"></i><strong>{{ session('error') }}</strong>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 @endif
@@ -43,50 +56,94 @@
     <!-- ===================================================================== -->
     <!-- 1. IDENTITÉ ET COORDONNÉES GÉNÉRALES                                  -->
     <!-- ===================================================================== -->
-    <div class="card shadow border-0 rounded-4 overflow-hidden mb-4">
-        <div class="card-header text-white fw-bold py-3 px-4" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);">
-            <i class="bi bi-building-fill text-warning me-2 fs-5"></i>1. Identité & Coordonnées de l'Hôtel
+    <div class="card shadow-sm border-0 rounded-4 overflow-hidden mb-4">
+        <div class="card-header text-white fw-bold py-3 px-4 d-flex align-items-center justify-content-between"
+             style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);">
+            <span><i class="bi bi-building-fill text-warning me-2 fs-5"></i>1. Identité & Coordonnées de l'Établissement</span>
+            <span class="badge bg-white bg-opacity-25 text-white rounded-pill px-3">En-têtes & PDF</span>
         </div>
-        <div class="card-body p-4">
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label for="hotel_name" class="form-label fw-bold small text-uppercase">Nom de l'établissement *</label>
-                    <input type="text" name="hotel_name" id="hotel_name" class="form-control"
-                           value="{{ old('hotel_name', $setting->hotel_name) }}" required>
-                </div>
+        <div class="card-body p-4 bg-white">
+            <div class="row g-4">
+                <!-- Colonne gauche : champs texte -->
+                <div class="col-lg-8">
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <label for="hotel_name" class="form-label fw-bold small text-uppercase text-primary">Nom de l'établissement *</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-primary-subtle text-primary border-primary-subtle"><i class="bi bi-building"></i></span>
+                                <input type="text" name="hotel_name" id="hotel_name" class="form-control fw-bold border-primary-subtle"
+                                       value="{{ old('hotel_name', $setting->hotel_name) }}" required>
+                            </div>
+                        </div>
 
-                <div class="col-md-6">
-                    <label for="email" class="form-label fw-bold small text-uppercase">Adresse E-mail</label>
-                    <input type="email" name="email" id="email" class="form-control"
-                           value="{{ old('email', $setting->email) }}" placeholder="contact@hotel.ci">
-                </div>
+                        <div class="col-md-6">
+                            <label for="email" class="form-label fw-bold small text-uppercase text-secondary">Adresse E-mail officielle</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-envelope-fill text-primary"></i></span>
+                                <input type="email" name="email" id="email" class="form-control"
+                                       value="{{ old('email', $setting->email) }}" placeholder="contact@hotel.ci">
+                            </div>
+                        </div>
 
-                <div class="col-md-6">
-                    <label for="website" class="form-label fw-bold small text-uppercase">Site Web</label>
-                    <input type="url" name="website" id="website" class="form-control"
-                           value="{{ old('website', $setting->website) }}" placeholder="https://hotel.ci">
-                </div>
+                        <div class="col-md-6">
+                            <label for="website" class="form-label fw-bold small text-uppercase text-secondary">Site Web</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-globe2 text-primary"></i></span>
+                                <input type="url" name="website" id="website" class="form-control"
+                                       value="{{ old('website', $setting->website) }}" placeholder="https://hotel.ci">
+                            </div>
+                        </div>
 
-                <div class="col-md-6">
-                    <label for="logo" class="form-label fw-bold small text-uppercase">Logo de l'hôtel (Factures PDF)</label>
-                    <div class="d-flex align-items-center gap-3">
-                        @if($setting->logo_url)
-                            <img src="{{ $setting->logo_url }}" alt="Logo" class="rounded border p-1 bg-light" style="height: 45px; width: 45px; object-fit: contain;">
-                        @endif
-                        <input type="file" name="logo" id="logo" class="form-control" accept="image/png,image/jpeg,image/webp">
+                        <div class="col-12">
+                            <label for="address" class="form-label fw-bold small text-uppercase text-secondary">Adresse géographique</label>
+                            <textarea name="address" id="address" rows="2" class="form-control"
+                                      placeholder="Cocody Riviera, Abidjan, Côte d'Ivoire">{{ old('address', $setting->address) }}</textarea>
+                        </div>
                     </div>
                 </div>
 
-                <div class="col-12">
-                    <label for="address" class="form-label fw-bold small text-uppercase">Adresse géographique</label>
-                    <textarea name="address" id="address" rows="2" class="form-control"
-                              placeholder="Cocody Riviera, Abidjan, Côte d'Ivoire">{{ old('address', $setting->address) }}</textarea>
+                <!-- Colonne droite : Aperçu en direct du Logo -->
+                <div class="col-lg-4">
+                    <div class="h-100 p-3 rounded-4 border border-primary-subtle d-flex flex-column align-items-center justify-content-center text-center"
+                         style="background-color: #f8fafc;">
+                        <label for="logo" class="form-label fw-bold small text-uppercase text-primary mb-2">
+                            <i class="bi bi-image me-1"></i>Logo Officiel de l'Hôtel
+                        </label>
+
+                        <div class="position-relative mb-3 d-flex align-items-center justify-content-center bg-white rounded-4 border shadow-sm p-2"
+                             style="width: 140px; height: 140px;">
+                            <img id="logoPreviewImg"
+                                 src="{{ $setting->logo_url ?? '' }}"
+                                 alt="Aperçu du logo"
+                                 class="img-fluid rounded-3 {{ $setting->logo_url ? '' : 'd-none' }}"
+                                 style="max-height: 120px; max-width: 120px; object-fit: contain;">
+
+                            <div id="logoPlaceholder" class="text-muted {{ $setting->logo_url ? 'd-none' : '' }}">
+                                <i class="bi bi-building-add fs-1 text-primary opacity-50 d-block mb-1"></i>
+                                <span class="small">Aucun logo</span>
+                            </div>
+
+                            <span id="logoNewBadge" class="badge bg-warning text-dark position-absolute top-0 start-50 translate-middle rounded-pill shadow-sm d-none">
+                                Nouvel aperçu
+                            </span>
+                        </div>
+
+                        <input type="file" name="logo" id="logo" class="form-control form-control-sm mb-2"
+                               accept="image/png,image/jpeg,image/webp">
+
+                        <div class="d-flex align-items-center justify-content-center gap-2">
+                            <span class="text-muted" style="font-size: 0.72rem;">PNG, JPG ou WEBP (Max 2 Mo)</span>
+                            <button type="button" id="resetLogoBtn" class="btn btn-link btn-sm text-danger p-0 text-decoration-none d-none" style="font-size: 0.75rem;">
+                                Annuler
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
                 {{-- Téléphones dynamiques --}}
-                <div class="col-12 mt-3">
+                <div class="col-12 pt-2 border-top">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <label class="form-label fw-bold small text-uppercase mb-0">Numéros de téléphone</label>
+                        <label class="form-label fw-bold small text-uppercase text-secondary mb-0">Numéros de téléphone affichés sur les reçus</label>
                         <button type="button" id="addPhoneBtn" class="btn btn-sm btn-outline-primary rounded-pill fw-bold px-3">
                             <i class="bi bi-plus-lg me-1"></i> Ajouter un numéro
                         </button>
@@ -112,51 +169,53 @@
         </div>
     </div>
 
-        <!-- ===================================================================== -->
-    <!-- 2. IDENTIFIANTS FISCAUX ET BANCAIRES (CÔTE D'IVOIRE)                  -->
     <!-- ===================================================================== -->
-    <div class="card shadow border-0 rounded-4 overflow-hidden mb-4">
-        <div class="card-header text-white fw-bold py-3 px-4" style="background: linear-gradient(135deg, #065f46 0%, #059669 100%);">
-            <i class="bi bi-bank2 text-warning me-2 fs-5"></i>2. Mentions Légales, Fiscales & Comptes Bancaires (RIB)
+    <!-- 2. IDENTIFIANTS FISCAUX, FISCALITÉ & BANQUES (CÔTE D'IVOIRE)          -->
+    <!-- ===================================================================== -->
+    <div class="card shadow-sm border-0 rounded-4 overflow-hidden mb-4">
+        <div class="card-header text-white fw-bold py-3 px-4 d-flex align-items-center justify-content-between"
+             style="background: linear-gradient(135deg, #065f46 0%, #059669 100%);">
+            <span><i class="bi bi-bank2 text-warning me-2 fs-5"></i>2. Mentions Légales, Fiscalité Hôtelière & Comptes Bancaires (RIB)</span>
+            <span class="badge bg-white bg-opacity-25 text-white rounded-pill px-3">DGI & Taxes</span>
         </div>
-        <div class="card-body p-4">
+        <div class="card-body p-4 bg-white">
             <div class="row g-3">
                 <div class="col-md-6">
-                    <label for="ncc" class="form-label fw-bold small text-uppercase">Numéro de Compte Contribuable (NCC)</label>
-                    <input type="text" name="ncc" id="ncc" class="form-control fw-bold"
+                    <label for="ncc" class="form-label fw-bold small text-uppercase text-success">Numéro de Compte Contribuable (NCC)</label>
+                    <input type="text" name="ncc" id="ncc" class="form-control fw-bold border-success-subtle"
                            value="{{ old('ncc', $setting->ncc) }}" placeholder="Ex: 1845920 K">
                 </div>
 
                 <div class="col-md-6">
-                    <label for="rccm" class="form-label fw-bold small text-uppercase">Registre du Commerce (RCCM)</label>
-                    <input type="text" name="rccm" id="rccm" class="form-control fw-bold"
+                    <label for="rccm" class="form-label fw-bold small text-uppercase text-success">Registre du Commerce (RCCM)</label>
+                    <input type="text" name="rccm" id="rccm" class="form-control fw-bold border-success-subtle"
                            value="{{ old('rccm', $setting->rccm) }}" placeholder="Ex: CI-ABJ-2023-B-45890">
                 </div>
 
                 <div class="col-md-6">
-                    <label for="vat_rate" class="form-label fw-bold small text-uppercase">Taux de TVA applicable (%) *</label>
+                    <label for="vat_rate" class="form-label fw-bold small text-uppercase text-secondary">Taux de TVA applicable (%) *</label>
                     <div class="input-group">
                         <input type="number" step="0.01" min="0" max="100" name="vat_rate" id="vat_rate" class="form-control fw-bold"
                                value="{{ old('vat_rate', $setting->vat_rate ?? 18) }}" required>
-                        <span class="input-group-text fw-bold">%</span>
+                        <span class="input-group-text fw-bold bg-success-subtle text-success">%</span>
                     </div>
                     <div class="form-text small">Taux normal en Côte d'Ivoire : 18 % (mettre 0 si établissement exonéré).</div>
                 </div>
 
                 <div class="col-md-6">
-                    <label for="tourist_tax_per_night" class="form-label fw-bold small text-uppercase">Taxe Touristique / Séjour par nuit (FCFA) *</label>
+                    <label for="tourist_tax_per_night" class="form-label fw-bold small text-uppercase text-secondary">Taxe Touristique / Séjour par nuit (FCFA) *</label>
                     <div class="input-group">
                         <input type="number" step="1" min="0" name="tourist_tax_per_night" id="tourist_tax_per_night" class="form-control fw-bold"
                                value="{{ old('tourist_tax_per_night', $setting->tourist_tax_per_night ?? 0) }}" required>
-                        <span class="input-group-text fw-bold">FCFA / nuit</span>
+                        <span class="input-group-text fw-bold bg-success-subtle text-success">FCFA / nuit</span>
                     </div>
                     <div class="form-text small">Montant fixe par nuitée (exonéré de TVA) selon le classement de l'hôtel.</div>
                 </div>
 
                 {{-- Comptes bancaires dynamiques --}}
-                <div class="col-12 mt-3">
+                <div class="col-12 mt-3 pt-2 border-top">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <label class="form-label fw-bold small text-uppercase mb-0">Comptes bancaires affichés en pied de facture (RIB / IBAN)</label>
+                        <label class="form-label fw-bold small text-uppercase text-secondary mb-0">Comptes bancaires affichés en pied de facture (RIB / IBAN)</label>
                         <button type="button" id="addBankBtn" class="btn btn-sm btn-outline-success rounded-pill fw-bold px-3">
                             <i class="bi bi-plus-lg me-1"></i> Ajouter un compte bancaire
                         </button>
@@ -166,9 +225,9 @@
                             $banks = old('bank_accounts', !empty($setting->bank_accounts) ? $setting->bank_accounts : [['bank' => '', 'iban' => '']]);
                         @endphp
                         @foreach($banks as $index => $account)
-                            <div class="row g-2 align-items-center bank-row bg-light p-2 rounded-3 border">
+                            <div class="row g-2 align-items-center bank-row p-2 rounded-3 border" style="background-color: #f0fdf4;">
                                 <div class="col-md-4">
-                                    <input type="text" name="bank_accounts[{{ $index }}][bank]" class="form-control form-control-sm"
+                                    <input type="text" name="bank_accounts[{{ $index }}][bank]" class="form-control form-control-sm fw-semibold"
                                            value="{{ $account['bank'] ?? '' }}" placeholder="Banque (ex: NSIA Banque, SGBCI)">
                                 </div>
                                 <div class="col-md-7">
@@ -191,7 +250,7 @@
     <!-- ===================================================================== -->
     <!-- 3. PARAMÈTRES API FNE (DGI CÔTE D'IVOIRE)                             -->
     <!-- ===================================================================== -->
-    <div class="card shadow border-0 rounded-4 overflow-hidden mb-4">
+    <div class="card shadow-sm border-0 rounded-4 overflow-hidden mb-4">
         <div class="card-header text-white fw-bold py-3 px-4 d-flex justify-content-between align-items-center"
              style="background: linear-gradient(135deg, #0f172a 0%, #312e81 100%);">
             <span><i class="bi bi-qr-code-scan text-warning me-2 fs-5"></i>3. Configuration Facture Normalisée Électronique (API FNE - DGI)</span>
@@ -201,10 +260,10 @@
                 <label class="form-check-label text-white fw-bold ms-2" for="fne_enabled">Activer FNE</label>
             </div>
         </div>
-        <div class="card-body p-4">
+        <div class="card-body p-4 bg-white">
             <div class="row g-3">
                 <div class="col-md-6">
-                    <label for="fne_mode" class="form-label fw-bold small text-uppercase">Environnement d'exécution *</label>
+                    <label for="fne_mode" class="form-label fw-bold small text-uppercase text-secondary">Environnement d'exécution *</label>
                     <select name="fne_mode" id="fne_mode" class="form-select fw-bold" required>
                         <option value="mock" {{ old('fne_mode', $setting->fne_mode) === 'mock' ? 'selected' : '' }}>🧪 Simulation locale (Mock - Tests internes)</option>
                         <option value="sandbox" {{ old('fne_mode', $setting->fne_mode) === 'sandbox' ? 'selected' : '' }}>🛠️ Homologation DGI (Sandbox)</option>
@@ -213,40 +272,41 @@
                 </div>
 
                 <div class="col-md-6">
-                    <label for="fne_point_of_sale" class="form-label fw-bold small text-uppercase">Point de vente / Identifiant Caisse *</label>
+                    <label for="fne_point_of_sale" class="form-label fw-bold small text-uppercase text-secondary">Point de vente / Identifiant Caisse *</label>
                     <input type="text" name="fne_point_of_sale" id="fne_point_of_sale" class="form-control fw-bold"
                            value="{{ old('fne_point_of_sale', $setting->fne_point_of_sale) }}" required placeholder="CAISSE-01">
                 </div>
 
                 <div class="col-md-6">
-                    <label for="fne_api_url" class="form-label fw-bold small text-uppercase">URL de l'API FNE (DGI)</label>
+                    <label for="fne_api_url" class="form-label fw-bold small text-uppercase text-secondary">URL de l'API FNE (DGI)</label>
                     <input type="url" name="fne_api_url" id="fne_api_url" class="form-control"
-                           value="{{ old('fne_api_url', $setting->fne_api_url) }}" placeholder="https://dgi.gouv.ci">
+                           value="{{ old('fne_api_url', $setting->fne_api_url) }}" placeholder="http://54.247.95.218">
                 </div>
 
                 <div class="col-md-6">
-                    <label for="fne_api_key" class="form-label fw-bold small text-uppercase">Clé API / Token Bearer DGI</label>
-                    <input type="password" name="fne_api_key" id="fne_api_key" class="form-control" autocomplete="new-password"
-                           placeholder="{{ $setting->fne_api_key ? '•••••••••••••••• (Clé enregistrée)' : 'Collez votre clé API DGI' }}">
-                    <div class="form-text small">Chiffrée en base de données. Laissez vide pour conserver la clé actuelle.</div>
+                    <label for="fne_api_key" class="form-label fw-bold small text-uppercase text-secondary">
+                        Clé API DGI (Bearer Token)
+                        @if($setting->fne_api_key)
+                            <span class="badge bg-success-subtle text-success border border-success ms-1">Clé enregistrée</span>
+                        @endif
+                    </label>
+                    <input type="password" name="fne_api_key" id="fne_api_key" class="form-control font-monospace"
+                           placeholder="{{ $setting->fne_api_key ? '•••••••••••••••••••••••• (laisser vide pour conserver)' : 'Collez votre clé API fournie par la DGI' }}">
                 </div>
-            </div>
 
-            {{-- Zone de test de connexion FNE --}}
-            <div class="mt-4 pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-3">
-                <div class="d-flex align-items-center gap-2">
-                    <button type="button" id="testFneBtn" class="btn btn-outline-dark rounded-pill px-4 fw-bold shadow-sm">
-                        <i class="bi bi-wifi me-1 text-primary"></i> Tester la connexion FNE
+                <div class="col-12 pt-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div id="testFneResult" class="small">
+                        <span class="text-muted"><i class="bi bi-info-circle me-1"></i>Enregistrez vos paramètres avant de lancer un test de liaison DGI.</span>
+                    </div>
+                    <button type="button" id="testFneBtn" class="btn btn-outline-primary rounded-pill fw-bold px-4">
+                        <i class="bi bi-plug-fill me-1"></i> Tester la connexion FNE
                     </button>
-                    <span class="text-muted small">Enregistrez vos modifications avant de tester.</span>
                 </div>
-                <div id="testFneResult"></div>
             </div>
         </div>
     </div>
 
-    {{-- Bouton final d'enregistrement --}}
-        {{-- Section Archivage & Sauvegarde + Enregistrement --}}
+    {{-- Section Archivage & Sauvegarde + Enregistrement --}}
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-5">
         @role('admin')
         <a href="{{ route('settings.backup.download') }}" class="btn btn-outline-success btn-lg rounded-pill px-4 fw-bold shadow-sm">
@@ -258,12 +318,48 @@
             <i class="bi bi-check2-circle me-2"></i> Enregistrer tous les paramètres
         </button>
     </div>
-
-
 </form>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    // 0. Aperçu en direct du logo sélectionné
+    const logoInput       = document.getElementById('logo');
+    const logoPreviewImg  = document.getElementById('logoPreviewImg');
+    const logoPlaceholder = document.getElementById('logoPlaceholder');
+    const logoNewBadge    = document.getElementById('logoNewBadge');
+    const resetLogoBtn    = document.getElementById('resetLogoBtn');
+    const originalLogoSrc = logoPreviewImg ? logoPreviewImg.getAttribute('src') : '';
+
+    if (logoInput) {
+        logoInput.addEventListener('change', function () {
+            const file = this.files && this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    logoPreviewImg.src = e.target.result;
+                    logoPreviewImg.classList.remove('d-none');
+                    logoPlaceholder.classList.add('d-none');
+                    logoNewBadge.classList.remove('d-none');
+                    resetLogoBtn.classList.remove('d-none');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        resetLogoBtn.addEventListener('click', function () {
+            logoInput.value = '';
+            logoNewBadge.classList.add('d-none');
+            resetLogoBtn.classList.add('d-none');
+            if (originalLogoSrc) {
+                logoPreviewImg.src = originalLogoSrc;
+            } else {
+                logoPreviewImg.src = '';
+                logoPreviewImg.classList.add('d-none');
+                logoPlaceholder.classList.remove('d-none');
+            }
+        });
+    }
+
     // 1. Gestion dynamique des numéros de téléphone
     const phonesContainer = document.getElementById('phonesContainer');
     document.getElementById('addPhoneBtn').addEventListener('click', function () {
@@ -294,10 +390,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.getElementById('addBankBtn').addEventListener('click', function () {
         const row = document.createElement('div');
-        row.className = 'row g-2 align-items-center bank-row bg-light p-2 rounded-3 border';
+        row.className = 'row g-2 align-items-center bank-row p-2 rounded-3 border';
+        row.style.backgroundColor = '#f0fdf4';
         row.innerHTML = `
             <div class="col-md-4">
-                <input type="text" name="bank_accounts[${bankIndex}][bank]" class="form-control form-control-sm"
+                <input type="text" name="bank_accounts[${bankIndex}][bank]" class="form-control form-control-sm fw-semibold"
                        placeholder="Banque (ex: NSIA Banque, SGBCI)">
             </div>
             <div class="col-md-7">

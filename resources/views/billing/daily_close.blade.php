@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Clôture de Caisse (Rapport Z) - Hotel Manager')
+@section('title', 'Clôture de Caisse (Rapport Z) - ' . ($hotelSetting?->hotel_name ?? 'Hotel Manager'))
 
 @section('content')
 <div class="d-flex justify-content-between flex-wrap align-items-center pt-2 pb-3 mb-4 border-bottom d-print-none gap-3">
@@ -110,7 +110,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <div class="p-4 rounded-4 border bg-white shadow-sm mb-4">
     <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
         <div>
-            <h4 class="fw-bold text-uppercase mb-0">HOTEL MANAGER RESORT</h4>
+            <h4 class="fw-bold text-uppercase mb-0">{{ strtoupper($hotelSetting?->hotel_name ?? 'HOTEL MANAGER RESORT') }}</h4>
             <small class="text-muted">Feuille de Clôture de Caisse • Service Comptabilité</small>
         </div>
         <div class="text-end">

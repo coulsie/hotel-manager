@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Dépenses & Petite Caisse - Hotel Manager')
+@section('title', 'Dépenses & Petite Caisse - ' . ($hotelSetting?->hotel_name ?? 'Hotel Manager'))
 
 @section('content')
 <div class="container-fluid py-3">

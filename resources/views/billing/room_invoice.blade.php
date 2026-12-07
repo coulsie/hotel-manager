@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Facture Chambre ' . $room->number . ' - Hotel Manager')
+@section('title', 'Facture Chambre ' . $room->number . ' - ' . ($hotelSetting?->hotel_name ?? 'Hotel Manager'))
 
 @section('content')
 @php

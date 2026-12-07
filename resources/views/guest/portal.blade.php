@@ -163,7 +163,7 @@
                     <i class="bi bi-door-open-fill me-1"></i> {{ $room->number }}
                 </span>
                 <span class="small fw-semibold text-uppercase tracking-wider text-info">
-                    <i class="bi bi-stars me-1"></i> Hotel Manager Resort
+                    <i class="bi bi-stars me-1"></i> {{ $hotelSetting?->hotel_name ?? 'Hotel Manager Resort' }}
                 </span>
             </div>
             <h3 class="fw-bold mb-1">Conciergerie & Room Service</h3>
@@ -394,7 +394,7 @@
                     </form>
                 </div>
 
-            
+
 
                 <!-- SERVICES RAPIDES GOUVERNANCE & ÉTAGE -->
                 <form action="{{ route('guest.request', $room->id) }}" method="POST" id="conciergeForm">
