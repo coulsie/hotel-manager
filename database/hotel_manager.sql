@@ -1,11 +1,11 @@
 -- phpMyAdmin SQL Dump
--- version 5.2.1
+-- version 5.2.3
 -- https://www.phpmyadmin.net/
 --
 -- Hôte : 127.0.0.1:3307
--- Généré le : lun. 07 déc. 2026 à 08:41
--- Version du serveur : 11.5.2-MariaDB
--- Version de PHP : 8.3.14
+-- Généré le : lun. 07 déc. 2026 à 10:42
+-- Version du serveur : 11.4.9-MariaDB
+-- Version de PHP : 8.3.28
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -116,7 +116,7 @@ CREATE TABLE IF NOT EXISTS `billings` (
   KEY `idx_billings_created_at` (`created_at`),
   KEY `idx_billings_status_created_at` (`status`,`created_at`),
   KEY `idx_billings_service_type` (`service_type`)
-) ENGINE=MyISAM AUTO_INCREMENT=64 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=67 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `billings`
@@ -182,7 +182,10 @@ INSERT INTO `billings` (`id`, `invoice_id`, `receipt_number`, `room_id`, `order_
 (60, NULL, 'REC-20261205-0002', 2, NULL, NULL, NULL, 'room_booking', 55000.00, 'cash', 'completed', '2026-12-05 21:34:37', '2026-12-05 21:34:37'),
 (61, NULL, 'REC-20261205-0003', 2, NULL, NULL, NULL, 'room_booking', 95000.00, 'cash', 'completed', '2026-12-05 21:35:14', '2026-12-05 21:35:14'),
 (62, 13, 'REC-20261206-0001', 2, 10, NULL, NULL, 'restaurant', 114500.00, 'cash', 'completed', '2026-12-06 11:59:57', '2026-12-06 13:03:46'),
-(63, NULL, 'REC-20261206-0002', NULL, 11, NULL, NULL, 'restaurant', 87500.00, 'cash', 'completed', '2026-12-06 12:06:33', '2026-12-06 12:06:33');
+(63, NULL, 'REC-20261206-0002', NULL, 11, NULL, NULL, 'restaurant', 87500.00, 'cash', 'completed', '2026-12-06 12:06:33', '2026-12-06 12:06:33'),
+(64, 16, 'REC-20261207-0001', NULL, 12, NULL, NULL, 'restaurant', 59000.00, 'cash', 'completed', '2026-12-07 09:57:46', '2026-12-07 09:58:38'),
+(65, 17, 'REC-20261207-0002', NULL, NULL, NULL, NULL, 'pressing', 11000.00, 'cash', 'completed', '2026-12-07 10:04:20', '2026-12-07 10:05:59'),
+(66, 18, 'REC-20261207-0003', NULL, NULL, NULL, NULL, 'car_wash', 7500.00, 'cash', 'completed', '2026-12-07 10:07:06', '2026-12-07 10:07:49');
 
 -- --------------------------------------------------------
 
@@ -506,7 +509,7 @@ CREATE TABLE IF NOT EXISTS `extra_services` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `extra_services_room_id_foreign` (`room_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `extra_services`
@@ -517,7 +520,9 @@ INSERT INTO `extra_services` (`id`, `category`, `service_name`, `quantity`, `uni
 (2, 'car_wash', 'SUV', 2, 2500.00, 5000.00, 4, NULL, 'ready', 'paid', '2026-11-23 16:46:39', '2026-11-30 15:11:26'),
 (3, 'pressing', 'Ensemble costume', 3, 2000.00, 6000.00, 4, NULL, 'ready', 'paid', '2026-11-24 10:40:55', '2026-11-30 15:11:27'),
 (4, 'pressing', 'Pantalon', 5, 1000.00, 5000.00, 4, NULL, 'ready', 'paid', '2026-11-24 10:41:18', '2026-11-30 15:11:28'),
-(5, 'pressing', 'Chemise', 7, 1000.00, 7000.00, 4, NULL, 'ready', 'paid', '2026-11-24 10:41:29', '2026-11-30 15:11:29');
+(5, 'pressing', 'Chemise', 7, 1000.00, 7000.00, 4, NULL, 'ready', 'paid', '2026-11-24 10:41:29', '2026-11-30 15:11:29'),
+(6, 'pressing', 'Pantalon', 11, 1000.00, 11000.00, NULL, 'Touré Mamadou', 'pending', 'paid', '2026-12-07 10:04:14', '2026-12-07 10:04:20'),
+(7, 'car_wash', 'SUV', 3, 2500.00, 7500.00, NULL, 'Touré Mamadou', 'pending', 'paid', '2026-12-07 10:06:43', '2026-12-07 10:07:06');
 
 -- --------------------------------------------------------
 
@@ -629,14 +634,14 @@ CREATE TABLE IF NOT EXISTS `hotel_settings` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=MyISAM AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 --
 -- Déchargement des données de la table `hotel_settings`
 --
 
 INSERT INTO `hotel_settings` (`id`, `hotel_name`, `address`, `phones`, `email`, `website`, `logo`, `ncc`, `rccm`, `vat_rate`, `tourist_tax_per_night`, `bank_accounts`, `fne_enabled`, `fne_mode`, `fne_api_url`, `fne_api_key`, `fne_point_of_sale`, `created_at`, `updated_at`) VALUES
-(1, 'Grand Hôtel Lagune Abidjan', 'Boulevard de Marseille, Zone 4, Abidjan, Côte d\'Ivoire', '[\"+225 27 21 00 00 00\",\"+225 07 00 00 00 01\"]', 'reception@grandhotellagune.ci', 'https://grandhotellagune.ci', NULL, '1845920 K', 'CI-ABJ-2023-B-45890', 18.00, 1500.00, '[{\"bank\":\"NSIA Banque CI\",\"iban\":\"CI93 CI04 2012 3400 5678 9012 34\"},{\"bank\":\"SGBCI\",\"iban\":\"CI93 CI00 8011 1100 2233 4455 66\"}]', 1, 'mock', NULL, NULL, 'CAISSE-01', '2026-12-05 00:12:43', '2026-12-06 12:48:07');
+(1, 'Grand Hôtel Lagune Abidjan', 'Boulevard Lagunaire, Cocody, Abidjan', '[\"\\u2022 +225 0707 58 43 96\",\"+225 05 84 36 58 58\"]', 'reception@grandhotellagune.ci', 'https://grandhotellagune.ci', 'logos/0tDj8iAXDQudFHakI8geiZDRACN4EiNKPqDXc1CT.jpg', '1948520 K', 'CI-ABJ-2026-B-12345', 18.00, 1500.00, '[{\"bank\":\"NSIA Banque CI\",\"iban\":\"CI93 CI04 2012 3400 5678 9012 34\"},{\"bank\":\"SGBCI\",\"iban\":\"CI93 CI00 8011 1100 2233 4455 66\"}]', 1, 'mock', NULL, NULL, 'CAISSE-01', '2026-12-05 00:12:43', '2026-12-07 10:22:23');
 
 -- --------------------------------------------------------
 
@@ -772,16 +777,16 @@ CREATE TABLE IF NOT EXISTS `invoices` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `invoices_invoice_number_unique` (`invoice_number`),
-  UNIQUE KEY `invoices_fne_reference_unique` (`fne_reference`),
+  UNIQUE KEY `invoices_invoice_number_unique` (`invoice_number`) USING HASH,
+  UNIQUE KEY `invoices_fne_reference_unique` (`fne_reference`) USING HASH,
   KEY `invoices_parent_invoice_id_foreign` (`parent_invoice_id`),
   KEY `invoices_reservation_id_index` (`reservation_id`),
   KEY `invoices_fne_status_index` (`fne_status`),
   KEY `idx_invoices_created_at` (`created_at`),
   KEY `idx_invoices_fne_certified_at` (`fne_certified_at`),
   KEY `idx_invoices_fne_status` (`fne_status`),
-  KEY `idx_invoices_client_ncc` (`client_ncc`)
-) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+  KEY `idx_invoices_client_ncc` (`client_ncc`(250))
+) ENGINE=MyISAM AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 --
 -- Déchargement des données de la table `invoices`
@@ -802,7 +807,10 @@ INSERT INTO `invoices` (`id`, `invoice_number`, `reservation_id`, `user_id`, `ca
 (12, 'FAC-20261206-7575', NULL, 1, 'Admin', 'Table n° Table 4', NULL, NULL, NULL, 'B2C', 74152.54, 13347.46, 0.00, 87500.00, 'cash', 'certified', 'FNE-MOCK-20261206-WPVOCVFT', 'abb62f05-c3f3-41de-a91b-79c604856dd2', 'https://dgi.gouv.ciabb62f05-c3f3-41de-a91b-79c604856dd2', NULL, 'CAISSE-01', '2026-12-06 12:51:34', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261206-WPVOCVFT\",\"token\":\"abb62f05-c3f3-41de-a91b-79c604856dd2\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ciabb62f05-c3f3-41de-a91b-79c604856dd2\",\"ncc\":\"1845920 K\",\"certified_at\":\"2026-12-06T12:51:34+00:00\"}', NULL, NULL, 0, '2026-12-06 12:51:34', '2026-12-06 12:51:34'),
 (13, 'FAC-20261206-5465', NULL, 1, 'Admin', 'Jules Yéboua', NULL, NULL, NULL, 'B2C', 97033.90, 17466.10, 0.00, 114500.00, 'cash', 'certified', 'FNE-MOCK-20261206-VXQPC8WV', 'a5067934-b8ea-4c23-bee9-7f1e78c04be9', 'https://dgi.gouv.cia5067934-b8ea-4c23-bee9-7f1e78c04be9', NULL, 'CAISSE-01', '2026-12-06 13:03:46', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261206-VXQPC8WV\",\"token\":\"a5067934-b8ea-4c23-bee9-7f1e78c04be9\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.cia5067934-b8ea-4c23-bee9-7f1e78c04be9\",\"ncc\":\"1845920 K\",\"certified_at\":\"2026-12-06T13:03:46+00:00\"}', NULL, NULL, 0, '2026-12-06 13:03:46', '2026-12-06 13:03:46'),
 (14, 'FAC-20261206-2746', NULL, 1, 'Admin', 'Yoro Sylvanus', NULL, NULL, NULL, 'B2C', 386016.95, 69483.05, 0.00, 455500.00, 'cash', 'certified', 'FNE-MOCK-20261206-4LY8EWXW', '44a7f41c-463e-40fd-aab0-1fde7be6d05c', 'https://dgi.gouv.ci44a7f41c-463e-40fd-aab0-1fde7be6d05c', NULL, 'CAISSE-01', '2026-12-06 13:07:28', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261206-4LY8EWXW\",\"token\":\"44a7f41c-463e-40fd-aab0-1fde7be6d05c\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci44a7f41c-463e-40fd-aab0-1fde7be6d05c\",\"ncc\":\"1845920 K\",\"certified_at\":\"2026-12-06T13:07:28+00:00\"}', NULL, NULL, 0, '2026-12-06 13:07:28', '2026-12-06 13:07:28'),
-(15, 'FAC-20261206-9444', NULL, 1, 'Admin', 'Client Chambre Chambre 110', NULL, NULL, NULL, 'B2C', 386016.95, 69483.05, 0.00, 455500.00, 'wave', 'certified', 'FNE-MOCK-20261206-7F4EJOHX', '4189286a-4750-4e32-abb3-32df3da3fbc9', 'https://dgi.gouv.ci4189286a-4750-4e32-abb3-32df3da3fbc9', NULL, 'CAISSE-01', '2026-12-06 13:24:23', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261206-7F4EJOHX\",\"token\":\"4189286a-4750-4e32-abb3-32df3da3fbc9\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci4189286a-4750-4e32-abb3-32df3da3fbc9\",\"ncc\":\"1845920 K\",\"certified_at\":\"2026-12-06T13:24:23+00:00\"}', NULL, NULL, 0, '2026-12-06 13:24:23', '2026-12-06 13:24:23');
+(15, 'FAC-20261206-9444', NULL, 1, 'Admin', 'Client Chambre Chambre 110', NULL, NULL, NULL, 'B2C', 386016.95, 69483.05, 0.00, 455500.00, 'wave', 'certified', 'FNE-MOCK-20261206-7F4EJOHX', '4189286a-4750-4e32-abb3-32df3da3fbc9', 'https://dgi.gouv.ci4189286a-4750-4e32-abb3-32df3da3fbc9', NULL, 'CAISSE-01', '2026-12-06 13:24:23', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261206-7F4EJOHX\",\"token\":\"4189286a-4750-4e32-abb3-32df3da3fbc9\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci4189286a-4750-4e32-abb3-32df3da3fbc9\",\"ncc\":\"1845920 K\",\"certified_at\":\"2026-12-06T13:24:23+00:00\"}', NULL, NULL, 0, '2026-12-06 13:24:23', '2026-12-06 13:24:23'),
+(16, 'FAC-20261207-1073', NULL, 1, 'Admin', 'Table n° Salon VIP', NULL, NULL, NULL, 'B2C', 50000.00, 9000.00, 0.00, 59000.00, 'cash', 'certified', 'FNE-MOCK-20261207-IYOZYIL3', 'bfc1f303-9ccf-4680-9880-feaf03cd6920', 'https://dgi.gouv.cibfc1f303-9ccf-4680-9880-feaf03cd6920', NULL, 'CAISSE-01', '2026-12-07 09:58:38', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261207-IYOZYIL3\",\"token\":\"bfc1f303-9ccf-4680-9880-feaf03cd6920\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.cibfc1f303-9ccf-4680-9880-feaf03cd6920\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-07T09:58:38+00:00\"}', NULL, NULL, 0, '2026-12-07 09:58:38', '2026-12-07 09:58:38'),
+(17, 'FAC-20261207-8362', NULL, 1, 'Admin', 'Client Pressing Externe', NULL, NULL, NULL, 'B2C', 9322.03, 1677.97, 0.00, 11000.00, 'cash', 'certified', 'FNE-MOCK-20261207-T90HQK4H', 'dbaceded-79ca-4907-9600-94060fa6302d', 'https://dgi.gouv.cidbaceded-79ca-4907-9600-94060fa6302d', NULL, 'CAISSE-01', '2026-12-07 10:05:59', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261207-T90HQK4H\",\"token\":\"dbaceded-79ca-4907-9600-94060fa6302d\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.cidbaceded-79ca-4907-9600-94060fa6302d\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-07T10:05:59+00:00\"}', NULL, NULL, 0, '2026-12-07 10:05:59', '2026-12-07 10:05:59'),
+(18, 'FAC-20261207-6944', NULL, 1, 'Admin', 'Client Lavage Auto Externe', NULL, NULL, NULL, 'B2C', 6355.93, 1144.07, 0.00, 7500.00, 'cash', 'certified', 'FNE-MOCK-20261207-OPLKHXCJ', '859c2b80-1f46-41e6-91b1-454552ef7c51', 'https://dgi.gouv.ci859c2b80-1f46-41e6-91b1-454552ef7c51', NULL, 'CAISSE-01', '2026-12-07 10:07:49', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261207-OPLKHXCJ\",\"token\":\"859c2b80-1f46-41e6-91b1-454552ef7c51\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci859c2b80-1f46-41e6-91b1-454552ef7c51\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-07T10:07:49+00:00\"}', NULL, NULL, 0, '2026-12-07 10:07:49', '2026-12-07 10:07:49');
 
 -- --------------------------------------------------------
 
@@ -825,7 +833,7 @@ CREATE TABLE IF NOT EXISTS `invoice_items` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `invoice_items_invoice_id_foreign` (`invoice_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=MyISAM AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 --
 -- Déchargement des données de la table `invoice_items`
@@ -848,7 +856,10 @@ INSERT INTO `invoice_items` (`id`, `invoice_id`, `code`, `description`, `quantit
 (14, 12, 'RESTAURANT', 'Restauration & Bar (Reçu REC-20261206-0002)', 1.00, 74152.54, 0.00, '[\"TVA\"]', 74152.54, '2026-12-06 12:51:34', '2026-12-06 12:51:34'),
 (15, 13, 'RESTAURANT', 'Restauration & Bar (Reçu REC-20261206-0001)', 1.00, 97033.90, 0.00, '[\"TVA\"]', 97033.90, '2026-12-06 13:03:46', '2026-12-06 13:03:46'),
 (16, 14, 'ROOM_BOOKING', 'Hébergement Hôtel - Ch. Chambre 110 (Reçu REC-20261204-0009)', 1.00, 386016.95, 0.00, '[\"TVA\"]', 386016.95, '2026-12-06 13:07:28', '2026-12-06 13:07:28'),
-(17, 15, 'ROOM_BOOKING', 'Hébergement Hôtel - Ch. Chambre 110 (Reçu REC-20261204-0008)', 1.00, 386016.95, 0.00, '[\"TVA\"]', 386016.95, '2026-12-06 13:24:23', '2026-12-06 13:24:23');
+(17, 15, 'ROOM_BOOKING', 'Hébergement Hôtel - Ch. Chambre 110 (Reçu REC-20261204-0008)', 1.00, 386016.95, 0.00, '[\"TVA\"]', 386016.95, '2026-12-06 13:24:23', '2026-12-06 13:24:23'),
+(18, 16, 'RESTAURANT', 'Restauration & Bar (Reçu REC-20261207-0001)', 1.00, 50000.00, 0.00, '[\"TVA\"]', 50000.00, '2026-12-07 09:58:38', '2026-12-07 09:58:38'),
+(19, 17, 'PRESSING', 'Prestation Pressing & Blanchisserie (Reçu REC-20261207-0002)', 1.00, 9322.03, 0.00, '[\"TVA\"]', 9322.03, '2026-12-07 10:05:59', '2026-12-07 10:05:59'),
+(20, 18, 'CAR_WASH', 'Prestation Lavage Auto (Reçu REC-20261207-0003)', 1.00, 6355.93, 0.00, '[\"TVA\"]', 6355.93, '2026-12-07 10:07:49', '2026-12-07 10:07:49');
 
 -- --------------------------------------------------------
 
@@ -869,7 +880,7 @@ CREATE TABLE IF NOT EXISTS `issued_tickets` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=MyISAM AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 --
 -- Déchargement des données de la table `issued_tickets`
@@ -1122,7 +1133,7 @@ CREATE TABLE IF NOT EXISTS `orders` (
   KEY `orders_restaurant_table_id_foreign` (`restaurant_table_id`),
   KEY `orders_room_id_foreign` (`room_id`),
   KEY `room_id` (`room_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `orders`
@@ -1139,7 +1150,8 @@ INSERT INTO `orders` (`id`, `restaurant_table_id`, `room_id`, `total_amount`, `s
 (8, 7, 10, 29500.00, 'charged_to_room', '2026-12-04 15:38:36', '2026-12-04 15:38:36'),
 (9, 10, 16, 16000.00, 'paid', '2026-12-04 18:57:23', '2026-12-05 01:08:02'),
 (10, 13, 2, 114500.00, 'paid', '2026-12-06 11:59:12', '2026-12-06 11:59:57'),
-(11, 12, NULL, 87500.00, 'paid', '2026-12-06 12:06:01', '2026-12-06 12:06:33');
+(11, 12, NULL, 87500.00, 'paid', '2026-12-06 12:06:01', '2026-12-06 12:06:33'),
+(12, 13, NULL, 59000.00, 'paid', '2026-12-07 09:57:06', '2026-12-07 09:57:46');
 
 -- --------------------------------------------------------
 
@@ -1159,7 +1171,7 @@ CREATE TABLE IF NOT EXISTS `order_items` (
   PRIMARY KEY (`id`),
   KEY `order_items_order_id_foreign` (`order_id`),
   KEY `order_items_menu_item_id_foreign` (`menu_item_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=50 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=55 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `order_items`
@@ -1214,7 +1226,12 @@ INSERT INTO `order_items` (`id`, `order_id`, `menu_item_id`, `quantity`, `price_
 (46, 11, 2, 4, 6000.00, '2026-12-06 12:06:01', '2026-12-06 12:06:01'),
 (47, 11, 4, 3, 5000.00, '2026-12-06 12:06:01', '2026-12-06 12:06:01'),
 (48, 11, 5, 6, 5000.00, '2026-12-06 12:06:01', '2026-12-06 12:06:01'),
-(49, 11, 6, 3, 1500.00, '2026-12-06 12:06:01', '2026-12-06 12:06:01');
+(49, 11, 6, 3, 1500.00, '2026-12-06 12:06:01', '2026-12-06 12:06:01'),
+(50, 12, 1, 3, 3500.00, '2026-12-07 09:57:06', '2026-12-07 09:57:06'),
+(51, 12, 2, 2, 6000.00, '2026-12-07 09:57:06', '2026-12-07 09:57:06'),
+(52, 12, 3, 1, 7500.00, '2026-12-07 09:57:06', '2026-12-07 09:57:06'),
+(53, 12, 4, 4, 5000.00, '2026-12-07 09:57:06', '2026-12-07 09:57:06'),
+(54, 12, 6, 6, 1500.00, '2026-12-07 09:57:06', '2026-12-07 09:57:06');
 
 -- --------------------------------------------------------
 
@@ -1638,7 +1655,7 @@ CREATE TABLE IF NOT EXISTS `sessions` (
 --
 
 INSERT INTO `sessions` (`id`, `user_id`, `ip_address`, `user_agent`, `payload`, `last_activity`) VALUES
-('rvsXg854CRyYlhZk6CJIuHnv1fm6HMG5CDkgRrdq', 1, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiJRZTYzeGc4NHNjcnQ3dDRkMnVLbVlySXEzeHlGYXBBTm5sejBwNDcwIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwXC9zZXR0aW5nc1wvYmFja3VwXC9kb3dubG9hZCIsInJvdXRlIjoic2V0dGluZ3MuYmFja3VwLmRvd25sb2FkIn0sIl9mbGFzaCI6eyJvbGQiOltdLCJuZXciOltdfSwibG9naW5fd2ViXzU5YmEzNmFkZGMyYjJmOTQwMTU4MGYwMTRjN2Y1OGVhNGUzMDk4OWQiOjEsInBhc3N3b3JkX2hhc2hfd2ViIjoiNmFjZjU5MmNiNjU4OTUwNmRlN2E4YzhiYzA0MThkMDM1MmExZTk1ODg2NjA3ZDVhOTc4OTYwMjdlNDllNDdlZSJ9', 1796569809);
+('8WEppByPUqGJWWL2XgMvAIr42TkIaBMLwEJMyyhz', 1, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiJUQ2pZTTYzT0FGbThOZXRwN3FnMXVERG1zcmh1a0IyZHNSTTlmMzVwIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119LCJsb2dpbl93ZWJfNTliYTM2YWRkYzJiMmY5NDAxNTgwZjAxNGM3ZjU4ZWE0ZTMwOTg5ZCI6MSwicGFzc3dvcmRfaGFzaF93ZWIiOiI2YWNmNTkyY2I2NTg5NTA2ZGU3YThjOGJjMDQxOGQwMzUyYTFlOTU4ODY2MDdkNWE5Nzg5NjAyN2U0OWU0N2VlIn0=', 1796640063);
 
 -- --------------------------------------------------------
 
@@ -1895,22 +1912,6 @@ INSERT INTO `users` (`id`, `name`, `email`, `email_verified_at`, `password`, `re
 (1, 'Admin', 'admin@hotel.com', NULL, '$2y$12$YcLsejkb2dqmwyqT6WSiz.lNXIr2bJ7g.T1jQKjOhnJhBvSHgvADO', 'X7pYK3oOMYpKzCE1WT1SjStLSyh7TYXzzuevsoaHrGfZjefYE8ZKiYLi7BA1', '2026-10-31 09:07:47', '2026-11-11 09:03:14'),
 (2, 'Koné Nafata', 'nafie@gmail.com', NULL, '$2y$12$XM05cWyuEEjPsHuUVGrS9ucrDRHDAP3GuoH2MkreRMsAgcZoe2z/W', NULL, '2026-11-09 11:18:06', '2026-11-17 10:32:02'),
 (3, 'Coulibaly Youssef', 'youssef@yahoo.fr', NULL, '$2y$12$O5ng2kcBQvkdgGkdaYdKAeIQtUxduugJva2GLNnv7SL1Msd9ofAbW', NULL, '2026-11-17 09:23:23', '2026-11-17 09:23:23');
-
---
--- Contraintes pour les tables déchargées
---
-
---
--- Contraintes pour la table `invoices`
---
-ALTER TABLE `invoices`
-  ADD CONSTRAINT `invoices_parent_invoice_id_foreign` FOREIGN KEY (`parent_invoice_id`) REFERENCES `invoices` (`id`) ON DELETE SET NULL;
-
---
--- Contraintes pour la table `invoice_items`
---
-ALTER TABLE `invoice_items`
-  ADD CONSTRAINT `invoice_items_invoice_id_foreign` FOREIGN KEY (`invoice_id`) REFERENCES `invoices` (`id`) ON DELETE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
