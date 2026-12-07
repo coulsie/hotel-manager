@@ -8,6 +8,7 @@ use App\Models\ShowBooking;
 use App\Models\Room;
 use App\Models\User;
 use Illuminate\Http\Request;
+use App\Models\Billing;
 
 class ShowController extends Controller
 {
@@ -137,102 +138,133 @@ public function store(Request $request)
 
 
         // Traiter la réservation du billet avec multi-tarifs
- public function processShowBooking(Request $request)
-{
-    // 1. Validation conditionnelle rigoureuse
-    $request->validate([
-        'event_id'         => 'required|exists:events,id',
-        'beneficiary_type' => 'required|string|in:existing,manual',
-
-        // user_id est obligatoire UNIQUEMENT si le bénéficiaire est un client enregistré ("existing")
-        'user_id'          => 'required_if:beneficiary_type,existing|exclude_if:beneficiary_type,manual|nullable|exists:users,id',
-
-        // customer_name est obligatoire UNIQUEMENT si le bénéficiaire est saisi manuellement ("manual")
-        'customer_name'    => 'required_if:beneficiary_type,manual|exclude_if:beneficiary_type,existing|nullable|string|max:191',
-
-        'ticket_type'      => 'required|string',
-        'calculated_price' => 'required|numeric|min:0',
-        'charge_type'      => 'required|string|in:direct,room',
-        'room_id'          => 'required_if:charge_type,room|nullable|exists:rooms,id',
-    ]);
-
-    // 2. Récupération du spectacle (Event) et de sa salle physique (Venue)
-    $event = Event::with('venue')->findOrFail($request->event_id);
-    $venue = $event->venue;
-
-    // 🛑 3. RÉCUPÉRATION ET VÉRIFICATION DU STOCK D'UN TYPE DE TICKET SPÉCIFIQUE
-    // Liaison directe avec votre table event_tickets
-    $ticketStock = \App\Models\EventTicket::where('event_id', $event->id)
-        ->where('ticket_type', $request->ticket_type)
-        ->first();
-
-    if (!$ticketStock) {
-        return back()->withErrors(['ticket_type' => "Cette catégorie de tarification n'existe pas pour ce spectacle."])->withInput();
-    }
-
-    // Vérification s'il reste des places dans cette catégorie précise
-    if ($ticketStock->available_seats <= 0) {
-        return back()->withErrors(['ticket_type' => "Désolé, la catégorie [ " . strtoupper($request->ticket_type) . " ] est complète !"])->withInput();
-    }
-
-    // 4. Libellés propres pour le type de ticket
-    $ticketLabels = [
-        'populaire' => 'Populaire',
-        'honneurs'  => "Invité d'Honneur",
-        'vip'       => 'VIP / Privilège',
-        'gratuit'   => 'Invitation / Gratuit'
-    ];
-    $typeLibelle = $ticketLabels[$request->ticket_type] ?? strtoupper($request->ticket_type);
-
-    // 5. Détermination du nom à afficher dans le message de succès
-    $clientName = "Client Externe";
-    if ($request->beneficiary_type === 'existing') {
-        $user = User::find($request->user_id);
-        if ($user) {
-            $clientName = $user->name;
-        }
-    } else {
-        $clientName = $request->customer_name;
-    }
-
-    // 🛑 6. TRANSACTION SQL SÉCURISÉE : ÉVITE LES SURRÉSERVATIONS EN SIMULTANÉ
-    $seatNumber = '';
-    \DB::transaction(function () use ($event, $venue, $request, $ticketStock, &$seatNumber) {
-
-        // Décrémentation de -1 sur la ligne de ticket concernée
-        $ticketStock->decrement('available_seats');
-
-        // Attribution du numéro de siège dynamique basé sur les ventes de la catégorie
-        $seatNumber = 'S-' . ($ticketStock->total_capacity - $ticketStock->available_seats);
-
-        // Création de la réservation avec gestion des clés conditionnelles
-        ShowBooking::create([
-            'event_id'      => $event->id,
-            'show_id'       => $venue->id,
-            'user_id'       => $request->beneficiary_type === 'existing' ? $request->user_id : null,
-            'customer_name' => $request->beneficiary_type === 'manual' ? $request->customer_name : null,
-            'room_id'       => $request->charge_type === 'room' ? $request->room_id : null,
-            'status'        => $request->charge_type === 'room' ? 'charged_to_room' : 'confirmed',
-            'seat_number'   => $seatNumber,
-            'ticket_type'   => $request->ticket_type,
-            'amount_paid'   => $request->calculated_price,
+    // Traiter la réservation du billet avec multi-tarifs + Encaissement & Ticket QR Code
+        // Traiter la réservation multi-billets avec encaissement direct ou imputation chambre
+    public function processShowBooking(Request $request)
+    {
+        // 1. Validation conditionnelle rigoureuse (multi-catégories)
+        $request->validate([
+            'event_id'         => 'required|exists:events,id',
+            'beneficiary_type' => 'required|string|in:existing,manual',
+            'user_id'          => 'required_if:beneficiary_type,existing|exclude_if:beneficiary_type,manual|nullable|exists:users,id',
+            'customer_name'    => 'required_if:beneficiary_type,manual|exclude_if:beneficiary_type,existing|nullable|string|max:191',
+            'tickets'          => 'required|array',
+            'tickets.*'        => 'nullable|integer|min:0|max:1000',
+            'charge_type'      => 'required|string|in:direct,room',
+            'room_id'          => 'required_if:charge_type,room|nullable|exists:rooms,id',
+            'payment_method'   => 'nullable|string|max:50',
         ]);
-    });
 
-    // 7. Préparation du message de confirmation
-    $formattedPrice = number_format($request->calculated_price, 0, ',', ' ');
-    $msg = "Billet [{$typeLibelle}] émis avec succès pour {$clientName} (\"{$event->title}\"). Place : {$seatNumber} (Montant : {$formattedPrice} F CFA).";
 
-    if ($request->charge_type === 'room') {
+        // Filtrer uniquement les catégories avec quantité > 0
+        $selectedTickets = array_filter($request->input('tickets', []), fn ($qty) => (int) $qty > 0);
+
+        if (empty($selectedTickets)) {
+            return back()->withErrors(['tickets' => 'Veuillez sélectionner au moins 1 billet.'])->withInput();
+        }
+
+        // 2. Récupération du spectacle (Event) et de sa salle physique (Venue)
+        $event = Event::with('venue')->findOrFail($request->event_id);
+        $venue = $event->venue;
+
+        // 3. Vérification globale des stocks et calcul du montant total
+        $totalAmount   = 0;
+        $totalQuantity = 0;
+        $firstTicketId = null;
+
+        foreach ($selectedTickets as $ticketId => $qty) {
+            $qty = (int) $qty;
+            $ticketStock = \App\Models\EventTicket::where('event_id', $event->id)->findOrFail($ticketId);
+
+            if ($ticketStock->available_seats < $qty) {
+                return back()->withErrors([
+                    'tickets' => "Stock insuffisant pour la catégorie " . strtoupper($ticketStock->ticket_type) . " ({$ticketStock->available_seats} place(s) restante(s))."
+                ])->withInput();
+            }
+
+            if ($firstTicketId === null) {
+                $firstTicketId = $ticketStock->id;
+            }
+
+            $totalAmount   += (float) $ticketStock->price * $qty;
+            $totalQuantity += $qty;
+        }
+
+        // 4. Détermination du nom du client bénéficiaire
+        $clientName = 'Client Externe';
+        if ($request->beneficiary_type === 'existing') {
+            $user = User::find($request->user_id);
+            if ($user) {
+                $clientName = $user->name;
+            }
+        } else {
+            $clientName = $request->customer_name;
+        }
+
+        // 5. Transaction SQL sécurisée : décrémente les stocks, crée le reçu comptable et chaque billet lié
+        $seatNumbers = [];
+        $billing     = null;
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($event, $venue, $request, $selectedTickets, $clientName, $totalAmount, $firstTicketId, &$seatNumbers, &$billing) {
+            // Créer d'abord le reçu global Billing si paiement direct au guichet
+            if ($request->charge_type === 'direct') {
+                $billing = \App\Models\Billing::create([
+                    'receipt_number'  => \App\Models\Billing::generateReceiptNumber(),
+                    'room_id'         => null,
+                    'event_ticket_id' => $firstTicketId,
+                    'service_type'    => 'show_ticket',
+                    'amount_paid'     => $totalAmount,
+                    'payment_method'  => $request->input('payment_method', 'cash'),
+                    'status'          => 'completed',
+                ]);
+            }
+
+            // Générer chaque billet individuel avec son numéro de siège unique
+            foreach ($selectedTickets as $ticketId => $qty) {
+                $qty = (int) $qty;
+                $ticketStock = \App\Models\EventTicket::lockForUpdate()->findOrFail($ticketId);
+
+                for ($i = 0; $i < $qty; $i++) {
+                    $ticketStock->decrement('available_seats');
+                    $seat = strtoupper(substr($ticketStock->ticket_type, 0, 1)) . '-' . ($ticketStock->total_capacity - $ticketStock->available_seats);
+                    $seatNumbers[] = $seat;
+
+                    ShowBooking::create([
+                        'billing_id'    => $billing?->id,
+                        'event_id'      => $event->id,
+                        'show_id'       => $venue->id,
+                        'user_id'       => $request->beneficiary_type === 'existing' ? $request->user_id : null,
+                        'customer_name' => $clientName,
+                        'room_id'       => $request->charge_type === 'room' ? $request->room_id : null,
+                        'status'        => $request->charge_type === 'room' ? 'charged_to_room' : 'confirmed',
+                        'seat_number'   => $seat,
+                        'ticket_type'   => $ticketStock->ticket_type,
+                        'amount_paid'   => (float) $ticketStock->price,
+                    ]);
+                }
+            }
+        });
+
+        $seatsList = implode(', ', $seatNumbers);
+
+        // 6. Si règlement direct : ouvrir le Grand Livre des Recettes + ouvrir la planche des billets
+
+        if ($billing) {
+            return redirect()->route('public.ticket.receipt', ['billing' => $billing->id, 'from' => 'staff'])
+                ->with('success', "{$totalQuantity} billet(s) émis et encaissés pour {$clientName} (Places : {$seatsList}).");
+        }
+
+
+        // Sinon (imputation sur chambre) : retour au guichet avec message de confirmation
+        $formattedPrice = number_format($totalAmount, 0, ',', ' ');
+        $msg = "{$totalQuantity} billet(s) émis pour {$clientName} (\"{$event->title}\"). Places : {$seatsList} ({$formattedPrice} F CFA).";
         $room = Room::find($request->room_id);
         if ($room) {
-            $msg .= " Les frais ont été imputés sur la note de la chambre {$room->number}.";
+            $msg .= " Frais imputés sur la chambre {$room->number}.";
         }
+
+        return redirect()->route('bookings.shows.form')->with('success', $msg);
     }
-
-    return redirect()->route('bookings.shows.form')->with('success', $msg);
-}
-
 
 public function index()
 {

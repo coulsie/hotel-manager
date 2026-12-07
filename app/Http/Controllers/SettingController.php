@@ -7,13 +7,12 @@ use App\Services\FneService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\File;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
-
 
 class SettingController extends Controller
 {
@@ -59,24 +58,39 @@ class SettingController extends Controller
             'fne_api_url'       => ['nullable', 'url', 'max:255'],
             'fne_api_key'       => ['nullable', 'string'],
             'fne_point_of_sale' => ['required', 'string', 'max:50'],
+
+            // Paramètres Passerelle Paiement Électronique (CinetPay / PayDunya / Wave)
+            'payment_gateway_enabled'  => ['boolean'],
+            'payment_gateway_provider' => ['required', Rule::in(['cinetpay', 'paydunya', 'wave'])],
+            'payment_gateway_mode'     => ['required', Rule::in(['sandbox', 'production'])],
+            'payment_site_id'          => ['nullable', 'string', 'max:100'],
+            'payment_api_key'          => ['nullable', 'string'],
+            'payment_secret_key'       => ['nullable', 'string'],
         ]);
 
-        // Gestion de la case à cocher fne_enabled (non envoyée si décochée)
-        $validated['fne_enabled'] = $request->boolean('fne_enabled');
+        // Gestion des cases à cocher (non envoyées si décochées)
+        $validated['fne_enabled']             = $request->boolean('fne_enabled');
+        $validated['payment_gateway_enabled'] = $request->boolean('payment_gateway_enabled');
 
         // Nettoyage des numéros de téléphone vides
         $validated['phones'] = array_values(
-            array_filter($validated['phones'] ?? [], fn($phone) => !blank($phone))
+            array_filter($validated['phones'] ?? [], fn ($phone) => !blank($phone))
         );
 
         // Nettoyage des comptes bancaires vides
         $validated['bank_accounts'] = array_values(
-            array_filter($validated['bank_accounts'] ?? [], fn($acc) => !blank($acc['bank'] ?? null) || !blank($acc['iban'] ?? null))
+            array_filter($validated['bank_accounts'] ?? [], fn ($acc) => !blank($acc['bank'] ?? null) || !blank($acc['iban'] ?? null))
         );
 
-        // Ne pas écraser la clé API existante si le champ est laissé vide dans le formulaire
+        // Ne pas écraser les clés API/secrètes existantes si laissées vides
         if (blank($validated['fne_api_key'] ?? null)) {
             unset($validated['fne_api_key']);
+        }
+        if (blank($validated['payment_api_key'] ?? null)) {
+            unset($validated['payment_api_key']);
+        }
+        if (blank($validated['payment_secret_key'] ?? null)) {
+            unset($validated['payment_secret_key']);
         }
 
         // Gestion de l'upload du logo
@@ -118,7 +132,7 @@ class SettingController extends Controller
         $files = File::exists($backupDir) ? File::files($backupDir) : [];
 
         // Sélectionner le fichier ZIP le plus récent
-        usort($files, fn($a, $b) => $b->getMTime() <=> $a->getMTime());
+        usort($files, fn ($a, $b) => $b->getMTime() <=> $a->getMTime());
         $latestZip = $files[0] ?? null;
 
         if (!$latestZip) {

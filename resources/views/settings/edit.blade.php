@@ -306,6 +306,111 @@
         </div>
     </div>
 
+    <!-- ===================================================================== -->
+    <!-- 4. PASSERELLE DE PAIEMENT ÉLECTRONIQUE (MOBILE MONEY & CARTES)        -->
+    <!-- ===================================================================== -->
+    <div class="card shadow-sm border-0 rounded-4 overflow-hidden mb-4">
+        <div class="card-header text-white fw-bold py-3 px-4 d-flex justify-content-between align-items-center"
+             style="background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%);">
+            <span>
+                <i class="bi bi-credit-card-2-front-fill text-warning me-2 fs-5"></i>
+                4. Paiements Électroniques Automatiques (Mobile Money & Cartes Bancaires)
+            </span>
+            <div class="form-check form-switch m-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="payment_gateway_enabled"
+                       name="payment_gateway_enabled" value="1"
+                       {{ old('payment_gateway_enabled', $setting->payment_gateway_enabled) ? 'checked' : '' }}
+                       style="width: 2.8em; height: 1.4em; cursor: pointer;">
+                <label class="form-check-label text-white fw-bold ms-2" for="payment_gateway_enabled">Activer E-Banking</label>
+            </div>
+        </div>
+
+        <div class="card-body p-4 bg-white">
+            <div class="alert alert-info border-0 rounded-3 small mb-4 d-flex align-items-start gap-2">
+                <i class="bi bi-info-circle-fill fs-5 text-primary mt-1"></i>
+                <div>
+                    <strong>Détection automatique des règlements :</strong> Une fois votre compte marchand configuré, l'application détecte automatiquement à l'écran lorsqu'un client valide un paiement par <strong>Wave, Orange Money, MTN MoMo, Moov Money ou Carte Visa/Mastercard</strong>.
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="payment_gateway_provider" class="form-label fw-bold small text-uppercase text-primary">Agrégateur de Paiement *</label>
+                    <select name="payment_gateway_provider" id="payment_gateway_provider" class="form-select fw-bold" required>
+                        <option value="cinetpay" {{ old('payment_gateway_provider', $setting->payment_gateway_provider) === 'cinetpay' ? 'selected' : '' }}>
+                            🇨🇮 CinetPay (Wave, Orange, MTN, Moov + Visa/Mastercard)
+                        </option>
+                        <option value="paydunya" {{ old('payment_gateway_provider', $setting->payment_gateway_provider) === 'paydunya' ? 'selected' : '' }}>
+                            💳 PayDunya (Mobile Money + Cartes Bancaires)
+                        </option>
+                        <option value="wave" {{ old('payment_gateway_provider', $setting->payment_gateway_provider) === 'wave' ? 'selected' : '' }}>
+                            🐧 Wave Business API (Wave Direct)
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="payment_gateway_mode" class="form-label fw-bold small text-uppercase text-secondary">Environnement *</label>
+                    <select name="payment_gateway_mode" id="payment_gateway_mode" class="form-select fw-bold" required>
+                        <option value="sandbox" {{ old('payment_gateway_mode', $setting->payment_gateway_mode) === 'sandbox' ? 'selected' : '' }}>
+                            🧪 Mode Test / Sandbox (Simulations sans débit réel)
+                        </option>
+                        <option value="production" {{ old('payment_gateway_mode', $setting->payment_gateway_mode) === 'production' ? 'selected' : '' }}>
+                            🚀 Production Réelle (Encaissements clients)
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label for="payment_site_id" class="form-label fw-bold small text-uppercase text-secondary">Identifiant Marchand / Site ID</label>
+                    <input type="text" name="payment_site_id" id="payment_site_id" class="form-control font-monospace fw-bold"
+                           value="{{ old('payment_site_id', $setting->payment_site_id) }}" placeholder="Ex: 5874129">
+                </div>
+
+                <div class="col-md-4">
+                    <label for="payment_api_key" class="form-label fw-bold small text-uppercase text-secondary">
+                        Clé API (API Key)
+                        @if($setting->payment_api_key)
+                            <span class="badge bg-success-subtle text-success border border-success ms-1">Enregistrée</span>
+                        @endif
+                    </label>
+                    <input type="password" name="payment_api_key" id="payment_api_key" class="form-control font-monospace"
+                           placeholder="{{ $setting->payment_api_key ? '•••••••••••••••• (laisser vide pour conserver)' : 'Collez votre API Key' }}">
+                </div>
+
+                <div class="col-md-4">
+                    <label for="payment_secret_key" class="form-label fw-bold small text-uppercase text-secondary">
+                        Clé Secrète / Webhook Secret
+                        @if($setting->payment_secret_key)
+                            <span class="badge bg-success-subtle text-success border border-success ms-1">Enregistrée</span>
+                        @endif
+                    </label>
+                    <input type="password" name="payment_secret_key" id="payment_secret_key" class="form-control font-monospace"
+                           placeholder="{{ $setting->payment_secret_key ? '•••••••••••••••• (laisser vide pour conserver)' : 'Collez votre Secret Key' }}">
+                </div>
+
+                {{-- URL Webhook à copier dans le portail marchand --}}
+                <div class="col-12 mt-3 pt-3 border-top">
+                    <label class="form-label fw-bold small text-uppercase text-dark mb-1">
+                        <i class="bi bi-link-45deg text-primary me-1"></i>URL de Notification (Webhook) à renseigner sur votre compte marchand :
+                    </label>
+                    <div class="input-group input-group-sm">
+                        <input type="text" id="webhookUrlInput" class="form-control font-monospace bg-light text-dark fw-bold"
+                               value="{{ url('/api/webhooks/payment') }}" readonly>
+                        <button type="button" class="btn btn-outline-primary fw-bold px-3"
+                                onclick="navigator.clipboard.writeText(document.getElementById('webhookUrlInput').value); this.innerHTML='<i class=\'bi bi-check-lg\'></i> Copié !';">
+                            <i class="bi bi-clipboard me-1"></i> Copier l'URL
+                        </button>
+                    </div>
+                    <div class="form-text small">
+                        Copiez cette adresse et collez-la dans la rubrique <strong>URL de notification / Webhook</strong> de votre tableau de bord CinetPay, PayDunya ou Wave Business.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
     {{-- Section Archivage & Sauvegarde + Enregistrement --}}
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-5">
         @role('admin')

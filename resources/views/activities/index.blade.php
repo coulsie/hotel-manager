@@ -42,7 +42,9 @@
                     <i class="bi bi-cart-plus-fill text-warning me-2"></i>Enregistrer une Prestation
                 </div>
                 <div class="card-body p-4">
-                    <form action="{{ route('activities.book') }}" method="POST">
+
+                    <form action="{{ route('bookings.shows.save') }}" method="POST" target="_blank">
+
                         @csrf
 
                         <!-- Choix de la prestation -->
@@ -330,6 +332,10 @@
 </div>
 
 <script>
+    document.querySelector('form[action="{{ route('bookings.shows.save') }}"]')?.addEventListener('submit', function () {
+    setTimeout(() => window.location.reload(), 1500);
+});
+
     document.addEventListener('DOMContentLoaded', function () {
         const activitySelect = document.getElementById('activitySelect');
         const qtyInput = document.getElementById('activityQty');

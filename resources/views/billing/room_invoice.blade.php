@@ -153,6 +153,7 @@
                 @endif
 
                 <!-- 3. BLOC PRESSING & LAVAGE AUTO (INDÉPENDANT DE LA RESTAURATION) -->
+                                <!-- 3. BLOC PRESSING & LAVAGE AUTO -->
                 @if(isset($extraServices) && $extraServices->count() > 0)
                     @foreach($extraServices as $srv)
                         @php $grand_total += $srv->total_amount; @endphp
@@ -167,6 +168,21 @@
                             <td class="text-center">{{ $srv->quantity }}</td>
                             <td class="text-end">{{ number_format($srv->unit_price, 0, ',', ' ') }} F</td>
                             <td class="text-end pe-3 fw-bold text-dark">{{ number_format($srv->total_amount, 0, ',', ' ') }} F</td>
+                        </tr>
+                    @endforeach
+                @endif
+
+                <!-- 3 bis. BLOC ACTIVITÉS & SERVICES ANNEXES (PISCINE, SPA, NAVETTE...) -->
+                @if(isset($activityBookings) && $activityBookings->count() > 0)
+                    @foreach($activityBookings as $act)
+                        @php $grand_total += $act->total_amount; @endphp
+                        <tr>
+                            <td class="ps-3 text-dark">
+                                <i class="bi bi-water me-2 text-primary"></i>{{ ucfirst($act->activity_category ?? 'Activité') }} - {{ $act->activity_name }}
+                            </td>
+                            <td class="text-center">{{ $act->quantity }}</td>
+                            <td class="text-end">{{ number_format($act->unit_price, 0, ',', ' ') }} F</td>
+                            <td class="text-end pe-3 fw-bold text-dark">{{ number_format($act->total_amount, 0, ',', ' ') }} F</td>
                         </tr>
                     @endforeach
                 @endif
@@ -238,7 +254,7 @@
                 </div>
 
                 <!-- 2. Paiement Express Mobile Money par QR Code -->
-                @if($dueAmount > 0)
+                               @if($dueAmount > 0)
                     <div class="card border-0 shadow-sm rounded-4 overflow-hidden" style="border: 2px solid #0284c7 !important;">
                         <div class="card-header text-white fw-bold py-2 px-3 d-flex justify-content-between align-items-center"
                              style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);">
@@ -291,7 +307,7 @@
                                     </form>
                                 </div>
 
-                                                          <div class="col-sm-5 text-center">
+                                <div class="col-sm-5 text-center">
                                     <div class="p-2 bg-white rounded-3 border shadow-sm d-inline-block">
                                         <img id="mobileMoneyQrImg"
                                              src="{{ route('qr.generate', ['text' => rtrim(config('hotel.wave_base_url'), '/') . '/?amount=' . $dueAmount]) }}"
@@ -305,8 +321,75 @@
                         </div>
                     </div>
 
+                    <!-- 3. Paiement Électronique Automatique (Agrégateur CinetPay / Wave / PayDunya) -->
+                    @if($hotelSetting?->payment_gateway_enabled ?? false)
+                        <div class="card border-0 shadow-sm rounded-4 overflow-hidden mt-3" style="border: 2px solid #059669 !important;">
+                            <div class="card-header text-white fw-bold py-2 px-3 d-flex justify-content-between align-items-center"
+                                 style="background: linear-gradient(135deg, #065f46 0%, #059669 100%);">
+                                <span class="small">
+                                    <i class="bi bi-broadcast-pin text-warning me-1"></i>
+                                    Encaissement Automatique ({{ strtoupper($hotelSetting->payment_gateway_provider) }})
+                                </span>
+                                <span class="badge bg-warning text-dark rounded-pill px-2">Détection en direct</span>
+                            </div>
+
+                            <div class="card-body p-3 bg-white">
+                                <div id="ebankingLaunchZone">
+                                    <p class="small text-muted mb-2">
+                                        Générez une session de paiement : l'écran confirmera automatiquement dès que le client aura validé sa carte ou son Mobile Money.
+                                    </p>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <button type="button" class="btn btn-success rounded-pill px-3 fw-bold shadow-sm flex-grow-1 start-ebanking-btn"
+                                                data-channel="ALL">
+                                            <i class="bi bi-credit-card-2-front-fill me-1"></i> Carte Bancaire ou Mobile Money
+                                        </button>
+                                        <button type="button" class="btn btn-outline-success rounded-pill px-3 fw-bold start-ebanking-btn"
+                                                data-channel="MOBILE_MONEY">
+                                            <i class="bi bi-phone-fill me-1"></i> Mobile Money seul
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div id="ebankingWaitingZone" class="d-none text-center py-2">
+                                    <div class="row align-items-center g-3">
+                                        <div class="col-sm-5">
+                                            <div class="p-2 bg-white border rounded-3 shadow-sm d-inline-block">
+                                                <img id="ebankingDynamicQr" src="" alt="QR Code Paiement" width="145" height="145">
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-7 text-start">
+                                            <div class="badge bg-warning-subtle text-dark border border-warning px-3 py-2 rounded-pill mb-2">
+                                                <span class="spinner-border spinner-border-sm text-warning me-1" role="status"></span>
+                                                En attente de validation client...
+                                            </div>
+                                            <div class="small text-muted mb-2">
+                                                Réf. : <strong id="ebankingTxnRef" class="font-monospace text-dark"></strong><br>
+                                                Faites scanner ce QR Code au client ou ouvrez le guichet :
+                                            </div>
+                                            <div class="d-flex flex-wrap gap-2">
+                                                <a id="ebankingOpenLink" href="#" target="_blank" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">
+                                                    <i class="bi bi-box-arrow-up-right me-1"></i> Ouvrir le guichet client
+                                                </a>
+                                                                                          <button type="button" id="cancelEbankingBtn" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                                                    Annuler
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="ebankingSuccessZone" class="d-none alert alert-success mb-0 rounded-3 text-center py-3">
+                                    <i class="bi bi-check-circle-fill fs-2 text-success d-block mb-1"></i>
+                                    <strong class="fs-6 d-block">Paiement Électronique Confirmé !</strong>
+                                    <span class="small">Mise à jour du dossier et ouverture du reçu en cours...</span>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+
                     <script>
                     document.addEventListener('DOMContentLoaded', function () {
+                        // 1. Sélecteur opérateur QR Code manuel
                         const buttons     = document.querySelectorAll('.qr-operator-btn');
                         const qrImg       = document.getElementById('mobileMoneyQrImg');
                         const titleEl     = document.getElementById('qrOperatorTitle');
@@ -329,9 +412,82 @@
                                 }
                             });
                         });
+
+                        // 2. Détection automatique en direct E-Banking (toutes les 3 secondes)
+                        let pollTimer     = null;
+                        const launchZone  = document.getElementById('ebankingLaunchZone');
+                        const waitingZone = document.getElementById('ebankingWaitingZone');
+                        const successZone = document.getElementById('ebankingSuccessZone');
+
+                        document.querySelectorAll('.start-ebanking-btn').forEach(btn => {
+                            btn.addEventListener('click', function () {
+                                const channel = this.getAttribute('data-channel');
+                                this.disabled = true;
+
+                                fetch('{{ route('ebanking.initiate') }}', {
+                                    method: 'POST',
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                        'Accept': 'application/json'
+                                    },
+                                    body: JSON.stringify({
+                                        amount: {{ $dueAmount }},
+                                        service_type: 'room_booking',
+                                        room_id: {{ $room->id }},
+                                        customer_name: @json($guestName ?? 'Client Chambre ' . $room->number),
+                                        customer_phone: @json($guestPhone ?? ''),
+                                        channel: channel
+                                    })
+                                })
+                                .then(res => res.json())
+                                .then(data => {
+                                    if (!data.success) {
+                                        alert(data.message || 'Impossible de démarrer le paiement.');
+                                        return;
+                                    }
+
+                                    document.getElementById('ebankingTxnRef').textContent = data.transaction_id;
+                                    document.getElementById('ebankingOpenLink').href = data.payment_url;
+                                    document.getElementById('ebankingDynamicQr').src =
+                                        qrBaseUrl + '?text=' + encodeURIComponent(data.payment_url);
+
+                                    launchZone.classList.add('d-none');
+                                    waitingZone.classList.remove('d-none');
+
+                                    pollTimer = setInterval(() => {
+                                        fetch(`/ebanking/status/${data.transaction_id}`, {
+                                            headers: { 'Accept': 'application/json' }
+                                        })
+                                        .then(r => r.json())
+                                        .then(statusData => {
+                                            if (statusData.paid) {
+                                                clearInterval(pollTimer);
+                                                waitingZone.classList.add('d-none');
+                                                successZone.classList.remove('d-none');
+
+                                                window.open(statusData.print_url, '_blank');
+                                                setTimeout(() => window.location.reload(), 1500);
+                                            }
+                                        });
+                                    }, 3000);
+                                })
+                                .catch(() => alert('Erreur réseau lors de l\'initialisation du paiement.'))
+                                .finally(() => {
+                                    this.disabled = false;
+                                });
+                            });
+                        });
+
+                        document.getElementById('cancelEbankingBtn')?.addEventListener('click', function () {
+                            if (pollTimer) clearInterval(pollTimer);
+                            waitingZone.classList.add('d-none');
+                            launchZone.classList.remove('d-none');
+                        });
                     });
                     </script>
                 @endif
+
 
             @else
                 <div class="alert alert-success border-0 shadow-sm rounded-4 p-3 mb-0">

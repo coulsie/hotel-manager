@@ -1,32 +1,35 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AuthController;
-use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\RoomController;
-use App\Http\Controllers\OrderController;
-use App\Http\Controllers\ExtraServiceController;
-use App\Http\Controllers\ShowController;
-use App\Http\Controllers\EventController;
-use App\Http\Controllers\BillingController;
-use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\ReservationController;
-use App\Http\Controllers\HousekeepingController;
 use App\Http\Controllers\ActivityController;
-use App\Http\Controllers\ExpenseController;
-use App\Http\Controllers\StockController;
-use App\Http\Controllers\GuestPortalController;
-use App\Http\Controllers\CrmController;
-use App\Http\Controllers\HrController;
 use App\Http\Controllers\Admin\BackupController;
-use App\Http\Controllers\ConferenceSpaceController;
-use App\Http\Controllers\PublicBookingController;
-use App\Http\Controllers\Admin\GalleryController;
 use App\Http\Controllers\Admin\EventInquiryController;
-use App\Http\Controllers\TicketScanController;
+use App\Http\Controllers\Admin\GalleryController;
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\AdminSecurityController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BillingController;
+use App\Http\Controllers\ConferenceSpaceController;
+use App\Http\Controllers\CrmController;
+use App\Http\Controllers\CustomerCommunicationController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ElectronicPaymentController;
+use App\Http\Controllers\EventController;
+use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\ExtraServiceController;
+use App\Http\Controllers\GuestPortalController;
+use App\Http\Controllers\HousekeepingController;
+use App\Http\Controllers\HrController;
+use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PublicBookingController;
+use App\Http\Controllers\ReservationController;
+use App\Http\Controllers\RoomController;
 use App\Http\Controllers\SettingController;
-
-
+use App\Http\Controllers\ShowController;
+use App\Http\Controllers\StockController;
+use App\Http\Controllers\TicketScanController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use SimpleSoftwareIO\QrCode\Generator;
 
 // ==========================================================================
 // 0. AUTHENTIFICATION (Accès public)
@@ -38,74 +41,69 @@ Route::controller(AuthController::class)->group(function () {
 });
 
 // ==========================================================================
-// SECTEUR SÉCURISÉ (Authentification requise)
+// 1. SECTEUR SÉCURISÉ (Authentification requise)
 // ==========================================================================
-
 Route::middleware(['auth'])->group(function () {
 
+    // Paramètres de l'établissement, FNE (DGI) & Sauvegardes
     Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit');
     Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
     Route::post('/settings/test-fne', [SettingController::class, 'testFne'])->name('settings.test-fne');
-    Route::get('/settings/backup/download', [SettingController::class, 'downloadBackup'])
-        ->name('settings.backup.download');
+    Route::get('/settings/backup/download', [SettingController::class, 'downloadBackup'])->name('settings.backup.download');
 
-
-    // 1. Accueil / Tableau de bord
+    // Accueil / Tableau de bord
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
-    // 2. Réception : Arrivées, Chambres & IoT
+    // Réception : Arrivées, Chambres & IoT
     Route::controller(RoomController::class)->group(function () {
-        // Check-in
         Route::middleware('permission:gerer_checkin')->prefix('checkin')->name('checkin.')->group(function () {
             Route::get('/', 'showCheckinForm')->name('form');
             Route::post('/', 'processCheckin')->name('save');
         });
 
-        // Gestion des séjours & État des chambres
-
-            Route::middleware('permission:voir_chambres')->prefix('rooms')->name('rooms.')->group(function () {
+        Route::middleware('permission:voir_chambres')->prefix('rooms')->name('rooms.')->group(function () {
             Route::get('/status', 'statusGrid')->name('status');
             Route::post('/{room}/checkout', 'earlyCheckout')->name('checkout');
             Route::post('/{room}/extend', 'extendStay')->name('extend');
             Route::post('/{room}/move', 'moveRoom')->name('move');
         });
 
-
-        // Journaux d'accès IoT
         Route::middleware('permission:voir_iot')->get('/iot/access-logs', 'accessLogsIndex')->name('iot.logs.index');
     });
 
-    // 3. Restauration & Commandes
+    // Restauration & Commandes
     Route::middleware('permission:gerer_restauration')->prefix('orders')->name('orders.')->controller(OrderController::class)->group(function () {
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
         Route::get('/{order}/receipt', 'showReceipt')->name('receipt');
     });
 
-    // 4. Services Annexes : Pressing & Lavage Auto
+    // Services Annexes : Pressing & Lavage Auto
     Route::middleware('permission:gerer_services')->prefix('services')->name('services.')->controller(ExtraServiceController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
 
-        // Gestion du catalogue tarifaire (avant les routes paramétrées)
         Route::prefix('catalog')->name('catalog.')->group(function () {
             Route::post('/', 'storeCatalog')->name('store');
             Route::put('/{catalog}', 'updateCatalog')->name('update');
             Route::delete('/{catalog}', 'destroyCatalog')->name('destroy');
         });
 
-        // Suivi atelier & encaissement
         Route::post('/{service}/ready', 'markReady')->name('ready');
         Route::post('/{service}/pay', 'payExternal')->name('pay');
     });
 
-    // 5. Billetterie Comptoir (Front-Desk)
+    // Billetterie Comptoir (Front-Desk)
     Route::middleware('permission:gerer_billetterie')->prefix('bookings/shows')->name('bookings.shows.')->controller(ShowController::class)->group(function () {
         Route::get('/', 'showBookingForm')->name('form');
         Route::post('/', 'processShowBooking')->name('save');
     });
 
-    // 6. Comptabilité, Facturation & Grand Livre
+    // Contrôle d'accès / Scan des billets
+    Route::get('/tickets/scanner', [TicketScanController::class, 'index'])->name('tickets.scanner');
+    Route::post('/tickets/verify', [TicketScanController::class, 'verify'])->name('tickets.verify');
+
+    // Comptabilité, Facturation, FNE & Grand Livre
     Route::prefix('billing')->name('billing.')->controller(BillingController::class)->group(function () {
         // Encours & règlements
         Route::middleware('permission:gerer_encours')->group(function () {
@@ -114,6 +112,8 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/room/{room}', 'storeRoomPayment')->name('room.pay');
             Route::post('/room/{room}/checkout', 'checkoutRoom')->name('room.checkout');
             Route::post('/restaurant/{order}', 'storeRestaurantPayment')->name('restaurant.pay');
+            Route::post('/activity/{id}/pay', 'payActivity')->name('activity.pay');
+            Route::post('/show-booking/{id}/pay', 'payShowBooking')->name('show_booking.pay');
 
             // Actions FNE (Certification, Avoir, Génération à la demande depuis un reçu)
             Route::post('/{invoice}/certify', 'certify')->name('certify');
@@ -130,7 +130,6 @@ Route::middleware(['auth'])->group(function () {
         // Suppression de reçu réservée à l'administrateur
         Route::middleware('role:admin')->delete('/payments/{id}', 'destroyPayment')->name('payments.destroy');
 
-
         // Rapport Z (Clôture de caisse)
         Route::middleware('permission:voir_rapport_z')->get('/daily-close', 'dailyCloseReport')->name('daily.close');
 
@@ -139,10 +138,12 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{invoice}/pdf', 'downloadPdf')->name('pdf');
     });
 
+    // Paiement électronique temps réel (Staff caisse)
+    Route::post('/ebanking/initiate', [ElectronicPaymentController::class, 'initiate'])->name('ebanking.initiate');
+    Route::get('/ebanking/status/{transactionId}', [ElectronicPaymentController::class, 'checkStatus'])->name('ebanking.status');
 
-    // 7. Administration Centralisée (Sécurisée par permission configurer_salles)
+    // Administration Centralisée (Sécurisée par permission configurer_salles)
     Route::middleware('permission:configurer_salles')->prefix('admin')->name('admin.')->group(function () {
-
         // Gestion des Chambres
         Route::prefix('rooms')->name('rooms.')->controller(RoomController::class)->group(function () {
             Route::get('/create', 'create')->name('create');
@@ -177,19 +178,27 @@ Route::middleware(['auth'])->group(function () {
         });
 
         // Gestion des Utilisateurs & Habilitations
-                // Gestion des Utilisateurs & Habilitations
         Route::prefix('users')->name('users.')->controller(UserController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'store')->name('store');
             Route::put('/{id}', 'update')->name('update');
-            Route::post('/{id}/reset-password', 'resetPassword')->name('reset.password'); // <-- À ajouter ici
+            Route::post('/{id}/reset-password', 'resetPassword')->name('reset.password');
             Route::post('/roles/{role}/permissions', 'updateRolePermissions')->name('roles.permissions');
         });
 
-        // Sauvegarde de la base de données (Admin uniquement)
+               // Sauvegarde de la base de données (Admin uniquement)
         Route::middleware('role:admin')->get('/backup/download', [BackupController::class, 'downloadSql'])->name('backup.download');
 
+        // Sécurité, Audit & Rôles avancés
+        Route::get('/security', [AdminSecurityController::class, 'index'])->name('security.index');
+        Route::post('/security/users', [AdminSecurityController::class, 'storeUser'])->name('security.user.store');
+        Route::post('/security/users/{user}/role', [AdminSecurityController::class, 'updateUserRole'])->name('security.user.role');
+        Route::post('/security/roles/{role}/permissions', [AdminSecurityController::class, 'updateRolePermissions'])->name('security.role.permissions');
+        Route::get('/audit-logs', [AdminSecurityController::class, 'auditLogs'])->name('audit.logs');
 
+        // Rappels & Communications Clients
+        Route::get('/reminders', [CustomerCommunicationController::class, 'reminders'])->name('reminders.index');
+        Route::post('/reminders/{id}/sent', [CustomerCommunicationController::class, 'markReminderSent'])->name('reminders.sent');
     });
 
     // 8. Réservations Futures, Rack Hôtelier & Fichier Clients
@@ -221,8 +230,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{room}/resolve-maintenance', 'resolveMaintenance')->name('resolve.maintenance');
     });
 
-    // 10. Activités & Services Annexes (Piscine, Spa, Coworking, Séminaire, Navette)
-        Route::middleware('permission:gerer_activites')->prefix('activities')->name('activities.')->controller(ActivityController::class)->group(function () {
+    // 10. Activités & Services Annexes (Piscine, Spa, Navette, Boutique)
+    Route::middleware('permission:gerer_activites')->prefix('activities')->name('activities.')->controller(ActivityController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/catalog', 'storeCatalog')->name('catalog.store');
         Route::put('/catalog/{id}', 'updateCatalog')->name('catalog.update');
@@ -231,16 +240,13 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{id}/pay', 'markAsPaid')->name('pay');
     });
 
-
     // 11. Dépenses & Petite Caisse (Sorties de fonds)
     Route::middleware('permission:gerer_depenses')->prefix('expenses')->name('expenses.')->controller(ExpenseController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
-        Route::put('/{id}', 'update')->name('update'); // <-- À ajouter ici
+        Route::put('/{id}', 'update')->name('update');
         Route::delete('/{id}', 'destroy')->name('destroy');
     });
-
-
 
     // 12. Gestion des Stocks & Économat
     Route::middleware('permission:gerer_stock')->prefix('stock')->name('stock.')->controller(StockController::class)->group(function () {
@@ -249,17 +255,13 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/movements', 'storeMovement')->name('movements.store');
     });
 
-
-    // PORTAIL CLIENT EN CHAMBRE (Accès via QR Code sans mot de passe staff)
-    // Gestion des QR Codes & Demandes Clients en Chambre
+    // 13. Gestion des QR Codes & Demandes Clients en Chambre
     Route::middleware('permission:voir_chambres')->prefix('room-directory')->name('room.directory.')->controller(GuestPortalController::class)->group(function () {
         Route::get('/qrcodes', 'qrCodesIndex')->name('qrcodes');
         Route::post('/requests/{id}/complete', 'completeRequest')->name('complete');
     });
 
-
-
-    // 13. Fichier Clients CRM, Fidélité VIP & Comptes Entreprises
+    // 14. Fichier Clients CRM, Fidélité VIP & Comptes Entreprises
     Route::middleware('permission:gerer_crm')->prefix('crm')->name('crm.')->controller(CrmController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/companies', 'storeCompany')->name('companies.store');
@@ -267,9 +269,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/companies/{id}/statement', 'companyStatement')->name('companies.statement');
     });
 
-
-
-    // 14. Ressources Humaines : Planning des Quarts, Pointage & Avances
+    // 15. Ressources Humaines : Planning des Quarts, Pointage & Avances
     Route::middleware('permission:gerer_rh')->prefix('hr')->name('hr.')->controller(HrController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/shifts', 'storeShift')->name('shifts.store');
@@ -277,20 +277,21 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/advances', 'storeAdvance')->name('advances.store');
     });
 
+    // 16. Espaces de Conférence, Séminaires & Coworking
     Route::resource('conferences', ConferenceSpaceController::class);
     Route::post('conferences/bookings', [ConferenceSpaceController::class, 'storeBooking'])->name('conferences.bookings.store');
     Route::patch('conferences/bookings/{booking}/status', [ConferenceSpaceController::class, 'updateBookingStatus'])->name('conferences.bookings.status');
 
-     Route::get('/qr-code', function (\Illuminate\Http\Request $request) {
+    // 17. Générateur de QR Code interne (SVG)
+    Route::get('/qr-code', function (\Illuminate\Http\Request $request) {
         $text = (string) $request->query('text', 'https://wave.com');
-
         $generator = new \SimpleSoftwareIO\QrCode\Generator();
         $svg = $generator->format('svg')->size(160)->margin(1)->generate($text);
 
         return response($svg, 200, ['Content-Type' => 'image/svg+xml']);
     })->name('qr.generate');
 
-    // Administration de la Galerie Album Hôtel
+    // 18. Administration de la Galerie Album Hôtel
     Route::prefix('admin/gallery')->name('admin.gallery.')->group(function () {
         Route::get('/', [GalleryController::class, 'index'])->name('index');
         Route::post('/', [GalleryController::class, 'store'])->name('store');
@@ -298,7 +299,7 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/{id}', [GalleryController::class, 'destroy'])->name('destroy');
     });
 
-    // Administration des Demandes de Devis Salles & Événements (nommé admin.inquiries.* pour ne pas entrer en conflit avec admin.events.*)
+    // 19. Administration des Demandes de Devis Salles & Événements
     Route::prefix('admin/event-inquiries')->name('admin.inquiries.')->group(function () {
         Route::get('/', [EventInquiryController::class, 'index'])->name('index');
         Route::post('/{id}/quote', [EventInquiryController::class, 'saveQuote'])->name('quote');
@@ -308,31 +309,19 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/{id}', [EventInquiryController::class, 'destroy'])->name('destroy');
     });
 
+    // 20. Contrôle d'accès Billetterie (Scanner QR)
+    Route::get('/tickets/scanner', [TicketScanController::class, 'index'])->name('tickets.scanner');
+    Route::post('/tickets/verify', [TicketScanController::class, 'verify'])->name('tickets.verify');
 
-    Route::middleware(['auth'])->group(function () {
-        // Écran de contrôle d'accès à l'entrée de la salle
-        Route::get('/tickets/scanner', [TicketScanController::class, 'index'])->name('tickets.scanner');
-
-        // Traitement et validation du code scanné
-        Route::post('/tickets/verify', [TicketScanController::class, 'verify'])->name('tickets.verify');
-    });
-
-    // Actions spécifiques FNE & PDF
-    Route::post('/billing/{invoice}/certify', [BillingController::class, 'certify'])
-        ->name('billing.certify');
-
-    Route::post('/billing/{invoice}/credit-note', [BillingController::class, 'createCreditNote'])
-        ->name('billing.credit-note');
-
-    Route::get('/billing/{invoice}/pdf', [BillingController::class, 'downloadPdf'])
-        ->name('billing.pdf');
-
+    // 21. Paiements Électroniques Automatiques (Initiation & Vérification temps réel)
+    Route::post('/ebanking/initiate', [ElectronicPaymentController::class, 'initiate'])->name('ebanking.initiate');
+    Route::get('/ebanking/status/{transactionId}', [ElectronicPaymentController::class, 'checkStatus'])->name('ebanking.status');
 
 });
 
 
 // ==========================================================================
-// SECTEUR PUBLIC : PORTAIL CLIENT EN CHAMBRE & VITRINE RÉSERVATION EN LIGNE
+// SECTEUR PUBLIC : PORTAIL CLIENT EN CHAMBRE, VITRINE & WEBHOOKS
 // ==========================================================================
 
 // Portail Client en Chambre (Accès public via QR Code)
@@ -342,7 +331,7 @@ Route::prefix('room-service')->name('guest.')->controller(GuestPortalController:
     Route::post('/chambre/{room}/request', 'storeRoomRequest')->name('request');
 });
 
-// Vitrine Publique & Réservation en ligne (accessible aux clients sans connexion)
+// Vitrine Publique & Réservation en ligne (sans connexion)
 Route::get('/reserver', [PublicBookingController::class, 'index'])->name('public.booking.index');
 Route::post('/reserver', [PublicBookingController::class, 'store'])->name('public.booking.store');
 Route::get('/reserver/recu/{billing}', [PublicBookingController::class, 'printTicketReceipt'])->name('public.ticket.receipt');
@@ -351,22 +340,17 @@ Route::get('/reserver/recu/{billing}', [PublicBookingController::class, 'printTi
 Route::match(['get', 'post'], '/ma-reservation', [PublicBookingController::class, 'manageBooking'])->name('public.booking.manage');
 Route::post('/ma-reservation/{id}/annuler', [PublicBookingController::class, 'cancelBooking'])->name('public.booking.cancel');
 
-// Demande de devis Salles Pro & Événements
+// Demande de devis Salles Pro & Achat direct de billets en ligne
 Route::post('/devis-evenement', [PublicBookingController::class, 'storeEventInquiry'])->name('public.event.store');
-// Achat direct de billets de concert / spectacle en ligne
 Route::post('/reserver-spectacle', [PublicBookingController::class, 'storeEventTicketBooking'])->name('public.event.ticket.store');
 
-Route::post('/billing/show-booking/{id}/pay', [\App\Http\Controllers\BillingController::class, 'payShowBooking'])->middleware('auth')->name('billing.show_booking.pay');
+// Webhook public appelé par CinetPay / Wave / PayDunya
+Route::post('/api/webhooks/payment', [ElectronicPaymentController::class, 'webhook'])
+    ->name('ebanking.webhook');
 
-Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/security', [\App\Http\Controllers\AdminSecurityController::class, 'index'])->name('security.index');
-    Route::post('/security/users', [\App\Http\Controllers\AdminSecurityController::class, 'storeUser'])->name('security.user.store');
-    Route::post('/security/users/{user}/role', [\App\Http\Controllers\AdminSecurityController::class, 'updateUserRole'])->name('security.user.role');
-    Route::post('/security/roles/{role}/permissions', [\App\Http\Controllers\AdminSecurityController::class, 'updateRolePermissions'])->name('security.role.permissions');
-    Route::get('/audit-logs', [\App\Http\Controllers\AdminSecurityController::class, 'auditLogs'])->name('audit.logs');
-});
+// Simulateur client Sandbox (pour tester le retour temps réel sans clés réelles)
+Route::get('/ebanking/demo/{transactionId}', [ElectronicPaymentController::class, 'demoCheckout'])
+    ->name('ebanking.demo.checkout');
+Route::post('/ebanking/demo/{transactionId}/confirm', [ElectronicPaymentController::class, 'confirmDemoCheckout'])
+    ->name('ebanking.demo.confirm');
 
-Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/reminders', [\App\Http\Controllers\CustomerCommunicationController::class, 'reminders'])->name('reminders.index');
-    Route::post('/reminders/{id}/sent', [\App\Http\Controllers\CustomerCommunicationController::class, 'markReminderSent'])->name('reminders.sent');
-});

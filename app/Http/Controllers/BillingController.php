@@ -20,6 +20,8 @@ use App\Services\FneService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response; // <-- À ajouter en haut du fichier avec les autres "use"
 use Exception;
+use Illuminate\Support\Facades\Auth;
+
 
 class BillingController extends Controller
 {
@@ -210,6 +212,21 @@ class BillingController extends Controller
             ->orderBy('check_in_date', 'asc')
             ->get();
 
+       // Activités & Services Annexes non soldés (piscine, spa, navette, boutique...)
+        $pendingActivities = DB::table('activity_bookings')
+            ->join('hotel_activities', 'activity_bookings.hotel_activity_id', '=', 'hotel_activities.id')
+            ->leftJoin('rooms', 'activity_bookings.room_id', '=', 'rooms.id')
+            ->where('activity_bookings.payment_status', 'unpaid')
+            ->select(
+                'activity_bookings.*',
+                'hotel_activities.name as activity_name',
+                'hotel_activities.category as activity_category',
+                'rooms.number as room_number'
+            )
+            ->orderByDesc('activity_bookings.id')
+            ->get();
+
+
         // 4. Factures normalisées électroniques (FNE - DGI) paginées et filtrables
         $fneQuery = \App\Models\Invoice::with('parentInvoice')->latest();
 
@@ -233,9 +250,11 @@ class BillingController extends Controller
 
         $fneInvoices = $fneQuery->paginate(15, ['*'], 'fne_page')->withQueryString();
 
+
         return view('billing.index', compact(
             'pendingOrders',
             'pendingExtraServices',
+            'pendingActivities',
             'pendingSpaceBookings',
             'pendingShowBookings',
             'pendingRooms',
@@ -243,6 +262,8 @@ class BillingController extends Controller
             'fneInvoices'
         ));
     }
+
+
 
 
 
@@ -309,6 +330,8 @@ class BillingController extends Controller
             ->latest()
             ->paginate(25, ['*'], 'direct_page')
             ->withQueryString();
+
+
 
         // 5. REGROUPEMENT PAR SÉJOUR HÉBERGEMENT (Séjours en cours 'checked_in' + Séjours clôturés 'completed')
         $roomAccounts = [];
@@ -402,10 +425,19 @@ class BillingController extends Controller
                 ->whereBetween('created_at', [$stayStart, $stayEnd])
                 ->get();
 
+
+
             $roomActivities = DB::table('activity_bookings')
-                ->where('room_id', $room->id)
-                ->whereBetween('created_at', [$stayStart, $stayEnd])
+                ->join('hotel_activities', 'activity_bookings.hotel_activity_id', '=', 'hotel_activities.id')
+                ->where('activity_bookings.room_id', $room->id)
+                ->whereBetween('activity_bookings.created_at', [$stayStart, $stayEnd])
+                ->select(
+                    'activity_bookings.*',
+                    'hotel_activities.name as activity_name',
+                    'hotel_activities.category as activity_category'
+                )
                 ->get();
+
 
             $roomSpaceBookings = DB::table('space_bookings')
                 ->join('conference_spaces', 'space_bookings.space_id', '=', 'conference_spaces.id')
@@ -641,10 +673,19 @@ class BillingController extends Controller
     $extraServicesTotal = $extraServices->sum('total_amount');
 
     // 3 bis. Activités Annexes (Piscine, Spa, Navette...) & Salles Pro / Coworking non payées
-    $activitiesTotal = DB::table('activity_bookings')
-        ->where('room_id', $room->id)
-        ->where('payment_status', 'unpaid')
-        ->sum('total_amount');
+       // 3 bis. Activités Annexes (Piscine, Spa, Navette...) & Salles Pro / Coworking non payées
+    $activityBookings = DB::table('activity_bookings')
+        ->join('hotel_activities', 'activity_bookings.hotel_activity_id', '=', 'hotel_activities.id')
+        ->where('activity_bookings.room_id', $room->id)
+        ->where('activity_bookings.payment_status', 'unpaid')
+        ->select(
+            'activity_bookings.*',
+            'hotel_activities.name as activity_name',
+            'hotel_activities.category as activity_category'
+        )
+        ->get();
+
+    $activitiesTotal = $activityBookings->sum('total_amount');
 
     $spaceBookings = DB::table('space_bookings')
         ->join('conference_spaces', 'space_bookings.space_id', '=', 'conference_spaces.id')
@@ -654,16 +695,20 @@ class BillingController extends Controller
         ->select('space_bookings.*', 'conference_spaces.name as space_name')
         ->get();
 
-    $spacesTotal = $spaceBookings->sum(fn($sb) => max(0, (float) $sb->total_amount - (float) $sb->amount_paid));
+    $spacesTotal = $spaceBookings->sum(fn ($sb) => max(0, (float) $sb->total_amount - (float) $sb->amount_paid));
 
     $showTicketsTotal = DB::table('show_bookings')
         ->where('room_id', $room->id)
         ->where('status', 'charged_to_room')
         ->sum('amount_paid');
 
+
     $showsTotal = (float) $activitiesTotal + (float) $spacesTotal + (float) $showTicketsTotal;
 
     $totalInvoice = $roomCost + $restaurantTotal + $extraServicesTotal + $showsTotal;
+
+
+
 
     // 4. Déduction de l'acompte réservation + règlements effectués pendant le séjour
       // 4. Déduction des règlements (sans doubler l'acompte initial déjà enregistré dans billings)
@@ -703,26 +748,29 @@ class BillingController extends Controller
         $guestPhone = $activeReservation?->customer?->phone ?? null;
         $guestEmail = $activeReservation?->customer?->email ?? null;
 
-        return view('billing.room_invoice', compact(
-            'room',
-            'roomCost',
-            'orders',
-            'restaurantTotal',
-            'extraServices',
-            'extraServicesTotal',
-            'spaceBookings',
-            'showsTotal',
-            'totalInvoice',
-            'alreadyPaid',
-            'remainingToPay',
-            'days',
-            'isPaid',
-            'lastStayBilling',
-            'fneInvoice',
-            'guestName',
-            'guestPhone',
-            'guestEmail'
-        ));
+    return view('billing.room_invoice', compact(
+        'room',
+        'roomCost',
+        'orders',
+        'restaurantTotal',
+        'extraServices',
+        'extraServicesTotal',
+        'activityBookings',
+        'activitiesTotal',
+        'spaceBookings',
+        'showsTotal',
+        'totalInvoice',
+        'alreadyPaid',
+        'remainingToPay',
+        'days',
+        'isPaid',
+        'lastStayBilling',
+        'fneInvoice',
+        'guestName',
+        'guestPhone',
+        'guestEmail'
+    ));
+
 }
 
 
@@ -872,7 +920,7 @@ public function storeRoomPayment(Request $request, $roomId)
 
     public function destroyPayment($id)
     {
-        $user = auth()->user();
+        $user = Auth::user();
         if (!$user || (!$user->hasRole('admin') && !$user->can('supprimer_recu'))) {
             \App\Models\AuditLog::record(
                 'TENTATIVE_SUPPRESSION_REFUSEE',
@@ -1209,8 +1257,8 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
             $invoice = Invoice::create([
                 'invoice_number' => 'FAC-' . now()->format('Ymd') . '-' . str_pad((string) random_int(1, 9999), 4, '0', STR_PAD_LEFT),
                 'reservation_id' => $checkedInReservation?->id,
-                'user_id'        => auth()->id(),
-                'cashier_name'   => auth()->user()?->name ?? 'Réception',
+                'user_id'        => auth::id(),
+                'cashier_name'   => auth::user()?->name ?? 'Réception',
                 'client_name'    => $clientName,
                 'client_ncc'     => $clientNcc,
                 'client_phone'   => $clientPhone,
@@ -1413,7 +1461,38 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
 
             }
     }
-}
+
+      public function payActivity(Request $request, int $id)
+    {
+        $activity = DB::table('activity_bookings')
+            ->join('hotel_activities', 'activity_bookings.hotel_activity_id', '=', 'hotel_activities.id')
+            ->where('activity_bookings.id', $id)
+            ->select('activity_bookings.*', 'hotel_activities.category as activity_category')
+            ->firstOrFail();
+
+        DB::transaction(function () use ($activity, $request) {
+            DB::table('activity_bookings')->where('id', $activity->id)->update([
+                'payment_status' => 'paid',
+                'updated_at'     => now(),
+            ]);
+
+            Billing::create([
+                'receipt_number' => Billing::generateReceiptNumber(),
+                'room_id'        => $activity->room_id,
+                'service_type'   => $activity->activity_category ?? 'activite',
+                'amount_paid'    => (float) $activity->total_amount,
+                'payment_method' => $request->input('payment_method', 'cash'),
+                'status'         => 'completed',
+            ]);
+        });
+
+        return back()->with('success', 'Activité encaissée et ajoutée au Grand Livre des Recettes.');
+    }
+
+
+
+
+    }
 
 
 

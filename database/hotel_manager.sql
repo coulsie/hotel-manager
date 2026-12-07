@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Hôte : 127.0.0.1:3307
--- Généré le : lun. 07 déc. 2026 à 10:42
+-- Généré le : lun. 07 déc. 2026 à 15:26
 -- Version du serveur : 11.4.9-MariaDB
 -- Version de PHP : 8.3.28
 
@@ -43,7 +43,18 @@ CREATE TABLE IF NOT EXISTS `activity_bookings` (
   PRIMARY KEY (`id`),
   KEY `activity_bookings_hotel_activity_id_foreign` (`hotel_activity_id`),
   KEY `activity_bookings_room_id_foreign` (`room_id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Déchargement des données de la table `activity_bookings`
+--
+
+INSERT INTO `activity_bookings` (`id`, `hotel_activity_id`, `room_id`, `client_name`, `quantity`, `unit_price`, `total_amount`, `payment_status`, `notes`, `created_at`, `updated_at`) VALUES
+(1, 4, NULL, 'Groupe ESA', 1, 150000.00, 150000.00, 'paid', NULL, '2026-12-07 12:38:25', '2026-12-07 12:38:25'),
+(2, 1, NULL, 'Client Externe', 10, 10000.00, 100000.00, 'paid', NULL, '2026-12-07 13:12:03', '2026-12-07 13:12:03'),
+(3, 2, NULL, 'Client Externe', 5, 25000.00, 125000.00, 'paid', NULL, '2026-12-07 13:29:52', '2026-12-07 13:29:52'),
+(4, 5, 10, NULL, 1, 15000.00, 15000.00, 'unpaid', NULL, '2026-12-07 13:37:54', '2026-12-07 13:37:54'),
+(5, 1, NULL, 'Client Externe', 10, 10000.00, 100000.00, 'unpaid', NULL, '2026-12-07 13:49:32', '2026-12-07 13:49:32');
 
 -- --------------------------------------------------------
 
@@ -68,7 +79,7 @@ CREATE TABLE IF NOT EXISTS `audit_logs` (
   KEY `audit_logs_user_id_index` (`user_id`),
   KEY `audit_logs_action_index` (`action`),
   KEY `audit_logs_module_index` (`module`)
-) ENGINE=MyISAM AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `audit_logs`
@@ -83,7 +94,8 @@ INSERT INTO `audit_logs` (`id`, `user_id`, `user_name`, `user_role`, `action`, `
 (6, 1, 'Admin', 'admin', 'ENCAISSEMENT_CHAMBRE', 'Facturation', 'Reçu REC-20261204-0008 • Ch. Chambre 110', 'Encaissement de 455 500 F CFA (Mode : wave).', '127.0.0.1', '2026-12-04 15:31:59', '2026-12-04 15:31:59'),
 (7, 1, 'Admin', 'admin', 'ENCAISSEMENT_CHAMBRE', 'Facturation', 'Reçu REC-20261204-0009 • Ch. Chambre 110', 'Encaissement de 455 500 F CFA (Mode : cash).', '127.0.0.1', '2026-12-04 15:32:21', '2026-12-04 15:32:21'),
 (8, 1, 'Admin', 'admin', 'ENCAISSEMENT_CHAMBRE', 'Facturation', 'Reçu REC-20261205-0001 • Ch. Chambre 116', 'Encaissement de 91 000 F CFA (Mode : cash).', '127.0.0.1', '2026-12-05 01:08:02', '2026-12-05 01:08:02'),
-(9, 1, 'Admin', 'admin', 'ENCAISSEMENT_CHAMBRE', 'Facturation', 'Reçu REC-20261205-0003 • Ch. Chambre 102', 'Encaissement de 95 000 F CFA (Mode : cash).', '127.0.0.1', '2026-12-05 21:35:14', '2026-12-05 21:35:14');
+(9, 1, 'Admin', 'admin', 'ENCAISSEMENT_CHAMBRE', 'Facturation', 'Reçu REC-20261205-0003 • Ch. Chambre 102', 'Encaissement de 95 000 F CFA (Mode : cash).', '127.0.0.1', '2026-12-05 21:35:14', '2026-12-05 21:35:14'),
+(10, 1, 'Admin', 'admin', 'ENCAISSEMENT_CHAMBRE', 'Facturation', 'Reçu REC-20261207-0005 • Ch. Chambre 106', 'Encaissement de 75 000 F CFA (Mode : cash).', '127.0.0.1', '2026-12-07 11:54:25', '2026-12-07 11:54:25');
 
 -- --------------------------------------------------------
 
@@ -116,7 +128,7 @@ CREATE TABLE IF NOT EXISTS `billings` (
   KEY `idx_billings_created_at` (`created_at`),
   KEY `idx_billings_status_created_at` (`status`,`created_at`),
   KEY `idx_billings_service_type` (`service_type`)
-) ENGINE=MyISAM AUTO_INCREMENT=67 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=84 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `billings`
@@ -151,24 +163,24 @@ INSERT INTO `billings` (`id`, `invoice_id`, `receipt_number`, `room_id`, `order_
 (29, NULL, 'REC-20261130-0013', 11, NULL, NULL, NULL, 'room_booking', 25000.00, 'cash', 'completed', '2026-11-30 15:23:31', '2026-11-30 15:23:31'),
 (30, NULL, 'REC-20261130-0014', 10, NULL, NULL, NULL, 'room_booking', 100000.00, 'cash', 'completed', '2026-11-30 15:24:13', '2026-11-30 15:24:13'),
 (31, NULL, 'REC-20261201-0001', 1, NULL, NULL, NULL, 'room_booking', 72000.00, 'mtn_momo', 'completed', '2026-12-01 08:48:57', '2026-12-01 08:48:57'),
-(32, NULL, 'REC-20261201-0002', 13, NULL, NULL, NULL, 'reservation_deposit', 50000.00, 'wave', 'completed', '2026-12-01 09:42:19', '2026-12-01 09:42:19'),
+(32, 22, 'REC-20261201-0002', 13, NULL, NULL, NULL, 'reservation_deposit', 50000.00, 'wave', 'completed', '2026-12-01 09:42:19', '2026-12-07 11:07:00'),
 (33, NULL, 'REC-20261201-0003', 4, NULL, NULL, NULL, 'reservation_deposit', 75000.00, 'wave', 'completed', '2026-12-01 09:42:19', '2026-12-01 09:42:19'),
 (34, NULL, 'REC-20261201-0004', 4, 4, NULL, NULL, 'restaurant', 96000.00, 'cash', 'completed', '2026-12-01 09:56:10', '2026-12-01 09:56:10'),
-(35, NULL, 'REC-20261201-0005', 4, NULL, NULL, NULL, 'show_ticket', 100000.00, 'cash', 'completed', '2026-12-01 10:39:07', '2026-12-01 10:39:07'),
+(35, 21, 'REC-20261201-0005', 4, NULL, NULL, NULL, 'show_ticket', 100000.00, 'cash', 'completed', '2026-12-01 10:39:07', '2026-12-07 11:06:57'),
 (36, NULL, 'REC-20261201-0006', NULL, NULL, NULL, 6, 'coworking', 25000.00, 'cash', 'completed', '2026-12-01 11:13:21', '2026-12-01 11:13:21'),
 (37, NULL, 'REC-20261201-0007', NULL, NULL, NULL, 6, 'coworking', 50000.00, 'cash', 'completed', '2026-12-01 11:13:54', '2026-12-01 11:13:54'),
 (38, NULL, 'REC-20261201-0008', NULL, NULL, NULL, 7, 'seminaire', 55000.00, 'card', 'completed', '2026-12-01 11:25:12', '2026-12-01 11:25:12'),
 (39, NULL, 'REC-20261201-0009', NULL, NULL, NULL, 8, 'coworking', 215000.00, 'cash', 'completed', '2026-12-01 14:36:37', '2026-12-01 14:36:37'),
 (40, NULL, 'REC-20261201-0010', 10, NULL, NULL, NULL, 'room_booking', 80000.00, 'cash', 'completed', '2026-12-01 15:34:22', '2026-12-03 16:08:01'),
-(41, NULL, 'REC-20261203-0001', 3, NULL, NULL, NULL, 'room_booking', 90000.00, 'cash', 'completed', '2026-12-03 09:05:48', '2026-12-03 09:05:48'),
+(41, 24, 'REC-20261203-0001', 3, NULL, NULL, NULL, 'room_booking', 90000.00, 'cash', 'completed', '2026-12-03 09:05:48', '2026-12-07 11:07:08'),
 (42, NULL, 'REC-20261203-0002', NULL, 5, NULL, NULL, 'restaurant', 68500.00, 'cash', 'completed', '2026-12-03 09:09:59', '2026-12-03 09:09:59'),
 (43, NULL, 'REC-20261203-0003', NULL, NULL, NULL, 8, 'coworking', 200000.00, 'cash', 'completed', '2026-12-03 09:10:15', '2026-12-03 09:10:15'),
 (44, NULL, 'REC-20261203-0004', NULL, NULL, NULL, 7, 'seminaire', 35000.00, 'cash', 'completed', '2026-12-03 09:10:27', '2026-12-03 09:10:27'),
-(45, NULL, 'REC-20261203-0005', 1, NULL, NULL, NULL, 'room_booking', 18000.00, 'cash', 'completed', '2026-12-03 10:15:14', '2026-12-03 10:15:14'),
+(45, 23, 'REC-20261203-0005', 1, NULL, NULL, NULL, 'room_booking', 18000.00, 'cash', 'completed', '2026-12-03 10:15:14', '2026-12-07 11:07:04'),
 (46, NULL, 'REC-20261203-0006', 1, NULL, NULL, NULL, 'room_booking', 18000.00, 'wave', 'completed', '2026-12-03 11:30:59', '2026-12-03 11:30:59'),
 (47, NULL, 'REC-20261203-0007', 11, NULL, NULL, NULL, 'room_booking', 25000.00, 'cash', 'completed', '2026-12-03 12:58:05', '2026-12-03 12:58:05'),
-(48, NULL, 'REC-20261203-0008', 1, NULL, NULL, NULL, 'room_booking', 27000.00, 'cash', 'completed', '2026-12-03 14:40:20', '2026-12-03 14:40:20'),
-(49, NULL, 'REC-20261204-0001', 11, NULL, NULL, NULL, 'room_booking', 5000.00, 'cash', 'completed', '2026-12-04 08:23:03', '2026-12-04 08:23:03'),
+(48, 20, 'REC-20261203-0008', 1, NULL, NULL, NULL, 'room_booking', 27000.00, 'cash', 'completed', '2026-12-03 14:40:20', '2026-12-07 11:06:52'),
+(49, 19, 'REC-20261204-0001', 11, NULL, NULL, NULL, 'room_booking', 5000.00, 'cash', 'completed', '2026-12-04 08:23:03', '2026-12-07 11:06:47'),
 (50, NULL, 'REC-20261204-0002', 16, NULL, NULL, NULL, 'room_booking', 215000.00, 'card', 'completed', '2026-12-04 09:24:22', '2026-12-04 09:24:22'),
 (51, NULL, 'REC-20261204-0003', 10, 6, NULL, NULL, 'restaurant', 45000.00, 'cash', 'completed', '2026-12-04 09:25:22', '2026-12-04 09:25:22'),
 (52, NULL, 'REC-20261204-0004', NULL, NULL, 11, NULL, 'show_ticket', 500000.00, 'wave', 'completed', '2026-12-04 12:20:52', '2026-12-04 12:20:52'),
@@ -185,7 +197,24 @@ INSERT INTO `billings` (`id`, `invoice_id`, `receipt_number`, `room_id`, `order_
 (63, NULL, 'REC-20261206-0002', NULL, 11, NULL, NULL, 'restaurant', 87500.00, 'cash', 'completed', '2026-12-06 12:06:33', '2026-12-06 12:06:33'),
 (64, 16, 'REC-20261207-0001', NULL, 12, NULL, NULL, 'restaurant', 59000.00, 'cash', 'completed', '2026-12-07 09:57:46', '2026-12-07 09:58:38'),
 (65, 17, 'REC-20261207-0002', NULL, NULL, NULL, NULL, 'pressing', 11000.00, 'cash', 'completed', '2026-12-07 10:04:20', '2026-12-07 10:05:59'),
-(66, 18, 'REC-20261207-0003', NULL, NULL, NULL, NULL, 'car_wash', 7500.00, 'cash', 'completed', '2026-12-07 10:07:06', '2026-12-07 10:07:49');
+(66, 18, 'REC-20261207-0003', NULL, NULL, NULL, NULL, 'car_wash', 7500.00, 'cash', 'completed', '2026-12-07 10:07:06', '2026-12-07 10:07:49'),
+(67, NULL, 'REC-20261207-0004', 6, NULL, NULL, NULL, 'room_booking', 150000.00, 'cash', 'completed', '2026-12-07 11:53:54', '2026-12-07 11:53:54'),
+(68, 25, 'REC-20261207-0005', 6, NULL, NULL, NULL, 'room_booking', 75000.00, 'cash', 'completed', '2026-12-07 11:54:25', '2026-12-07 11:54:49'),
+(69, 26, 'TXN-20261207120529-GWMS8', 15, NULL, NULL, NULL, 'room_booking', 300000.00, 'all', 'completed', '2026-12-07 12:05:29', '2026-12-07 12:07:57'),
+(70, NULL, 'REC-20261207-0006', 9, NULL, NULL, NULL, 'room_booking', 110000.00, 'cash', 'completed', '2026-12-07 12:09:04', '2026-12-07 12:09:04'),
+(71, 27, 'TXN-20261207120938-BMHB3', 9, NULL, NULL, NULL, 'room_booking', 115000.00, 'mobile_money', 'completed', '2026-12-07 12:09:38', '2026-12-07 12:11:05'),
+(72, 28, 'REC-20261207-0007', NULL, 13, NULL, NULL, 'restaurant', 215500.00, 'cash', 'completed', '2026-12-07 12:12:24', '2026-12-07 12:12:47'),
+(73, NULL, 'REC-20261207-0008', NULL, NULL, NULL, NULL, 'seminaire', 150000.00, 'Wave', 'completed', '2026-12-07 12:38:25', '2026-12-07 12:38:25'),
+(74, NULL, 'REC-20261207-0009', NULL, NULL, NULL, 9, 'seminaire', 100000.00, 'cash', 'completed', '2026-12-07 12:39:44', '2026-12-07 12:39:44'),
+(75, NULL, 'REC-20261207-0010', NULL, NULL, NULL, NULL, 'piscine', 100000.00, 'Espèces', 'completed', '2026-12-07 13:12:03', '2026-12-07 13:12:03'),
+(76, 29, 'REC-20261207-0011', NULL, NULL, NULL, NULL, 'spa', 125000.00, 'Espèces', 'completed', '2026-12-07 13:29:52', '2026-12-07 13:50:34'),
+(77, NULL, 'REC-20261207-0012', NULL, NULL, 11, NULL, 'show_ticket', 100000.00, 'mtn_momo', 'completed', '2026-12-07 14:04:29', '2026-12-07 14:04:29'),
+(78, NULL, 'REC-20261207-0013', NULL, NULL, 12, NULL, 'show_ticket', 90000.00, 'cash', 'completed', '2026-12-07 14:30:04', '2026-12-07 14:30:04'),
+(79, NULL, 'REC-20261207-0014', NULL, NULL, 12, NULL, 'show_ticket', 90000.00, 'cash', 'completed', '2026-12-07 14:44:22', '2026-12-07 14:44:22'),
+(80, NULL, 'REC-20261207-0015', NULL, NULL, 11, NULL, 'show_ticket', 527400.00, 'cash', 'completed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(81, NULL, 'REC-20261207-0016', NULL, NULL, 11, NULL, 'show_ticket', 104440.00, 'cash', 'completed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(82, NULL, 'REC-20261207-0017', NULL, NULL, 11, NULL, 'show_ticket', 222200.00, 'cash', 'completed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(83, NULL, 'REC-20261207-0018', NULL, NULL, 11, NULL, 'show_ticket', 222200.00, 'cash', 'completed', '2026-12-07 15:25:51', '2026-12-07 15:25:51');
 
 -- --------------------------------------------------------
 
@@ -207,7 +236,7 @@ CREATE TABLE IF NOT EXISTS `cache` (
 --
 
 INSERT INTO `cache` (`key`, `value`, `expiration`) VALUES
-('laravel-cache-spatie.permission.cache', 'a:3:{s:5:\"alias\";a:4:{s:1:\"a\";s:2:\"id\";s:1:\"b\";s:4:\"name\";s:1:\"c\";s:10:\"guard_name\";s:1:\"r\";s:5:\"roles\";}s:11:\"permissions\";a:22:{i:0;a:4:{s:1:\"a\";i:27;s:1:\"b\";s:15:\"voir_audit_logs\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:1;a:4:{s:1:\"a\";i:26;s:1:\"b\";s:15:\"modifier_tarifs\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:2;a:4:{s:1:\"a\";i:25;s:1:\"b\";s:14:\"supprimer_recu\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:3;a:4:{s:1:\"a\";i:5;s:1:\"b\";s:17:\"configurer_salles\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:4;a:4:{s:1:\"a\";i:24;s:1:\"b\";s:17:\"gerer_conferences\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:5;a:4:{s:1:\"a\";i:7;s:1:\"b\";s:14:\"voir_dashboard\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:4:{i:0;i:1;i:1;i:2;i:2;i:3;i:3;i:4;}}i:6;a:4:{s:1:\"a\";i:8;s:1:\"b\";s:13:\"gerer_checkin\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:7;a:4:{s:1:\"a\";i:9;s:1:\"b\";s:8:\"voir_iot\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:8;a:4:{s:1:\"a\";i:10;s:1:\"b\";s:13:\"voir_chambres\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:9;a:4:{s:1:\"a\";i:11;s:1:\"b\";s:12:\"gerer_menage\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:10;a:4:{s:1:\"a\";i:12;s:1:\"b\";s:18:\"gerer_restauration\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:11;a:4:{s:1:\"a\";i:13;s:1:\"b\";s:14:\"gerer_services\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:12;a:4:{s:1:\"a\";i:14;s:1:\"b\";s:13:\"gerer_encours\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:13;a:4:{s:1:\"a\";i:15;s:1:\"b\";s:16:\"voir_grand_livre\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:14;a:4:{s:1:\"a\";i:16;s:1:\"b\";s:14:\"voir_rapport_z\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:15;a:4:{s:1:\"a\";i:17;s:1:\"b\";s:17:\"gerer_billetterie\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:16;a:4:{s:1:\"a\";i:18;s:1:\"b\";s:9:\"voir_rack\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:17;a:4:{s:1:\"a\";i:19;s:1:\"b\";s:15:\"gerer_activites\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:18;a:4:{s:1:\"a\";i:20;s:1:\"b\";s:14:\"gerer_depenses\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:19;a:4:{s:1:\"a\";i:21;s:1:\"b\";s:11:\"gerer_stock\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:20;a:4:{s:1:\"a\";i:22;s:1:\"b\";s:9:\"gerer_crm\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:21;a:4:{s:1:\"a\";i:23;s:1:\"b\";s:8:\"gerer_rh\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}}s:5:\"roles\";a:4:{i:0;a:3:{s:1:\"a\";i:1;s:1:\"b\";s:5:\"admin\";s:1:\"c\";s:3:\"web\";}i:1;a:3:{s:1:\"a\";i:2;s:1:\"b\";s:14:\"receptionniste\";s:1:\"c\";s:3:\"web\";}i:2;a:3:{s:1:\"a\";i:3;s:1:\"b\";s:12:\"restauration\";s:1:\"c\";s:3:\"web\";}i:3;a:3:{s:1:\"a\";i:4;s:1:\"b\";s:11:\"gouvernante\";s:1:\"c\";s:3:\"web\";}}}', 1796644615);
+('laravel-cache-spatie.permission.cache', 'a:3:{s:5:\"alias\";a:4:{s:1:\"a\";s:2:\"id\";s:1:\"b\";s:4:\"name\";s:1:\"c\";s:10:\"guard_name\";s:1:\"r\";s:5:\"roles\";}s:11:\"permissions\";a:22:{i:0;a:4:{s:1:\"a\";i:27;s:1:\"b\";s:15:\"voir_audit_logs\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:1;a:4:{s:1:\"a\";i:26;s:1:\"b\";s:15:\"modifier_tarifs\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:2;a:4:{s:1:\"a\";i:25;s:1:\"b\";s:14:\"supprimer_recu\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:3;a:4:{s:1:\"a\";i:5;s:1:\"b\";s:17:\"configurer_salles\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:4;a:4:{s:1:\"a\";i:24;s:1:\"b\";s:17:\"gerer_conferences\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:5;a:4:{s:1:\"a\";i:7;s:1:\"b\";s:14:\"voir_dashboard\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:4:{i:0;i:1;i:1;i:2;i:2;i:3;i:3;i:4;}}i:6;a:4:{s:1:\"a\";i:8;s:1:\"b\";s:13:\"gerer_checkin\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:7;a:4:{s:1:\"a\";i:9;s:1:\"b\";s:8:\"voir_iot\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:8;a:4:{s:1:\"a\";i:10;s:1:\"b\";s:13:\"voir_chambres\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:9;a:4:{s:1:\"a\";i:11;s:1:\"b\";s:12:\"gerer_menage\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:10;a:4:{s:1:\"a\";i:12;s:1:\"b\";s:18:\"gerer_restauration\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:11;a:4:{s:1:\"a\";i:13;s:1:\"b\";s:14:\"gerer_services\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:12;a:4:{s:1:\"a\";i:14;s:1:\"b\";s:13:\"gerer_encours\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:13;a:4:{s:1:\"a\";i:15;s:1:\"b\";s:16:\"voir_grand_livre\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:14;a:4:{s:1:\"a\";i:16;s:1:\"b\";s:14:\"voir_rapport_z\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:15;a:4:{s:1:\"a\";i:17;s:1:\"b\";s:17:\"gerer_billetterie\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:16;a:4:{s:1:\"a\";i:18;s:1:\"b\";s:9:\"voir_rack\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:17;a:4:{s:1:\"a\";i:19;s:1:\"b\";s:15:\"gerer_activites\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:18;a:4:{s:1:\"a\";i:20;s:1:\"b\";s:14:\"gerer_depenses\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:19;a:4:{s:1:\"a\";i:21;s:1:\"b\";s:11:\"gerer_stock\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:20;a:4:{s:1:\"a\";i:22;s:1:\"b\";s:9:\"gerer_crm\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:21;a:4:{s:1:\"a\";i:23;s:1:\"b\";s:8:\"gerer_rh\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}}s:5:\"roles\";a:4:{i:0;a:3:{s:1:\"a\";i:1;s:1:\"b\";s:5:\"admin\";s:1:\"c\";s:3:\"web\";}i:1;a:3:{s:1:\"a\";i:2;s:1:\"b\";s:14:\"receptionniste\";s:1:\"c\";s:3:\"web\";}i:2;a:3:{s:1:\"a\";i:3;s:1:\"b\";s:12:\"restauration\";s:1:\"c\";s:3:\"web\";}i:3;a:3:{s:1:\"a\";i:4;s:1:\"b\";s:11:\"gouvernante\";s:1:\"c\";s:3:\"web\";}}}', 1796731069);
 
 -- --------------------------------------------------------
 
@@ -299,7 +328,7 @@ CREATE TABLE IF NOT EXISTS `customers` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `customers_company_id_foreign` (`company_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=37 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=39 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `customers`
@@ -341,7 +370,9 @@ INSERT INTO `customers` (`id`, `company_id`, `full_name`, `phone`, `email`, `nat
 (33, NULL, 'Amara Kanté', '0102034568', NULL, 'Ivoirienne', 'standard', NULL, 'CNI', 'CNI 123333', NULL, NULL, '2026-12-03 12:58:05', '2026-12-03 12:58:05'),
 (34, NULL, 'Raoul Yassoungo', '120425637', NULL, 'Ivoirienne', 'standard', NULL, 'CNI', 'CNi241', NULL, NULL, '2026-12-04 09:24:22', '2026-12-04 09:24:22'),
 (35, NULL, 'Kone Guy Richard', '0707967509', 'guyrichardkone@gmail.com', 'Ivoirienne', 'standard', NULL, 'CNI', NULL, 'Songon', 'Client inscrit via réservation en ligne (Site Web)', '2026-12-04 18:54:35', '2026-12-04 18:54:35'),
-(36, NULL, 'Jules Yéboua', '0145789623', NULL, 'Ivoirienne', 'standard', NULL, 'CNI', 'cni2358588', NULL, NULL, '2026-12-05 21:34:37', '2026-12-05 21:34:37');
+(36, NULL, 'Jules Yéboua', '0145789623', NULL, 'Ivoirienne', 'standard', NULL, 'CNI', 'cni2358588', NULL, NULL, '2026-12-05 21:34:37', '2026-12-05 21:34:37'),
+(37, NULL, 'Silué Vali', '2135999', NULL, 'Ivoirienne', 'standard', NULL, 'CNI', 'vc12263', NULL, NULL, '2026-12-07 11:53:54', '2026-12-07 11:53:54'),
+(38, NULL, 'Kouadio Seraphin', '2135999', NULL, 'Ivoirienne', 'standard', NULL, 'CNI', 'CI001248', NULL, NULL, '2026-12-07 12:09:04', '2026-12-07 12:09:04');
 
 -- --------------------------------------------------------
 
@@ -446,12 +477,12 @@ CREATE TABLE IF NOT EXISTS `event_tickets` (
 
 INSERT INTO `event_tickets` (`id`, `event_id`, `ticket_type`, `total_capacity`, `available_seats`, `price`, `created_at`, `updated_at`) VALUES
 (10, 3, 'populaire', 3000, 3000, 10000.00, '2026-11-09 15:04:00', '2026-11-09 15:04:00'),
-(11, 4, 'honneurs', 25, 12, 100000.00, '2026-12-01 10:14:35', '2026-12-04 13:35:30'),
+(11, 4, 'honneurs', 25, 0, 100000.00, '2026-12-01 10:14:35', '2026-12-07 15:25:51'),
 (9, 3, 'honneurs', 50, 50, 100000.00, '2026-11-09 15:04:00', '2026-11-12 09:40:13'),
 (8, 3, 'vip', 150, 150, 50000.00, '2026-11-09 15:04:00', '2026-11-09 15:22:25'),
-(12, 4, 'vip', 25, 2, 90000.00, '2026-12-01 10:14:35', '2026-12-04 18:59:55'),
-(13, 4, 'gratuit', 2, 2, 20000.00, '2026-12-01 10:14:35', '2026-12-01 10:14:35'),
-(14, 4, 'populaire', 7500, 7500, 148.00, '2026-12-01 10:14:35', '2026-12-01 10:14:35');
+(12, 4, 'vip', 25, 0, 90000.00, '2026-12-01 10:14:35', '2026-12-07 14:44:22'),
+(13, 4, 'gratuit', 2, 1, 20000.00, '2026-12-01 10:14:35', '2026-12-07 15:11:13'),
+(14, 4, 'populaire', 7500, 7120, 148.00, '2026-12-01 10:14:35', '2026-12-07 15:25:51');
 
 -- --------------------------------------------------------
 
@@ -631,6 +662,12 @@ CREATE TABLE IF NOT EXISTS `hotel_settings` (
   `fne_api_url` varchar(255) DEFAULT NULL,
   `fne_api_key` text DEFAULT NULL,
   `fne_point_of_sale` varchar(255) NOT NULL DEFAULT 'CAISSE-01',
+  `payment_gateway_enabled` tinyint(1) NOT NULL DEFAULT 0,
+  `payment_gateway_provider` varchar(255) NOT NULL DEFAULT 'cinetpay',
+  `payment_gateway_mode` varchar(255) NOT NULL DEFAULT 'sandbox',
+  `payment_site_id` varchar(255) DEFAULT NULL,
+  `payment_api_key` text DEFAULT NULL,
+  `payment_secret_key` text DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`)
@@ -640,8 +677,8 @@ CREATE TABLE IF NOT EXISTS `hotel_settings` (
 -- Déchargement des données de la table `hotel_settings`
 --
 
-INSERT INTO `hotel_settings` (`id`, `hotel_name`, `address`, `phones`, `email`, `website`, `logo`, `ncc`, `rccm`, `vat_rate`, `tourist_tax_per_night`, `bank_accounts`, `fne_enabled`, `fne_mode`, `fne_api_url`, `fne_api_key`, `fne_point_of_sale`, `created_at`, `updated_at`) VALUES
-(1, 'Grand Hôtel Lagune Abidjan', 'Boulevard Lagunaire, Cocody, Abidjan', '[\"\\u2022 +225 0707 58 43 96\",\"+225 05 84 36 58 58\"]', 'reception@grandhotellagune.ci', 'https://grandhotellagune.ci', 'logos/0tDj8iAXDQudFHakI8geiZDRACN4EiNKPqDXc1CT.jpg', '1948520 K', 'CI-ABJ-2026-B-12345', 18.00, 1500.00, '[{\"bank\":\"NSIA Banque CI\",\"iban\":\"CI93 CI04 2012 3400 5678 9012 34\"},{\"bank\":\"SGBCI\",\"iban\":\"CI93 CI00 8011 1100 2233 4455 66\"}]', 1, 'mock', NULL, NULL, 'CAISSE-01', '2026-12-05 00:12:43', '2026-12-07 10:22:23');
+INSERT INTO `hotel_settings` (`id`, `hotel_name`, `address`, `phones`, `email`, `website`, `logo`, `ncc`, `rccm`, `vat_rate`, `tourist_tax_per_night`, `bank_accounts`, `fne_enabled`, `fne_mode`, `fne_api_url`, `fne_api_key`, `fne_point_of_sale`, `payment_gateway_enabled`, `payment_gateway_provider`, `payment_gateway_mode`, `payment_site_id`, `payment_api_key`, `payment_secret_key`, `created_at`, `updated_at`) VALUES
+(1, 'Grand Hôtel Lagune Abidjan', 'Boulevard Lagunaire, Cocody, Abidjan', '[\"\\u2022 +225 0707 58 43 96\",\"+225 05 84 36 58 58\"]', 'reception@grandhotellagune.ci', 'https://grandhotellagune.ci', 'logos/0tDj8iAXDQudFHakI8geiZDRACN4EiNKPqDXc1CT.jpg', '1948520 K', 'CI-ABJ-2026-B-12345', 18.00, 1500.00, '[{\"bank\":\"NSIA Banque CI\",\"iban\":\"CI93 CI04 2012 3400 5678 9012 34\"},{\"bank\":\"SGBCI\",\"iban\":\"CI93 CI00 8011 1100 2233 4455 66\"}]', 1, 'mock', NULL, NULL, 'CAISSE-01', 1, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-05 00:12:43', '2026-12-07 12:04:55');
 
 -- --------------------------------------------------------
 
@@ -786,7 +823,7 @@ CREATE TABLE IF NOT EXISTS `invoices` (
   KEY `idx_invoices_fne_certified_at` (`fne_certified_at`),
   KEY `idx_invoices_fne_status` (`fne_status`),
   KEY `idx_invoices_client_ncc` (`client_ncc`(250))
-) ENGINE=MyISAM AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=MyISAM AUTO_INCREMENT=30 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 --
 -- Déchargement des données de la table `invoices`
@@ -810,7 +847,18 @@ INSERT INTO `invoices` (`id`, `invoice_number`, `reservation_id`, `user_id`, `ca
 (15, 'FAC-20261206-9444', NULL, 1, 'Admin', 'Client Chambre Chambre 110', NULL, NULL, NULL, 'B2C', 386016.95, 69483.05, 0.00, 455500.00, 'wave', 'certified', 'FNE-MOCK-20261206-7F4EJOHX', '4189286a-4750-4e32-abb3-32df3da3fbc9', 'https://dgi.gouv.ci4189286a-4750-4e32-abb3-32df3da3fbc9', NULL, 'CAISSE-01', '2026-12-06 13:24:23', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261206-7F4EJOHX\",\"token\":\"4189286a-4750-4e32-abb3-32df3da3fbc9\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci4189286a-4750-4e32-abb3-32df3da3fbc9\",\"ncc\":\"1845920 K\",\"certified_at\":\"2026-12-06T13:24:23+00:00\"}', NULL, NULL, 0, '2026-12-06 13:24:23', '2026-12-06 13:24:23'),
 (16, 'FAC-20261207-1073', NULL, 1, 'Admin', 'Table n° Salon VIP', NULL, NULL, NULL, 'B2C', 50000.00, 9000.00, 0.00, 59000.00, 'cash', 'certified', 'FNE-MOCK-20261207-IYOZYIL3', 'bfc1f303-9ccf-4680-9880-feaf03cd6920', 'https://dgi.gouv.cibfc1f303-9ccf-4680-9880-feaf03cd6920', NULL, 'CAISSE-01', '2026-12-07 09:58:38', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261207-IYOZYIL3\",\"token\":\"bfc1f303-9ccf-4680-9880-feaf03cd6920\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.cibfc1f303-9ccf-4680-9880-feaf03cd6920\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-07T09:58:38+00:00\"}', NULL, NULL, 0, '2026-12-07 09:58:38', '2026-12-07 09:58:38'),
 (17, 'FAC-20261207-8362', NULL, 1, 'Admin', 'Client Pressing Externe', NULL, NULL, NULL, 'B2C', 9322.03, 1677.97, 0.00, 11000.00, 'cash', 'certified', 'FNE-MOCK-20261207-T90HQK4H', 'dbaceded-79ca-4907-9600-94060fa6302d', 'https://dgi.gouv.cidbaceded-79ca-4907-9600-94060fa6302d', NULL, 'CAISSE-01', '2026-12-07 10:05:59', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261207-T90HQK4H\",\"token\":\"dbaceded-79ca-4907-9600-94060fa6302d\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.cidbaceded-79ca-4907-9600-94060fa6302d\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-07T10:05:59+00:00\"}', NULL, NULL, 0, '2026-12-07 10:05:59', '2026-12-07 10:05:59'),
-(18, 'FAC-20261207-6944', NULL, 1, 'Admin', 'Client Lavage Auto Externe', NULL, NULL, NULL, 'B2C', 6355.93, 1144.07, 0.00, 7500.00, 'cash', 'certified', 'FNE-MOCK-20261207-OPLKHXCJ', '859c2b80-1f46-41e6-91b1-454552ef7c51', 'https://dgi.gouv.ci859c2b80-1f46-41e6-91b1-454552ef7c51', NULL, 'CAISSE-01', '2026-12-07 10:07:49', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261207-OPLKHXCJ\",\"token\":\"859c2b80-1f46-41e6-91b1-454552ef7c51\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci859c2b80-1f46-41e6-91b1-454552ef7c51\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-07T10:07:49+00:00\"}', NULL, NULL, 0, '2026-12-07 10:07:49', '2026-12-07 10:07:49');
+(18, 'FAC-20261207-6944', NULL, 1, 'Admin', 'Client Lavage Auto Externe', NULL, NULL, NULL, 'B2C', 6355.93, 1144.07, 0.00, 7500.00, 'cash', 'certified', 'FNE-MOCK-20261207-OPLKHXCJ', '859c2b80-1f46-41e6-91b1-454552ef7c51', 'https://dgi.gouv.ci859c2b80-1f46-41e6-91b1-454552ef7c51', NULL, 'CAISSE-01', '2026-12-07 10:07:49', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261207-OPLKHXCJ\",\"token\":\"859c2b80-1f46-41e6-91b1-454552ef7c51\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci859c2b80-1f46-41e6-91b1-454552ef7c51\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-07T10:07:49+00:00\"}', NULL, NULL, 0, '2026-12-07 10:07:49', '2026-12-07 10:07:49'),
+(19, 'FAC-20261207-9749', NULL, 1, 'Admin', 'Amara Kanté', NULL, NULL, NULL, 'B2C', 4237.29, 762.71, 0.00, 5000.00, 'cash', 'certified', 'FNE-MOCK-20261207-MGJAAR2D', '5ab52431-0a73-492e-972c-8f3c14dc20a8', 'https://dgi.gouv.ci5ab52431-0a73-492e-972c-8f3c14dc20a8', NULL, 'CAISSE-01', '2026-12-07 11:06:47', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261207-MGJAAR2D\",\"token\":\"5ab52431-0a73-492e-972c-8f3c14dc20a8\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci5ab52431-0a73-492e-972c-8f3c14dc20a8\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-07T11:06:47+00:00\"}', NULL, NULL, 0, '2026-12-07 11:06:47', '2026-12-07 11:06:47'),
+(20, 'FAC-20261207-4884', NULL, 1, 'Admin', 'Silué Yaya', NULL, NULL, NULL, 'B2C', 22881.36, 4118.64, 0.00, 27000.00, 'cash', 'certified', 'FNE-MOCK-20261207-INXXGECY', '0d777496-436c-49eb-93af-96c20afc67e7', 'https://dgi.gouv.ci0d777496-436c-49eb-93af-96c20afc67e7', NULL, 'CAISSE-01', '2026-12-07 11:06:52', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261207-INXXGECY\",\"token\":\"0d777496-436c-49eb-93af-96c20afc67e7\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci0d777496-436c-49eb-93af-96c20afc67e7\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-07T11:06:52+00:00\"}', NULL, NULL, 0, '2026-12-07 11:06:52', '2026-12-07 11:06:52'),
+(21, 'FAC-20261207-9234', NULL, 1, 'Admin', 'Ettien Franck', NULL, NULL, NULL, 'B2C', 84745.76, 15254.24, 0.00, 100000.00, 'cash', 'certified', 'FNE-MOCK-20261207-WWPAW55J', '3046c1fd-6dfa-4d35-9739-5ed92a4eb1cc', 'https://dgi.gouv.ci3046c1fd-6dfa-4d35-9739-5ed92a4eb1cc', NULL, 'CAISSE-01', '2026-12-07 11:06:57', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261207-WWPAW55J\",\"token\":\"3046c1fd-6dfa-4d35-9739-5ed92a4eb1cc\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci3046c1fd-6dfa-4d35-9739-5ed92a4eb1cc\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-07T11:06:57+00:00\"}', NULL, NULL, 0, '2026-12-07 11:06:57', '2026-12-07 11:06:57'),
+(22, 'FAC-20261207-2298', NULL, 1, 'Admin', 'Koné Ibrahim', NULL, NULL, NULL, 'B2C', 42372.88, 7627.12, 0.00, 50000.00, 'wave', 'certified', 'FNE-MOCK-20261207-V2TRWMR4', 'd27df07c-6336-464d-a1f9-6e221d018c6f', 'https://dgi.gouv.cid27df07c-6336-464d-a1f9-6e221d018c6f', NULL, 'CAISSE-01', '2026-12-07 11:07:00', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261207-V2TRWMR4\",\"token\":\"d27df07c-6336-464d-a1f9-6e221d018c6f\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.cid27df07c-6336-464d-a1f9-6e221d018c6f\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-07T11:07:00+00:00\"}', NULL, NULL, 0, '2026-12-07 11:07:00', '2026-12-07 11:07:00'),
+(23, 'FAC-20261207-7595', NULL, 1, 'Admin', 'Abade Luc Romuald', NULL, NULL, NULL, 'B2C', 15254.24, 2745.76, 0.00, 18000.00, 'cash', 'certified', 'FNE-MOCK-20261207-AZEZ5KDN', '9152ee89-0aea-4b23-bc34-3cd136e2f8a6', 'https://dgi.gouv.ci9152ee89-0aea-4b23-bc34-3cd136e2f8a6', NULL, 'CAISSE-01', '2026-12-07 11:07:04', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261207-AZEZ5KDN\",\"token\":\"9152ee89-0aea-4b23-bc34-3cd136e2f8a6\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci9152ee89-0aea-4b23-bc34-3cd136e2f8a6\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-07T11:07:04+00:00\"}', NULL, NULL, 0, '2026-12-07 11:07:04', '2026-12-07 11:07:04'),
+(24, 'FAC-20261207-2482', NULL, 1, 'Admin', 'Agodio Toti Lazarre', NULL, NULL, NULL, 'B2C', 76271.19, 13728.81, 0.00, 90000.00, 'cash', 'certified', 'FNE-MOCK-20261207-VRKSCWSG', '03e69283-1ccb-4abc-8624-49d56cb7a00a', 'https://dgi.gouv.ci03e69283-1ccb-4abc-8624-49d56cb7a00a', NULL, 'CAISSE-01', '2026-12-07 11:07:08', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261207-VRKSCWSG\",\"token\":\"03e69283-1ccb-4abc-8624-49d56cb7a00a\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci03e69283-1ccb-4abc-8624-49d56cb7a00a\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-07T11:07:08+00:00\"}', NULL, NULL, 0, '2026-12-07 11:07:08', '2026-12-07 11:07:08'),
+(25, 'FAC-20261207-8629', NULL, 1, 'Admin', 'Silué Vali', NULL, NULL, NULL, 'B2C', 63559.32, 11440.68, 0.00, 75000.00, 'cash', 'certified', 'FNE-MOCK-20261207-SQKADIRX', 'e2efb749-a577-48e8-8c24-1f603fb97c9a', 'https://dgi.gouv.cie2efb749-a577-48e8-8c24-1f603fb97c9a', NULL, 'CAISSE-01', '2026-12-07 11:54:49', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261207-SQKADIRX\",\"token\":\"e2efb749-a577-48e8-8c24-1f603fb97c9a\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.cie2efb749-a577-48e8-8c24-1f603fb97c9a\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-07T11:54:49+00:00\"}', NULL, NULL, 0, '2026-12-07 11:54:49', '2026-12-07 11:54:49'),
+(26, 'FAC-20261207-9772', NULL, 1, 'Admin', 'Kone Guy Richard', NULL, '0707967509', 'guyrichardkone@gmail.com', 'B2C', 254237.29, 45762.71, 0.00, 300000.00, 'all', 'certified', 'FNE-MOCK-20261207-JAP2E5GN', '6be5fce9-3551-4227-b778-c2f87003c16e', 'https://dgi.gouv.ci6be5fce9-3551-4227-b778-c2f87003c16e', NULL, 'CAISSE-01', '2026-12-07 12:07:57', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261207-JAP2E5GN\",\"token\":\"6be5fce9-3551-4227-b778-c2f87003c16e\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci6be5fce9-3551-4227-b778-c2f87003c16e\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-07T12:07:57+00:00\"}', NULL, NULL, 0, '2026-12-07 12:07:57', '2026-12-07 12:07:57'),
+(27, 'FAC-20261207-2622', NULL, 1, 'Admin', 'Kouadio Seraphin', NULL, '2135999', NULL, 'B2C', 97457.63, 17542.37, 0.00, 115000.00, 'mobile_money', 'certified', 'FNE-MOCK-20261207-HBPRGL6M', '6ac59efa-04bb-44a5-836e-1fa9374fbd35', 'https://dgi.gouv.ci6ac59efa-04bb-44a5-836e-1fa9374fbd35', NULL, 'CAISSE-01', '2026-12-07 12:11:05', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261207-HBPRGL6M\",\"token\":\"6ac59efa-04bb-44a5-836e-1fa9374fbd35\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci6ac59efa-04bb-44a5-836e-1fa9374fbd35\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-07T12:11:05+00:00\"}', NULL, NULL, 0, '2026-12-07 12:11:05', '2026-12-07 12:11:05'),
+(28, 'FAC-20261207-7471', NULL, 1, 'Admin', 'Table n° Salon VIP', NULL, NULL, NULL, 'B2C', 182627.12, 32872.88, 0.00, 215500.00, 'cash', 'certified', 'FNE-MOCK-20261207-VXO6VCC1', 'e78c5e06-5122-4e3e-9cca-d1cfc5ba9cc0', 'https://dgi.gouv.cie78c5e06-5122-4e3e-9cca-d1cfc5ba9cc0', NULL, 'CAISSE-01', '2026-12-07 12:12:47', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261207-VXO6VCC1\",\"token\":\"e78c5e06-5122-4e3e-9cca-d1cfc5ba9cc0\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.cie78c5e06-5122-4e3e-9cca-d1cfc5ba9cc0\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-07T12:12:47+00:00\"}', NULL, NULL, 0, '2026-12-07 12:12:47', '2026-12-07 12:12:47'),
+(29, 'FAC-20261207-2835', NULL, 1, 'Admin', 'Client Comptoir', NULL, NULL, NULL, 'B2C', 105932.20, 19067.80, 0.00, 125000.00, 'Espèces', 'certified', 'FNE-MOCK-20261207-W0SZVO4J', '6ccce6ec-dedd-4df5-b2e6-575587a6b181', 'https://dgi.gouv.ci6ccce6ec-dedd-4df5-b2e6-575587a6b181', NULL, 'CAISSE-01', '2026-12-07 13:50:34', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261207-W0SZVO4J\",\"token\":\"6ccce6ec-dedd-4df5-b2e6-575587a6b181\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci6ccce6ec-dedd-4df5-b2e6-575587a6b181\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-07T13:50:34+00:00\"}', NULL, NULL, 0, '2026-12-07 13:50:34', '2026-12-07 13:50:34');
 
 -- --------------------------------------------------------
 
@@ -833,7 +881,7 @@ CREATE TABLE IF NOT EXISTS `invoice_items` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `invoice_items_invoice_id_foreign` (`invoice_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=MyISAM AUTO_INCREMENT=32 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 --
 -- Déchargement des données de la table `invoice_items`
@@ -859,7 +907,18 @@ INSERT INTO `invoice_items` (`id`, `invoice_id`, `code`, `description`, `quantit
 (17, 15, 'ROOM_BOOKING', 'Hébergement Hôtel - Ch. Chambre 110 (Reçu REC-20261204-0008)', 1.00, 386016.95, 0.00, '[\"TVA\"]', 386016.95, '2026-12-06 13:24:23', '2026-12-06 13:24:23'),
 (18, 16, 'RESTAURANT', 'Restauration & Bar (Reçu REC-20261207-0001)', 1.00, 50000.00, 0.00, '[\"TVA\"]', 50000.00, '2026-12-07 09:58:38', '2026-12-07 09:58:38'),
 (19, 17, 'PRESSING', 'Prestation Pressing & Blanchisserie (Reçu REC-20261207-0002)', 1.00, 9322.03, 0.00, '[\"TVA\"]', 9322.03, '2026-12-07 10:05:59', '2026-12-07 10:05:59'),
-(20, 18, 'CAR_WASH', 'Prestation Lavage Auto (Reçu REC-20261207-0003)', 1.00, 6355.93, 0.00, '[\"TVA\"]', 6355.93, '2026-12-07 10:07:49', '2026-12-07 10:07:49');
+(20, 18, 'CAR_WASH', 'Prestation Lavage Auto (Reçu REC-20261207-0003)', 1.00, 6355.93, 0.00, '[\"TVA\"]', 6355.93, '2026-12-07 10:07:49', '2026-12-07 10:07:49'),
+(21, 19, 'ROOM_BOOKING', 'Hébergement Hôtel - Ch. Chambre 111 (Reçu REC-20261204-0001)', 1.00, 4237.29, 0.00, '[\"TVA\"]', 4237.29, '2026-12-07 11:06:47', '2026-12-07 11:06:47'),
+(22, 20, 'ROOM_BOOKING', 'Hébergement Hôtel - Ch. Chambre 101 (Reçu REC-20261203-0008)', 1.00, 22881.36, 0.00, '[\"TVA\"]', 22881.36, '2026-12-07 11:06:52', '2026-12-07 11:06:52'),
+(23, 21, 'SHOW_TICKET', 'Billetterie Spectacle / Événement (Reçu REC-20261201-0005)', 1.00, 84745.76, 0.00, '[\"TVA\"]', 84745.76, '2026-12-07 11:06:57', '2026-12-07 11:06:57'),
+(24, 22, 'RESERVATION_DEPOSIT', 'Prestation Hôtelière - reservation_deposit (Reçu REC-20261201-0002)', 1.00, 42372.88, 0.00, '[\"TVA\"]', 42372.88, '2026-12-07 11:07:00', '2026-12-07 11:07:00'),
+(25, 23, 'ROOM_BOOKING', 'Hébergement Hôtel - Ch. Chambre 101 (Reçu REC-20261203-0005)', 1.00, 15254.24, 0.00, '[\"TVA\"]', 15254.24, '2026-12-07 11:07:04', '2026-12-07 11:07:04'),
+(26, 24, 'ROOM_BOOKING', 'Hébergement Hôtel - Ch. Chambre 103 (Reçu REC-20261203-0001)', 1.00, 76271.19, 0.00, '[\"TVA\"]', 76271.19, '2026-12-07 11:07:08', '2026-12-07 11:07:08'),
+(27, 25, 'ROOM_BOOKING', 'Hébergement Hôtel - Ch. Chambre 106 (Reçu REC-20261207-0005)', 1.00, 63559.32, 0.00, '[\"TVA\"]', 63559.32, '2026-12-07 11:54:49', '2026-12-07 11:54:49'),
+(28, 26, 'ROOM_BOOKING', 'Hébergement Hôtel - Ch. Chambre 115 (Reçu TXN-20261207120529-GWMS8)', 1.00, 254237.29, 0.00, '[\"TVA\"]', 254237.29, '2026-12-07 12:07:57', '2026-12-07 12:07:57'),
+(29, 27, 'ROOM_BOOKING', 'Hébergement Hôtel - Ch. Chambre 109 (Reçu TXN-20261207120938-BMHB3)', 1.00, 97457.63, 0.00, '[\"TVA\"]', 97457.63, '2026-12-07 12:11:05', '2026-12-07 12:11:05'),
+(30, 28, 'RESTAURANT', 'Restauration & Bar (Reçu REC-20261207-0007)', 1.00, 182627.12, 0.00, '[\"TVA\"]', 182627.12, '2026-12-07 12:12:47', '2026-12-07 12:12:47'),
+(31, 29, 'SPA', 'Prestation Hôtelière - spa (Reçu REC-20261207-0011)', 1.00, 105932.20, 0.00, '[\"TVA\"]', 105932.20, '2026-12-07 13:50:34', '2026-12-07 13:50:34');
 
 -- --------------------------------------------------------
 
@@ -880,7 +939,7 @@ CREATE TABLE IF NOT EXISTS `issued_tickets` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=MyISAM AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 --
 -- Déchargement des données de la table `issued_tickets`
@@ -894,7 +953,8 @@ INSERT INTO `issued_tickets` (`id`, `billing_id`, `event_ticket_id`, `ticket_cod
 (5, 55, 11, 'REC-20261204-0007-P05', 'Ouattara maimouna', '01023458766', NULL, NULL, '2026-12-04 13:35:30', '2026-12-04 13:35:30'),
 (6, 58, 12, 'REC-20261204-0010-P01', 'Kobé Guy Richard', '0707967509', NULL, NULL, '2026-12-04 18:59:55', '2026-12-04 18:59:55'),
 (7, 58, 12, 'REC-20261204-0010-P02', 'Kobé Guy Richard', '0707967509', NULL, NULL, '2026-12-04 18:59:55', '2026-12-04 18:59:55'),
-(8, 58, 12, 'REC-20261204-0010-P03', 'Kobé Guy Richard', '0707967509', NULL, NULL, '2026-12-04 18:59:55', '2026-12-04 18:59:55');
+(8, 58, 12, 'REC-20261204-0010-P03', 'Kobé Guy Richard', '0707967509', NULL, NULL, '2026-12-04 18:59:55', '2026-12-04 18:59:55'),
+(9, 77, 11, 'REC-20261207-0012-P01', 'KONE YAYA', '0405021326', NULL, NULL, '2026-12-07 14:04:29', '2026-12-07 14:04:29');
 
 -- --------------------------------------------------------
 
@@ -959,7 +1019,7 @@ CREATE TABLE IF NOT EXISTS `magnetic_cards` (
   UNIQUE KEY `magnetic_cards_card_uid_unique` (`card_uid`),
   KEY `magnetic_cards_room_id_foreign` (`room_id`),
   KEY `room_id` (`room_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `magnetic_cards`
@@ -971,7 +1031,9 @@ INSERT INTO `magnetic_cards` (`id`, `card_uid`, `security_token`, `room_id`, `st
 (3, 'RFID_BW8IMQ', 'g5qHnK3Swc8SotqBvfYV86ORSuRsnF1Z', 1, 'hourly', 0, 3, '2026-12-03 14:30:59', 0, '2026-12-03 11:30:59', '2026-12-03 14:53:39'),
 (4, 'RFID_TWSJAH', '7NPHXYoLdYGqJIiCL78ceHP4L0sRJlIj', 11, 'hourly', 0, 6, '2026-12-03 18:58:05', 0, '2026-12-03 12:58:05', '2026-12-04 08:06:15'),
 (5, 'RFID_ENV5RI', 'y0rY8hpLbPe6zm1bmrHbwwhHI0apPzwh', 16, 'nightly', 5, NULL, '2026-12-09 12:00:00', 0, '2026-12-04 09:24:22', '2026-12-05 10:23:33'),
-(6, 'RFID_XMVFBH', 'IYTEC0lMtF7jE47v6JMhfukc78uyWWOS', 2, 'nightly', 2, NULL, '2026-12-07 12:00:00', 1, '2026-12-05 21:34:37', '2026-12-05 21:34:37');
+(6, 'RFID_XMVFBH', 'IYTEC0lMtF7jE47v6JMhfukc78uyWWOS', 2, 'nightly', 2, NULL, '2026-12-07 12:00:00', 1, '2026-12-05 21:34:37', '2026-12-05 21:34:37'),
+(7, 'RFID_99KKX3', 'nSEApfTrbZVeWOwplKXcZZniYMg96rPz', 6, 'nightly', 3, NULL, '2026-12-10 12:00:00', 1, '2026-12-07 11:53:54', '2026-12-07 11:53:54'),
+(8, 'RFID_AVIPPR', 'EMvrxRBzgFLJ85vD9CInoTNLC6767FQ2', 9, 'nightly', 5, NULL, '2026-12-12 12:00:00', 1, '2026-12-07 12:09:04', '2026-12-07 12:09:04');
 
 -- --------------------------------------------------------
 
@@ -1016,7 +1078,7 @@ CREATE TABLE IF NOT EXISTS `migrations` (
   `migration` varchar(191) NOT NULL,
   `batch` int(11) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=53 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=54 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `migrations`
@@ -1073,7 +1135,8 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES
 (49, '2026_12_04_234923_create_invoice_items_table', 30),
 (50, '2026_12_05_095139_add_tax_settings_and_cashier_to_hotel_tables', 31),
 (51, '2026_12_05_202117_add_invoice_id_to_billings_table', 32),
-(52, '2026_12_06_145156_add_archive_indexes_to_invoices_and_billings', 33);
+(52, '2026_12_06_145156_add_archive_indexes_to_invoices_and_billings', 33),
+(53, '2026_12_07_111845_add_payment_gateway_fields_to_hotel_settings_table', 34);
 
 -- --------------------------------------------------------
 
@@ -1133,7 +1196,7 @@ CREATE TABLE IF NOT EXISTS `orders` (
   KEY `orders_restaurant_table_id_foreign` (`restaurant_table_id`),
   KEY `orders_room_id_foreign` (`room_id`),
   KEY `room_id` (`room_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `orders`
@@ -1151,7 +1214,9 @@ INSERT INTO `orders` (`id`, `restaurant_table_id`, `room_id`, `total_amount`, `s
 (9, 10, 16, 16000.00, 'paid', '2026-12-04 18:57:23', '2026-12-05 01:08:02'),
 (10, 13, 2, 114500.00, 'paid', '2026-12-06 11:59:12', '2026-12-06 11:59:57'),
 (11, 12, NULL, 87500.00, 'paid', '2026-12-06 12:06:01', '2026-12-06 12:06:33'),
-(12, 13, NULL, 59000.00, 'paid', '2026-12-07 09:57:06', '2026-12-07 09:57:46');
+(12, 13, NULL, 59000.00, 'paid', '2026-12-07 09:57:06', '2026-12-07 09:57:46'),
+(13, 13, NULL, 215500.00, 'paid', '2026-12-07 12:11:54', '2026-12-07 12:12:24'),
+(14, 8, NULL, 94000.00, 'pending', '2026-12-07 12:31:32', '2026-12-07 12:31:32');
 
 -- --------------------------------------------------------
 
@@ -1171,7 +1236,7 @@ CREATE TABLE IF NOT EXISTS `order_items` (
   PRIMARY KEY (`id`),
   KEY `order_items_order_id_foreign` (`order_id`),
   KEY `order_items_menu_item_id_foreign` (`menu_item_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=55 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=67 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `order_items`
@@ -1231,7 +1296,19 @@ INSERT INTO `order_items` (`id`, `order_id`, `menu_item_id`, `quantity`, `price_
 (51, 12, 2, 2, 6000.00, '2026-12-07 09:57:06', '2026-12-07 09:57:06'),
 (52, 12, 3, 1, 7500.00, '2026-12-07 09:57:06', '2026-12-07 09:57:06'),
 (53, 12, 4, 4, 5000.00, '2026-12-07 09:57:06', '2026-12-07 09:57:06'),
-(54, 12, 6, 6, 1500.00, '2026-12-07 09:57:06', '2026-12-07 09:57:06');
+(54, 12, 6, 6, 1500.00, '2026-12-07 09:57:06', '2026-12-07 09:57:06'),
+(55, 13, 1, 5, 3500.00, '2026-12-07 12:11:54', '2026-12-07 12:11:54'),
+(56, 13, 2, 8, 6000.00, '2026-12-07 12:11:54', '2026-12-07 12:11:54'),
+(57, 13, 3, 10, 7500.00, '2026-12-07 12:11:54', '2026-12-07 12:11:54'),
+(58, 13, 4, 7, 5000.00, '2026-12-07 12:11:54', '2026-12-07 12:11:54'),
+(59, 13, 5, 5, 5000.00, '2026-12-07 12:11:54', '2026-12-07 12:11:54'),
+(60, 13, 6, 10, 1500.00, '2026-12-07 12:11:54', '2026-12-07 12:11:54'),
+(61, 14, 1, 4, 3500.00, '2026-12-07 12:31:32', '2026-12-07 12:31:32'),
+(62, 14, 2, 3, 6000.00, '2026-12-07 12:31:32', '2026-12-07 12:31:32'),
+(63, 14, 3, 3, 7500.00, '2026-12-07 12:31:32', '2026-12-07 12:31:32'),
+(64, 14, 4, 3, 5000.00, '2026-12-07 12:31:32', '2026-12-07 12:31:32'),
+(65, 14, 5, 4, 5000.00, '2026-12-07 12:31:32', '2026-12-07 12:31:32'),
+(66, 14, 6, 3, 1500.00, '2026-12-07 12:31:32', '2026-12-07 12:31:32');
 
 -- --------------------------------------------------------
 
@@ -1342,7 +1419,7 @@ CREATE TABLE IF NOT EXISTS `reservations` (
   PRIMARY KEY (`id`),
   KEY `reservations_customer_id_foreign` (`customer_id`),
   KEY `reservations_room_id_foreign` (`room_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `reservations`
@@ -1361,8 +1438,10 @@ INSERT INTO `reservations` (`id`, `customer_id`, `room_id`, `check_in_date`, `ch
 (11, 32, 1, '2026-12-03', '2026-12-04', 0, 27000.00, 18000.00, 'completed', NULL, NULL, NULL, 'Passage Day-Use (3h)', '2026-12-03 11:58:37', '2026-12-03 15:11:08'),
 (12, 33, 11, '2026-12-03', '2026-12-04', 0, 30000.00, 25000.00, 'completed', NULL, NULL, NULL, 'Passage Day-Use (6h)', '2026-12-03 12:58:05', '2026-12-04 08:23:18'),
 (13, 34, 16, '2026-12-04', '2026-12-09', 5, 290000.00, 215000.00, 'completed', NULL, NULL, NULL, 'Check-in direct comptoir', '2026-12-04 09:24:22', '2026-12-05 10:23:33'),
-(14, 35, 15, '2026-12-06', '2026-12-09', 3, 300000.00, 0.00, 'confirmed', NULL, 'Songon', 'Abidjan', 'Règlement prévu à l\'arrivée (Site Web) | Note client : 14h30', '2026-12-04 18:54:35', '2026-12-04 18:54:35'),
-(15, 36, 2, '2026-12-05', '2026-12-07', 2, 150000.00, 55000.00, 'checked_in', NULL, NULL, NULL, 'Check-in direct comptoir', '2026-12-05 21:34:37', '2026-12-05 21:34:37');
+(14, 35, 15, '2026-12-06', '2026-12-09', 3, 300000.00, 0.00, 'checked_in', NULL, 'Songon', 'Abidjan', 'Règlement prévu à l\'arrivée (Site Web) | Note client : 14h30', '2026-12-04 18:54:35', '2026-12-07 11:58:15'),
+(15, 36, 2, '2026-12-05', '2026-12-07', 2, 150000.00, 55000.00, 'checked_in', NULL, NULL, NULL, 'Check-in direct comptoir', '2026-12-05 21:34:37', '2026-12-05 21:34:37'),
+(16, 37, 6, '2026-12-07', '2026-12-10', 3, 225000.00, 150000.00, 'checked_in', NULL, NULL, NULL, 'Check-in direct comptoir', '2026-12-07 11:53:54', '2026-12-07 11:53:54'),
+(17, 38, 9, '2026-12-07', '2026-12-12', 5, 225000.00, 110000.00, 'checked_in', NULL, NULL, NULL, 'Check-in direct comptoir', '2026-12-07 12:09:04', '2026-12-07 12:09:04');
 
 -- --------------------------------------------------------
 
@@ -1529,16 +1608,16 @@ INSERT INTO `rooms` (`id`, `number`, `type`, `status`, `price_per_night`, `hourl
 (3, 'Chambre 103', 'Standard', 'available', 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-03 09:15:21'),
 (4, 'Chambre 104', 'Luxe', 'available', 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-04 09:00:28'),
 (5, 'Chambre 105', 'Standard', 'available', 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
-(6, 'Chambre 106', 'Luxe', 'available', 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-04 09:29:14'),
+(6, 'Chambre 106', 'Luxe', 'occupied', 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-07 11:53:54'),
 (7, 'Chambre 107', 'Standard', 'available', 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
 (8, 'Chambre 108', 'Luxe', 'available', 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
-(9, 'Chambre 109', 'Standard', 'available', 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
+(9, 'Chambre 109', 'Standard', 'occupied', 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-07 12:09:04'),
 (10, 'Chambre 110', 'Luxe', 'occupied', 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-03 16:08:01'),
 (11, 'Chambre 111', 'Suite Junior', 'available', 25000.00, 5000.00, 1, 'rooms/suite-junior.jpg', '2026-11-13 08:56:51', '2026-12-04 08:25:20'),
 (12, 'Chambre 112', 'Standard', 'available', 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-11-13 08:57:16', '2026-11-27 13:15:24'),
 (13, 'Chambre 113', 'Standard', 'available', 50000.00, 10000.00, 1, 'rooms/standard.jpg', '2026-11-13 09:16:41', '2026-12-03 09:15:24'),
 (14, 'Chambre 114', 'Double', 'available', 55000.00, 11000.00, 1, 'rooms/double.jpg', '2026-11-13 09:19:18', '2026-11-27 13:15:24'),
-(15, 'Chambre 115', 'Suite VIP', 'available', 100000.00, 20000.00, 1, 'rooms/suite-vip.jpg', '2026-11-13 09:19:53', '2026-11-27 13:15:24'),
+(15, 'Chambre 115', 'Suite VIP', 'occupied', 100000.00, 20000.00, 1, 'rooms/suite-vip.jpg', '2026-11-13 09:19:53', '2026-12-07 11:58:15'),
 (16, 'Chambre 116', 'Standard', 'cleaning', 58000.00, 5000.00, 1, 'rooms/kIkYadgY5yonGJWdDKKKvPGD2Wfk5kCCQAYF3kXn.jpg', '2026-12-03 12:34:24', '2026-12-05 10:23:33');
 
 -- --------------------------------------------------------
@@ -1655,7 +1734,103 @@ CREATE TABLE IF NOT EXISTS `sessions` (
 --
 
 INSERT INTO `sessions` (`id`, `user_id`, `ip_address`, `user_agent`, `payload`, `last_activity`) VALUES
-('8WEppByPUqGJWWL2XgMvAIr42TkIaBMLwEJMyyhz', 1, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiJUQ2pZTTYzT0FGbThOZXRwN3FnMXVERG1zcmh1a0IyZHNSTTlmMzVwIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119LCJsb2dpbl93ZWJfNTliYTM2YWRkYzJiMmY5NDAxNTgwZjAxNGM3ZjU4ZWE0ZTMwOTg5ZCI6MSwicGFzc3dvcmRfaGFzaF93ZWIiOiI2YWNmNTkyY2I2NTg5NTA2ZGU3YThjOGJjMDQxOGQwMzUyYTFlOTU4ODY2MDdkNWE5Nzg5NjAyN2U0OWU0N2VlIn0=', 1796640063);
+('xQsdkdFYFhTqGH8TyFMntCWdSTTgEfbHvRAwvPpb', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiI4WmUxZ2tGQ3VYVHVpcWxIeEZ6OGlBMWE0NlhtU0lOaDRoQ0RhdHBIIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649016),
+('8WEppByPUqGJWWL2XgMvAIr42TkIaBMLwEJMyyhz', 1, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiJUQ2pZTTYzT0FGbThOZXRwN3FnMXVERG1zcmh1a0IyZHNSTTlmMzVwIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwXC9yZXNlcnZlclwvcmVjdVwvODM/ZnJvbT1zdGFmZiIsInJvdXRlIjoicHVibGljLnRpY2tldC5yZWNlaXB0In0sIl9mbGFzaCI6eyJvbGQiOltdLCJuZXciOltdfSwibG9naW5fd2ViXzU5YmEzNmFkZGMyYjJmOTQwMTU4MGYwMTRjN2Y1OGVhNGUzMDk4OWQiOjEsInBhc3N3b3JkX2hhc2hfd2ViIjoiNmFjZjU5MmNiNjU4OTUwNmRlN2E4YzhiYzA0MThkMDM1MmExZTk1ODg2NjA3ZDVhOTc4OTYwMjdlNDllNDdlZSJ9', 1796657152),
+('4qQTY6xR8XMSfP8VM79D0TtE7LvWETsJPJbsvPip', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ3RVRJUnFKcUczMTQ2alptMkZsME5BNmpma1FIRFRuZkRSdElheHhTIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649016),
+('BvX9s7gVhdl76RX1AipvPOZSVqPqj1xmlRUfjmoi', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIwSVNDWmhaSEtvOTNOQ0pSQzRxMkE4S1p2RUlWM3FqR3JwY01FQnFZIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649016),
+('1qpvvBSDZzqoyWcP1RaCWers755CXFsfZPZlZvwl', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJLZXltTWlQSUlRZjNDUXZNUmNYRHNoT1NTeVIwTUs4SGlnOHFDN3dHIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649016),
+('C3JpIK4PPCu7tmMnhlQoPlQi3S0XnEmpDs4lE3eE', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJpZ252ZDVYNTM1NGpiMXh0V3IwaUh4Nno3STFNUGZ4MTU0ZEtmanFKIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649019),
+('X23QDneh5meLF447SXStGZqxrasW7EN8dTczp6m8', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJVMUVRRXZvdEZhQVJ3czVGMndwTjNrUUFyRWdzZ0NYQ1l6Tk9QaTlXIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649020),
+('s2Fsud0wTEvx4jLXDa3f24T3mDLevOnhqOo13NJG', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJYMFJDOW5DU3lESVJQVmZYRDJUT2U5TjNxNTljRGlaMmU2M0NqUDRuIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649020),
+('xxK5wvyrUi0dTXj2jSGubBhvcbWbDuYsihxNVame', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIzVnZIM2w1eWx2dXRzY244aGozTGlpWFlOMWFhekw0ZlJaTjdtd05DIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649020),
+('I4fX2eRoZBvA9rlxDE76qLm3KvbC0TNMR4ymuq1F', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIyQVFHNHd1YU1PNUpaTG5YTDJDRUoyWEVTb25KY1FoUlhOeHhZdWFLIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649021),
+('wY4vp01uqSqXvTVrmGzR7JieRR5Mzyf6AfhOFj8y', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIxbzFrb0RRNkZvOU5ZRWFWUkkzYjV3eExreHd3YjRjUjVxNUtBTUZvIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649021),
+('Zl62WsLYNEmorwPvHBJ8k4XnvzolwziuJXM2ghm5', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIwWng4MUVGcnF0Q0o3Y3EzZFpWcHBQS0d6SDYyYkFXMzd6UE1xaG92IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649021),
+('U7cKL5rrDCrYTXMJEWDU30E0z3woGnLZpWbiYYYe', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJVdWE5dTVpUkdVTUd5Qld1eGJFWFlrbmFIOG1IcmVpbDZqb1VVQWFuIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649022),
+('hJtf6OGC9pj5lFsOoh4m93ODgaOvEYtarXXzeklD', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJTa0dQSkZGVGxraWdkcUxZc1FJTWlhVGNPMGJKbVk3Znh2MzBKb2JDIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649023),
+('WwGaUq9N3felSuG4LhBqdEDokgfHSGwsibNDSXbY', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJxNlRDREpzQ214d0VBRTRkVmZEUWd2QUcyamdqTmQ0Z3hTcGtNQzJwIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649024),
+('oKeFxwLISCa3bDyHXwqDT5lhJ2CniXu2t6b6cYXh', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJpZ3FSWHBUMkptZDdKek44VUhXeUdyNDB3dXVENDk5cUNPVlkwSnBUIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649024),
+('coQUSBMUpHe4CkRFPaUawaEtOpjk4qXQGkOn2Jy3', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJXbGo5ZmNOSktyZEpqVWt1d1RFN2ZJUm1yaFUwTktaNUtVR1JmUjZRIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649024),
+('sEGYeMYQPHRUe39ik6JWRVQblbQeSRbLkT2NNfTS', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJpbEhpNWlUVUx5Mnd3N0hFUTFzclJpdnhOdzlJWVBnNWdSd2JKUVg4IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649025),
+('vfnK0oHQFztvVdskPv2aWv2uCT4OKHnh6Wwc7CvG', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJjWnVMM1hSQ0dNRGxzWlRoZmpsRUYyaUZkR1JiVVhJREhhZmoxdmR0IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649025),
+('hpxkFHASJ6TdaZ0G6d6iTOGO5T7DXXwqUyaVb47m', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJKMzh5bnltd3dnOUc2WW5ET3MwbTVUb010c2EzelBJYVRSR1dGRlVkIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649025),
+('RBDN6MV4yDtUschS3HC6DhTN5RVrtzktvEDYCXA2', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJoTmYwalVyZWkwSzlrTUQyS1ZtUVAzWTJoNmtBUWdJTEhkN0lGZEFNIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649026),
+('ZhEqQhGqJTjys9uSbO5chfVNtHQzZ4Vi0WBOGsGf', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJKYkdBMU05R0hQcmcwUXlCSUIyU2lLdGxIalJMdmFwWjI5T2JGSHFNIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649026),
+('aONsXsxanA3fUcW0iYok1UfzgB5MqDMJbHDajRFb', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJCSW9LalRRa2dBWkJHcmZSSDJCS1cyMnNSbnI2SlRlaHY1TFNHMldpIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649026),
+('lTkzC9MnOmO0suiW0HnRHycY5AVWkyS9PWXJMdcD', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiI5Ung3azhlZUtVbFFGZXNJWHVwNGk5UTYxd2syVDdnTldOUmNlUG02IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649027),
+('TF2x09vwOTg7V1QRuba3dULP0cGwI3LcaM6eURut', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJWZ2NCdExXMFZzSEZxbThyS2ZRM25RcGd3cXhLTnlQN2NBbEZkRlFSIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649027),
+('dg3FvvXyJpiLkZRHqCIVKQorLULEDySnhxDE2O4M', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJGc1ByMU9zUER6enhEOU1OZmdaZk04UmJLd0dTcHg4WmR6eG5wR1BjIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649027),
+('5tzgfoUpCqcVq9ldfnVrTx92hqG8ggsI65hL1Clv', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJkd1U5cEFSN0d4MnNua1BuWFE3VnVkeUF4R3BRZWx6aTdPY3d6cGtmIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649027),
+('7jLnrhRjyoou5iy6FibPJkWEuFCBbIMrILMtQcwe', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJpeVk3ekZCVklVYndEUkZCbTBNRnh0a0xreWU4eDhTWXM1amhYczlXIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649028),
+('FbX4F7NCWPaoPyiqZFr2VjDvxg6hPqEmRaNv4sAU', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIySGhKNEl6VzN5ZHBUY2UyRXRWVGx1MHc0RWZGVGc4UU9OMTA3VzRSIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649028),
+('0so3zO2CdbI33qRONlGkzsliWD3yP3CQqP2vNtGi', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ3c3pvQ1phUEFaWW82eWtyMm9yTmd5MVNKVGpxM1F3ZXN1UWdVdFdxIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649028),
+('9RjvedMiC9DFEsUOaXcStvSXxs29HYKsQCLAXAGA', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJrMmRmZW5BWjFXdk9lM2FTZzVab21QUlppeFF3WW1VRFRtaUY3Tk5TIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649028),
+('tvxkMc9XOOVsCgGWVkqlymZJKKW0OlK64CdYthVT', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiI4U2VCbWZjZVlUbHJsU1Zpd1hvSVI5eWUwVEoyMTZRdDI4R3VNM3FXIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649028),
+('kd4YzQAUfhZTPRFWwM95AmU1Ubbqb4RnYVxC8NC6', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJISnN3ZnZjSzhjcXcxSGhOS21CQ2pjbmFGQmFJcXlWeWRSQ2VqaXRWIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649029),
+('w0ggW8Y8YA0nC8nI2xZTBYK7YaJ1XRjiHABgnFez', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJjdGJLdDB4bWpHckl2V3hNcnV2eFpKOWxPNjZVaDlZd052VzVEbFdqIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649029),
+('lN0yyMYWJ5yGaxcYY3D273aAIdJoC72AgyquuGOD', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiI5c0t2UEtxV09pTmFZcTQ3ZjdaVmNOSHBJY0RHUjd3Zjg5TXpkaUJ3IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649029),
+('UwjaXnsNj5n0DbJz65kNYm846TfkyrgVtqGARTqA', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJQeVFhbEJIVGRURm53aTVJRENmTGtaa1A3QWRiZ2FFejJpUmQyempVIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649029),
+('e9xCL7fNkfZemSPJM2ZPD4xyqBdrd11LDod5Ne4X', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJTbGlIcVoyZERmNG8ybDJSOXFkNDNjM1hreDZNNGxxbFZDOVA2bUNsIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649029),
+('l4N7UPcfzB4P14ZTPu7Jq3MdFFJcDx9m4gwW7uo8', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJpeFk0Y25nZ0NMQ0g5THp3czJMVkp2NVRJamIxYUhQUHAxZ1VhNFJtIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649029),
+('q9pYY7bEQ6MWkUS69tLXilZ2A6FcJxf5RtVbbbZ6', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJOT1pZTjN3bXJxUkt3cm9pR0tqZ0FDYmlHN0hJNjE1OUZZS2NiU2ZiIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649029),
+('4WYhscVcg5xZM9lpimDC6n8fB8zA8qroKRXhm5UF', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIzU053SkhqQkdxbFA2dlRKYktPM2psUVY4NlZ5TWpZQ2tVT01NSVNLIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649030),
+('Ar6K2ye0d1z9OVNebto5L1oIgHNawDKkXRDycuEL', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJWVHo3TVNtM2JXVjhQeTRzdFVGdk0zZmFVdjB3a0xiYkRlZDhjcmtmIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649030),
+('LI2WKnjluz0dCn6D6mEtsCHpdFKgHnQEAIljYpHL', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJmcDZpZ21YZElvQjlHdzk2WWRnbU1oVE5JSmt4N3dhdDdqY1NNTGxOIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649030),
+('Q5jkOEynTEgJ8JmypvmDwA7vDFPlKoH31JVOqFBx', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJzbDRmaWVYakZNS2FUYTlLaWdHSGs1TG5DaERXcFpwWlRSV1JOSWFjIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649030),
+('LmMFsLIe8BkgZqJxCUsTnT2nDXsnBWFKlLDXXC2l', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJXMHVqVWxhS3ZVTFpEajg3N0tEQ3FLR0hlR1ZkV2Zld05ZdVlyT3cyIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649030),
+('V0yJ28kaTZfB2tkHr3z0ltAiRzoqOoUIcVtWKh7C', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJzZ24yRWIweEE1VzVBUkp1SWZYdFVGOG1VWlJqc3FMRUhEdnhVZVdVIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649031),
+('1Xqzw0cr7cSC9kijTIOtISR3yODP7grRZgH2QvEQ', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJubTA3N1FKZjNZY01LRDhpYVN5V0NPeGdoY1M5RmhMRlBFa0xzQlFKIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649031),
+('LzhYHhHYjhcPnVi1yDeVftGpRWCHpWe7yhRg4uVI', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJyWG1GNExRSWs5T0hKY05JR2hieFZoa3Q4OFhTUmpmcnoxRnVGTmoxIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649031),
+('zp3cZZ5GWtewBUfZb7hcBRtFYXeLvyrcA8Z0D12l', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJxRmlJRzI1SHJoOEthendMeDFTaDhSOUN0WXZ6bTkwSUNQTjBwblZGIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649031),
+('QxLlG3u7R2Ah6Jr7ZWyYZdMSSGXoUShBe8NWriAz', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJoQnBiRmJQdk5IOVhqV05Ec0tMM3gxZ21nWlR6Nm1HVlVtcUI2cEFXIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649031),
+('WCf5z0SlA6BW87O3A5MqoKWWbbdbq1pu0IBPfx5c', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJUTEt6MU1sTTRUNndPQk5wRUdVNkdCNWRjTGlMTFpKOUw0d3ZvREVGIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649032),
+('TYvDUA12atsQlPIKOP3am9gj72OkHn2rehDYULJQ', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJiSm9ka1dySXZFYzgzOXp1blZyUnVtNGs3RE40cFNoYU9rOTZZbEV6IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649032),
+('9sztGDJHn3VQN294823ulXYm5QtFixT01msZyi35', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIwSTlCcmtNTlhPa1Y1b2YxRDBwaUNIaG5nc25Ha3pjOWlpQklFakQ0IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649032),
+('0Om5oFhxfSZFtIaDiAvWAjQSW38JgDMC5MtyFYUd', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJMNlB0UnJraWJhYTcycEdkaHdqTExSRUhNUmxpVUxvZ1RpVWx0Yk11IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649032),
+('7Ur6NsLXRl84gs5kV03imEg4T1YwdF2WGdfRXKZj', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJzNVNGaU9neHc0TWpGVG84U0ZOZThNQWRLQUFKWXh1NzJ3RzJBeklHIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649032),
+('uYTYsoRDqz2xD9q868bMU7S05kbPtKgslTp22NUY', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJIRXptZDBObk5qRjB2NmJBczNhQkVNU1hYZUx0UnhvTzR2QWNDb1c4IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649033),
+('KqRyRkKVEdSPnZ7KVaUZYfJpkD3HC28ITXyAEJzo', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiI0bE9Bd1FBUHRqdTlPMnZlSURBUzJLRWU3eGhVMlBiV2dhcmNnaDFKIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649033),
+('YYSC20ekVMr3S4agJo1sJcQ9MYvLg9ikcLd4VzQx', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiI0TG40T0xSZUtwSzNuNlVUQXQzOUk3UTZSZTgzM1Jaa04zZVZPUzdKIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649033),
+('MGLQsh3YIeST1VlGQYVsD4aAVSYFvHDA2ihJRpsS', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ2U2wydG9TeU5CQnJ1MEc5ZFNLQlptU2xCUGNFYXBxWGNBelo4ZWJ1IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649033),
+('jpI1EsMdRllRjD6yTZV4IcpHonLwCjgHljtgFYdJ', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJUUWZmblVPYU9NZ0c2eXF2YzlVR1BPMm80RnJPNExpcWhWaHp2bk5uIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649033),
+('DBltbtRgBXrapt62lT3Lefdm2Yk9LDmds04Uj9WW', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIxMk1pTlJwbjY4S29hVzZnZFN2emJmQkhPZjNGYjdjQzJOblRUY2VPIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649033),
+('CYD59lDUTcECP3BlA7HJ9oMzreA1RPw7ApMDgfUv', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJNRzAzck9rOG85ZmlVdUdsZnBsdEhjZkZ6VkM5Sm4zZjdqSVhzYW9sIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649033),
+('4B19X1mnSFELMubUaHoeum2Ok7v5llXb3uCqBoWn', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJndXRYZ2hxcFNsTUJ3OVVIcmhrNmo5T3hZM2lGd0lMelRJWUd0RU5iIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649034),
+('sgOipx4jxOxNVZuNtQzY5gob64xfj11FcJzWWqjn', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJRVUtFdDRKNUZMdThCQmoxdnZzMjMyZWVhRlZrNnNxcGFvY2swU3NSIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649034),
+('VQP3OpLKLxEfooZfOq32GfvaoChH7StobsBpxsrt', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJBZ1VWM2JBZUlEVHJqUUNGTnRuRGhteWNPMDdlMVBsZFVUSkF6dk9BIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649034),
+('4TMo7CqrxqanWEwJyVznvboM8UQlLSpVh5mVuC72', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIwcHlvdEhqeEdzSlJQR3pEa3d5VjFlamtJZzRUME8ySVpOVld0cFJVIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649034),
+('ahMGwIwmenJXmdjHYYF6paEvshNcYOQq8wh8JXFd', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJUWmtlYnRQeEFhNlZkZ21wZDFTMjRlSVdleGZKR2o4SGVmQWZ0Y3dQIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649034),
+('PZdlrw7BQPNOXNOORp9IgzUpulZztCCy5wRggGbV', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJKbUwzOHd4a0NiWjVWbGlaMFI3RHNwVFhXck5xa3NUYlRXVldwQ3hOIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649035),
+('xeYWcUBY1FtdwgA4z2YVM77tFY9JZdiSzl2aRgUT', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJHRHVQRFBKcm1VaXdZSTNFeHJCcVZ2OFRQVEh0dWxsTUdncnNWNDhWIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649035),
+('vUG6Lvr2MiS5FBMMDmCAkJ8thhIaRs7EUhIteHPz', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJxd1o1Q011T3JWSXJIRElwZVE5MllQUmJNTWFtT0VWR3UzT1phQ0s2IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649035),
+('84sgOEWvfB6oBoLdHZTxxlzjYINGpkm9e7auyYB1', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJiQnk4TjJmbGk3VUh1Rk4waVY5WUtnd2dZM3FuWjVzWWNycVBrd2M1IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649035),
+('Jn40vdUUZB9PDMWd4fKii4Ws7IMPgWYsi6ZJZYyc', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJqME5OWjc3cFFCbUNDQkZhZXN6cDBzQWdCM3B6dW9OVDNyZXFJazdSIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649035),
+('htcOpeaMD1hOBvG4PmBaJPe9tHG2DGu4gikAEGg9', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJxWVJQeVdmbjk3TnpJRjJYVk1mWXZmVHFIMDVyMlJYODRjWnJacVNBIiwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwXC9sb2dpbiIsInJvdXRlIjoibG9naW4ifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649036),
+('qnvTBeRJyikxG5Tv7NfrZfXKhKvPzZn1n9tPKUSo', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJraHJyZFFyOTduNUIzenpQa2E4bFR1NmVJb2JFOHZTcHlhU1JnYk1sIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649036),
+('3WX8EaER2STOGpVtMfOt2CxeP5YGykwLbkvvrXZE', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJQVGRnU21yT0k0RGJWYlZUTDR2ejY3Q3NhTU1lNmNOMlNRbDZZcnkzIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649036),
+('BmXrLaue2IHBVEJs3jUCObNVAKDKEk0m56A0JBcQ', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJHN1J2UEFZVzN3RHdQWmpCRjVUaTJUTXNnQnhlWGJSb2JQNkVIMkd6IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649036),
+('Tdrtlppck4Fdlg9rdOj44F27btSaG2j5hu8T7Bwl', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIxbXZ2UmdOdU5LM0ZYZFExbndnbEwwNmJ6cGpFMkVEN2dzUkdhbW93IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649037),
+('sV4XKCaIVjABlHSI03jBTJdUdPrwGwxY87ozHM43', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJoUlpOUDZTTFpIT0lKUHN3eXBnbmtoc2p2MXJHRUdZb01BODAycWVaIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649037),
+('hnf7oq33SYOB5ZVk8kSJhOamTcCcr4xuwSmNDXaA', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJCWUZhTWJyRlVNcTVVdWk0Z2VqVnBYeHpheXkzaVExenNyakNVcHVyIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649037),
+('fzxiTupPr9ekJGAxsDEF2fTlpROtf9vvYNMaWe6J', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJxSlN0ZHNKMzB0SjRqUmFCb05UYndUcVVzZllvbnVkcTRLc0hjUEtCIiwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649038),
+('WyBs1aOF7DrrE0xurnodzljZA36yOC1X4FdgckaL', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJoUXViQmRzYUplYXVVWmFTVTNVcFV0YnNKMDBxNnhnd0Z2OFBQbFpCIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649038),
+('OubUo8iZf1Ud5vLBeNQ5rJzT9NlnJBQeqiHxKuOX', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJvb2h6ZTlRM2hDYkoxdE92YmM5a2tJdkdZbk9CSFhxdGNoQ0FRc2JiIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649038),
+('zQZBonuhpTwMxUs2ymt7fiDR9Oa4YoG420p7t8nk', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJaT1F0dTd1eVQ1ZkRWRzVrb0VUUTFpQ2RmVnFpcDF2WTRSTEdaNkFwIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649038),
+('KW3AYyJTzqLihvg6MqfImenszJRx3fHu2vv4lygO', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIwd0NMNGxpdVNBdEJoRkdsakE1Y0x4QlBMaTBrYTFLUGdsOG13bVNXIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649038),
+('eD4ACTqLiAzkLkDfpQmYJpTkqmL4f1E6PNXNBj3G', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIyVmRZeEFlUEp6czE0aG1NN2ZiQ2FXTHRUTDFmanpzemx3MnpydmJsIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649038),
+('kA9ZTYo1MYLq25IkvfYXaUS29LIeZdQt85bWLdDy', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJHbm9YaFA1YlpDR01qMFo4VnZMSFI5NzhuTnoydDROanVhSHowMnJwIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649038),
+('YYqSdMgSiOBXCRncMGrcERDxOlqjiQu4Zs1bYJad', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJsT0lWRzlKQWlOc24yS2pZcENuM2NYQjNNaVFrM0VTbFNZeEJ0ZmoyIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649039),
+('H14h9U7rsV7g2MJ04XMBlrk6RBiHtjPJ1a1xjEH2', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJIclcwNGZHWmE5Tk9Zd0hXdnhnOGdHUjVFYlE5OVU4dUo0ZzB2U0F3IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649039),
+('hMzLsjeaERWYLKdx2b2LidsDsmRJJmbL9BXsVdAp', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJuUkZScGpXRmhkUnhRSzQ1R0Y1MTNLajZsOHpFTVZGZ3I5YUY2UDBKIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649039),
+('20clQDbXJeNXASSSDYx7fU3bE3PrdzVEECqlnpO3', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJNUDlxaHRnUjcxMVNaU0xpekNIYVV2M052bDNGdXNxaVJRZlA4MW5rIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649039),
+('YaXLiZ6tGxq2Q8NzsWn1smLYEZfyRDyQaDRUohxU', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJlQ3BvdW9sVGJYNU9FM1cyMU9sS01GVmxTcVdDbnlHS2FhTmdLOVQ0IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649039),
+('28uadOkTv5XjaNR6C4PvHFDHIegJn5RXpj7os4Qq', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJMMFluWlg4VzRsUHBDME5lMkFtU3lIM3BHVmFNYlI1N1pqNFRtUzdsIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649039),
+('U1ngXH2shSLCo5vuDOyI2DapN7L9gOMOiegQPGU4', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJnR3QyaFNwUWJKSTJuajR3Q0ZjeHA4Wk9Xekd2d0o4anVxU1pGZXFqIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649040),
+('jOyztNm9uh0O1EBfy7PqnvWrkLdW3ot7Jcy3MV6T', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ4enViQUZ5TjVtblljQVVER0RVZXpyNFhSOEs5bTY1NldqcGxHbksyIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649040),
+('oDTDv8dJ9qcWVkgFcfFspptSt66nkXDbx9JjWWWX', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJha3dHcExXU2hGaXpBeGlkYWhSUzkzb2N0TUtOaVZJZVBUZWFhbmloIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649040),
+('2fogWhsklRr5pSMYE0fqn4uBppnCf05NuLVfvDOF', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJkbWtXSjdjaUtBcVlkMTRDaUJhQ1ROakE3VzNKNGNvbTJQY2pubGZpIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649041),
+('l9zVphqRafsGq6DpNOumjoYssOJpu6x0gav0BLsN', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJLTksyNGloOG13eTRFWkE5YTFQQ1BRSzlMRXdqWmtGMExuSndSRHJFIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649041),
+('wfwHglSbGBWodUsVfnybi4pLHm3GgzABl2ImKOG2', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJZMHhnSDRtUGN6MXF6cGNnSG5KdnRXem01NUU4c3ZFVlNpOGRTMHBxIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1796649041);
 
 -- --------------------------------------------------------
 
@@ -1708,14 +1883,408 @@ CREATE TABLE IF NOT EXISTS `show_bookings` (
   KEY `show_bookings_user_id_foreign` (`user_id`),
   KEY `show_bookings_room_id_foreign` (`room_id`),
   KEY `show_bookings_event_id_foreign` (`event_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=396 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `show_bookings`
 --
 
 INSERT INTO `show_bookings` (`id`, `show_id`, `event_id`, `user_id`, `customer_name`, `room_id`, `seat_number`, `ticket_type`, `amount_paid`, `status`, `created_at`, `updated_at`) VALUES
-(1, 1, 4, NULL, 'Aminata Kanté', 4, 'S-1', 'honneurs', 100000.00, 'confirmed', '2026-12-01 10:16:46', '2026-12-01 10:39:07');
+(1, 1, 4, NULL, 'Aminata Kanté', 4, 'S-1', 'honneurs', 100000.00, 'confirmed', '2026-12-01 10:16:46', '2026-12-01 10:39:07'),
+(2, 1, 4, NULL, 'Amara Kanté', NULL, 'S-14', 'honneurs', 100000.00, 'confirmed', '2026-12-07 13:54:38', '2026-12-07 13:54:38'),
+(3, 1, 4, NULL, 'Koffi Samption', NULL, 'S-24', 'vip', 90000.00, 'confirmed', '2026-12-07 14:30:04', '2026-12-07 14:30:04'),
+(4, 1, 4, NULL, 'COULIBALY YOUSSEF', NULL, 'S-25', 'vip', 90000.00, 'confirmed', '2026-12-07 14:44:22', '2026-12-07 14:44:22'),
+(5, 1, 4, NULL, 'KONE NAFATA', NULL, 'H-16', 'honneurs', 100000.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(6, 1, 4, NULL, 'KONE NAFATA', NULL, 'H-17', 'honneurs', 100000.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(7, 1, 4, NULL, 'KONE NAFATA', NULL, 'H-18', 'honneurs', 100000.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(8, 1, 4, NULL, 'KONE NAFATA', NULL, 'H-19', 'honneurs', 100000.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(9, 1, 4, NULL, 'KONE NAFATA', NULL, 'H-20', 'honneurs', 100000.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(10, 1, 4, NULL, 'KONE NAFATA', NULL, 'G-1', 'gratuit', 20000.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(11, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-1', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(12, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-2', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(13, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-3', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(14, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-4', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(15, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-5', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(16, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-6', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(17, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-7', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(18, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-8', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(19, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-9', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(20, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-10', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(21, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-11', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(22, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-12', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(23, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-13', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(24, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-14', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(25, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-15', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(26, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-16', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(27, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-17', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(28, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-18', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(29, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-19', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(30, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-20', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(31, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-21', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(32, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-22', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(33, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-23', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(34, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-24', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(35, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-25', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(36, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-26', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(37, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-27', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(38, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-28', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(39, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-29', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(40, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-30', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(41, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-31', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(42, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-32', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(43, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-33', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(44, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-34', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(45, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-35', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(46, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-36', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(47, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-37', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(48, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-38', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(49, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-39', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(50, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-40', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(51, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-41', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(52, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-42', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(53, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-43', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(54, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-44', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(55, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-45', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(56, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-46', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(57, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-47', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(58, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-48', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(59, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-49', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(60, 1, 4, NULL, 'KONE NAFATA', NULL, 'P-50', 'populaire', 148.00, 'confirmed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(61, 1, 4, NULL, 'Raymonde Abié', NULL, 'H-21', 'honneurs', 100000.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(62, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-51', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(63, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-52', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(64, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-53', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(65, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-54', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(66, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-55', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(67, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-56', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(68, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-57', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(69, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-58', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(70, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-59', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(71, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-60', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(72, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-61', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(73, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-62', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(74, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-63', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(75, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-64', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(76, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-65', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(77, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-66', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(78, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-67', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(79, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-68', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(80, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-69', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(81, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-70', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(82, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-71', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(83, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-72', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(84, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-73', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(85, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-74', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(86, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-75', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(87, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-76', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(88, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-77', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(89, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-78', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(90, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-79', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(91, 1, 4, NULL, 'Raymonde Abié', NULL, 'P-80', 'populaire', 148.00, 'confirmed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(92, 1, 4, NULL, 'KONE YAYA', NULL, 'H-22', 'honneurs', 100000.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(93, 1, 4, NULL, 'KONE YAYA', NULL, 'H-23', 'honneurs', 100000.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(94, 1, 4, NULL, 'KONE YAYA', NULL, 'P-81', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(95, 1, 4, NULL, 'KONE YAYA', NULL, 'P-82', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(96, 1, 4, NULL, 'KONE YAYA', NULL, 'P-83', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(97, 1, 4, NULL, 'KONE YAYA', NULL, 'P-84', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(98, 1, 4, NULL, 'KONE YAYA', NULL, 'P-85', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(99, 1, 4, NULL, 'KONE YAYA', NULL, 'P-86', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(100, 1, 4, NULL, 'KONE YAYA', NULL, 'P-87', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(101, 1, 4, NULL, 'KONE YAYA', NULL, 'P-88', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(102, 1, 4, NULL, 'KONE YAYA', NULL, 'P-89', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(103, 1, 4, NULL, 'KONE YAYA', NULL, 'P-90', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(104, 1, 4, NULL, 'KONE YAYA', NULL, 'P-91', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(105, 1, 4, NULL, 'KONE YAYA', NULL, 'P-92', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(106, 1, 4, NULL, 'KONE YAYA', NULL, 'P-93', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(107, 1, 4, NULL, 'KONE YAYA', NULL, 'P-94', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(108, 1, 4, NULL, 'KONE YAYA', NULL, 'P-95', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(109, 1, 4, NULL, 'KONE YAYA', NULL, 'P-96', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(110, 1, 4, NULL, 'KONE YAYA', NULL, 'P-97', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(111, 1, 4, NULL, 'KONE YAYA', NULL, 'P-98', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(112, 1, 4, NULL, 'KONE YAYA', NULL, 'P-99', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(113, 1, 4, NULL, 'KONE YAYA', NULL, 'P-100', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(114, 1, 4, NULL, 'KONE YAYA', NULL, 'P-101', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(115, 1, 4, NULL, 'KONE YAYA', NULL, 'P-102', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(116, 1, 4, NULL, 'KONE YAYA', NULL, 'P-103', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(117, 1, 4, NULL, 'KONE YAYA', NULL, 'P-104', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(118, 1, 4, NULL, 'KONE YAYA', NULL, 'P-105', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(119, 1, 4, NULL, 'KONE YAYA', NULL, 'P-106', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(120, 1, 4, NULL, 'KONE YAYA', NULL, 'P-107', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(121, 1, 4, NULL, 'KONE YAYA', NULL, 'P-108', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(122, 1, 4, NULL, 'KONE YAYA', NULL, 'P-109', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(123, 1, 4, NULL, 'KONE YAYA', NULL, 'P-110', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(124, 1, 4, NULL, 'KONE YAYA', NULL, 'P-111', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(125, 1, 4, NULL, 'KONE YAYA', NULL, 'P-112', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(126, 1, 4, NULL, 'KONE YAYA', NULL, 'P-113', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(127, 1, 4, NULL, 'KONE YAYA', NULL, 'P-114', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(128, 1, 4, NULL, 'KONE YAYA', NULL, 'P-115', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(129, 1, 4, NULL, 'KONE YAYA', NULL, 'P-116', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(130, 1, 4, NULL, 'KONE YAYA', NULL, 'P-117', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(131, 1, 4, NULL, 'KONE YAYA', NULL, 'P-118', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(132, 1, 4, NULL, 'KONE YAYA', NULL, 'P-119', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(133, 1, 4, NULL, 'KONE YAYA', NULL, 'P-120', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(134, 1, 4, NULL, 'KONE YAYA', NULL, 'P-121', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(135, 1, 4, NULL, 'KONE YAYA', NULL, 'P-122', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(136, 1, 4, NULL, 'KONE YAYA', NULL, 'P-123', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(137, 1, 4, NULL, 'KONE YAYA', NULL, 'P-124', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(138, 1, 4, NULL, 'KONE YAYA', NULL, 'P-125', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(139, 1, 4, NULL, 'KONE YAYA', NULL, 'P-126', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(140, 1, 4, NULL, 'KONE YAYA', NULL, 'P-127', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(141, 1, 4, NULL, 'KONE YAYA', NULL, 'P-128', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(142, 1, 4, NULL, 'KONE YAYA', NULL, 'P-129', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(143, 1, 4, NULL, 'KONE YAYA', NULL, 'P-130', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(144, 1, 4, NULL, 'KONE YAYA', NULL, 'P-131', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(145, 1, 4, NULL, 'KONE YAYA', NULL, 'P-132', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(146, 1, 4, NULL, 'KONE YAYA', NULL, 'P-133', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(147, 1, 4, NULL, 'KONE YAYA', NULL, 'P-134', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(148, 1, 4, NULL, 'KONE YAYA', NULL, 'P-135', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(149, 1, 4, NULL, 'KONE YAYA', NULL, 'P-136', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(150, 1, 4, NULL, 'KONE YAYA', NULL, 'P-137', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(151, 1, 4, NULL, 'KONE YAYA', NULL, 'P-138', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(152, 1, 4, NULL, 'KONE YAYA', NULL, 'P-139', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(153, 1, 4, NULL, 'KONE YAYA', NULL, 'P-140', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(154, 1, 4, NULL, 'KONE YAYA', NULL, 'P-141', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(155, 1, 4, NULL, 'KONE YAYA', NULL, 'P-142', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(156, 1, 4, NULL, 'KONE YAYA', NULL, 'P-143', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(157, 1, 4, NULL, 'KONE YAYA', NULL, 'P-144', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(158, 1, 4, NULL, 'KONE YAYA', NULL, 'P-145', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(159, 1, 4, NULL, 'KONE YAYA', NULL, 'P-146', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(160, 1, 4, NULL, 'KONE YAYA', NULL, 'P-147', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(161, 1, 4, NULL, 'KONE YAYA', NULL, 'P-148', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(162, 1, 4, NULL, 'KONE YAYA', NULL, 'P-149', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(163, 1, 4, NULL, 'KONE YAYA', NULL, 'P-150', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(164, 1, 4, NULL, 'KONE YAYA', NULL, 'P-151', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(165, 1, 4, NULL, 'KONE YAYA', NULL, 'P-152', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(166, 1, 4, NULL, 'KONE YAYA', NULL, 'P-153', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(167, 1, 4, NULL, 'KONE YAYA', NULL, 'P-154', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(168, 1, 4, NULL, 'KONE YAYA', NULL, 'P-155', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(169, 1, 4, NULL, 'KONE YAYA', NULL, 'P-156', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(170, 1, 4, NULL, 'KONE YAYA', NULL, 'P-157', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(171, 1, 4, NULL, 'KONE YAYA', NULL, 'P-158', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(172, 1, 4, NULL, 'KONE YAYA', NULL, 'P-159', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(173, 1, 4, NULL, 'KONE YAYA', NULL, 'P-160', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(174, 1, 4, NULL, 'KONE YAYA', NULL, 'P-161', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(175, 1, 4, NULL, 'KONE YAYA', NULL, 'P-162', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(176, 1, 4, NULL, 'KONE YAYA', NULL, 'P-163', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(177, 1, 4, NULL, 'KONE YAYA', NULL, 'P-164', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(178, 1, 4, NULL, 'KONE YAYA', NULL, 'P-165', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(179, 1, 4, NULL, 'KONE YAYA', NULL, 'P-166', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(180, 1, 4, NULL, 'KONE YAYA', NULL, 'P-167', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(181, 1, 4, NULL, 'KONE YAYA', NULL, 'P-168', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(182, 1, 4, NULL, 'KONE YAYA', NULL, 'P-169', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(183, 1, 4, NULL, 'KONE YAYA', NULL, 'P-170', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(184, 1, 4, NULL, 'KONE YAYA', NULL, 'P-171', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(185, 1, 4, NULL, 'KONE YAYA', NULL, 'P-172', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(186, 1, 4, NULL, 'KONE YAYA', NULL, 'P-173', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(187, 1, 4, NULL, 'KONE YAYA', NULL, 'P-174', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(188, 1, 4, NULL, 'KONE YAYA', NULL, 'P-175', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(189, 1, 4, NULL, 'KONE YAYA', NULL, 'P-176', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(190, 1, 4, NULL, 'KONE YAYA', NULL, 'P-177', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(191, 1, 4, NULL, 'KONE YAYA', NULL, 'P-178', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(192, 1, 4, NULL, 'KONE YAYA', NULL, 'P-179', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(193, 1, 4, NULL, 'KONE YAYA', NULL, 'P-180', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(194, 1, 4, NULL, 'KONE YAYA', NULL, 'P-181', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(195, 1, 4, NULL, 'KONE YAYA', NULL, 'P-182', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(196, 1, 4, NULL, 'KONE YAYA', NULL, 'P-183', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(197, 1, 4, NULL, 'KONE YAYA', NULL, 'P-184', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(198, 1, 4, NULL, 'KONE YAYA', NULL, 'P-185', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(199, 1, 4, NULL, 'KONE YAYA', NULL, 'P-186', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(200, 1, 4, NULL, 'KONE YAYA', NULL, 'P-187', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(201, 1, 4, NULL, 'KONE YAYA', NULL, 'P-188', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(202, 1, 4, NULL, 'KONE YAYA', NULL, 'P-189', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(203, 1, 4, NULL, 'KONE YAYA', NULL, 'P-190', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(204, 1, 4, NULL, 'KONE YAYA', NULL, 'P-191', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(205, 1, 4, NULL, 'KONE YAYA', NULL, 'P-192', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(206, 1, 4, NULL, 'KONE YAYA', NULL, 'P-193', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(207, 1, 4, NULL, 'KONE YAYA', NULL, 'P-194', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(208, 1, 4, NULL, 'KONE YAYA', NULL, 'P-195', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(209, 1, 4, NULL, 'KONE YAYA', NULL, 'P-196', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(210, 1, 4, NULL, 'KONE YAYA', NULL, 'P-197', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(211, 1, 4, NULL, 'KONE YAYA', NULL, 'P-198', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(212, 1, 4, NULL, 'KONE YAYA', NULL, 'P-199', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(213, 1, 4, NULL, 'KONE YAYA', NULL, 'P-200', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(214, 1, 4, NULL, 'KONE YAYA', NULL, 'P-201', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(215, 1, 4, NULL, 'KONE YAYA', NULL, 'P-202', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(216, 1, 4, NULL, 'KONE YAYA', NULL, 'P-203', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(217, 1, 4, NULL, 'KONE YAYA', NULL, 'P-204', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(218, 1, 4, NULL, 'KONE YAYA', NULL, 'P-205', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(219, 1, 4, NULL, 'KONE YAYA', NULL, 'P-206', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(220, 1, 4, NULL, 'KONE YAYA', NULL, 'P-207', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(221, 1, 4, NULL, 'KONE YAYA', NULL, 'P-208', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(222, 1, 4, NULL, 'KONE YAYA', NULL, 'P-209', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(223, 1, 4, NULL, 'KONE YAYA', NULL, 'P-210', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(224, 1, 4, NULL, 'KONE YAYA', NULL, 'P-211', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(225, 1, 4, NULL, 'KONE YAYA', NULL, 'P-212', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(226, 1, 4, NULL, 'KONE YAYA', NULL, 'P-213', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(227, 1, 4, NULL, 'KONE YAYA', NULL, 'P-214', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(228, 1, 4, NULL, 'KONE YAYA', NULL, 'P-215', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(229, 1, 4, NULL, 'KONE YAYA', NULL, 'P-216', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(230, 1, 4, NULL, 'KONE YAYA', NULL, 'P-217', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(231, 1, 4, NULL, 'KONE YAYA', NULL, 'P-218', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(232, 1, 4, NULL, 'KONE YAYA', NULL, 'P-219', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(233, 1, 4, NULL, 'KONE YAYA', NULL, 'P-220', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(234, 1, 4, NULL, 'KONE YAYA', NULL, 'P-221', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(235, 1, 4, NULL, 'KONE YAYA', NULL, 'P-222', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(236, 1, 4, NULL, 'KONE YAYA', NULL, 'P-223', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(237, 1, 4, NULL, 'KONE YAYA', NULL, 'P-224', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(238, 1, 4, NULL, 'KONE YAYA', NULL, 'P-225', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(239, 1, 4, NULL, 'KONE YAYA', NULL, 'P-226', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(240, 1, 4, NULL, 'KONE YAYA', NULL, 'P-227', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(241, 1, 4, NULL, 'KONE YAYA', NULL, 'P-228', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(242, 1, 4, NULL, 'KONE YAYA', NULL, 'P-229', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:07', '2026-12-07 15:25:07'),
+(243, 1, 4, NULL, 'KONE YAYA', NULL, 'P-230', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:07', '2026-12-07 15:25:07'),
+(244, 1, 4, NULL, 'KONE YAYA', NULL, 'H-24', 'honneurs', 100000.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(245, 1, 4, NULL, 'KONE YAYA', NULL, 'H-25', 'honneurs', 100000.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(246, 1, 4, NULL, 'KONE YAYA', NULL, 'P-231', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(247, 1, 4, NULL, 'KONE YAYA', NULL, 'P-232', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(248, 1, 4, NULL, 'KONE YAYA', NULL, 'P-233', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(249, 1, 4, NULL, 'KONE YAYA', NULL, 'P-234', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(250, 1, 4, NULL, 'KONE YAYA', NULL, 'P-235', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(251, 1, 4, NULL, 'KONE YAYA', NULL, 'P-236', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(252, 1, 4, NULL, 'KONE YAYA', NULL, 'P-237', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(253, 1, 4, NULL, 'KONE YAYA', NULL, 'P-238', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(254, 1, 4, NULL, 'KONE YAYA', NULL, 'P-239', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(255, 1, 4, NULL, 'KONE YAYA', NULL, 'P-240', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(256, 1, 4, NULL, 'KONE YAYA', NULL, 'P-241', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(257, 1, 4, NULL, 'KONE YAYA', NULL, 'P-242', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(258, 1, 4, NULL, 'KONE YAYA', NULL, 'P-243', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(259, 1, 4, NULL, 'KONE YAYA', NULL, 'P-244', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(260, 1, 4, NULL, 'KONE YAYA', NULL, 'P-245', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(261, 1, 4, NULL, 'KONE YAYA', NULL, 'P-246', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(262, 1, 4, NULL, 'KONE YAYA', NULL, 'P-247', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(263, 1, 4, NULL, 'KONE YAYA', NULL, 'P-248', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(264, 1, 4, NULL, 'KONE YAYA', NULL, 'P-249', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(265, 1, 4, NULL, 'KONE YAYA', NULL, 'P-250', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(266, 1, 4, NULL, 'KONE YAYA', NULL, 'P-251', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(267, 1, 4, NULL, 'KONE YAYA', NULL, 'P-252', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(268, 1, 4, NULL, 'KONE YAYA', NULL, 'P-253', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(269, 1, 4, NULL, 'KONE YAYA', NULL, 'P-254', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(270, 1, 4, NULL, 'KONE YAYA', NULL, 'P-255', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(271, 1, 4, NULL, 'KONE YAYA', NULL, 'P-256', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(272, 1, 4, NULL, 'KONE YAYA', NULL, 'P-257', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(273, 1, 4, NULL, 'KONE YAYA', NULL, 'P-258', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(274, 1, 4, NULL, 'KONE YAYA', NULL, 'P-259', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(275, 1, 4, NULL, 'KONE YAYA', NULL, 'P-260', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(276, 1, 4, NULL, 'KONE YAYA', NULL, 'P-261', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(277, 1, 4, NULL, 'KONE YAYA', NULL, 'P-262', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(278, 1, 4, NULL, 'KONE YAYA', NULL, 'P-263', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(279, 1, 4, NULL, 'KONE YAYA', NULL, 'P-264', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(280, 1, 4, NULL, 'KONE YAYA', NULL, 'P-265', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(281, 1, 4, NULL, 'KONE YAYA', NULL, 'P-266', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(282, 1, 4, NULL, 'KONE YAYA', NULL, 'P-267', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(283, 1, 4, NULL, 'KONE YAYA', NULL, 'P-268', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(284, 1, 4, NULL, 'KONE YAYA', NULL, 'P-269', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(285, 1, 4, NULL, 'KONE YAYA', NULL, 'P-270', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(286, 1, 4, NULL, 'KONE YAYA', NULL, 'P-271', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(287, 1, 4, NULL, 'KONE YAYA', NULL, 'P-272', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(288, 1, 4, NULL, 'KONE YAYA', NULL, 'P-273', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(289, 1, 4, NULL, 'KONE YAYA', NULL, 'P-274', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(290, 1, 4, NULL, 'KONE YAYA', NULL, 'P-275', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(291, 1, 4, NULL, 'KONE YAYA', NULL, 'P-276', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(292, 1, 4, NULL, 'KONE YAYA', NULL, 'P-277', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(293, 1, 4, NULL, 'KONE YAYA', NULL, 'P-278', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(294, 1, 4, NULL, 'KONE YAYA', NULL, 'P-279', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(295, 1, 4, NULL, 'KONE YAYA', NULL, 'P-280', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(296, 1, 4, NULL, 'KONE YAYA', NULL, 'P-281', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(297, 1, 4, NULL, 'KONE YAYA', NULL, 'P-282', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(298, 1, 4, NULL, 'KONE YAYA', NULL, 'P-283', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(299, 1, 4, NULL, 'KONE YAYA', NULL, 'P-284', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(300, 1, 4, NULL, 'KONE YAYA', NULL, 'P-285', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(301, 1, 4, NULL, 'KONE YAYA', NULL, 'P-286', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(302, 1, 4, NULL, 'KONE YAYA', NULL, 'P-287', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(303, 1, 4, NULL, 'KONE YAYA', NULL, 'P-288', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(304, 1, 4, NULL, 'KONE YAYA', NULL, 'P-289', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(305, 1, 4, NULL, 'KONE YAYA', NULL, 'P-290', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(306, 1, 4, NULL, 'KONE YAYA', NULL, 'P-291', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(307, 1, 4, NULL, 'KONE YAYA', NULL, 'P-292', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(308, 1, 4, NULL, 'KONE YAYA', NULL, 'P-293', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(309, 1, 4, NULL, 'KONE YAYA', NULL, 'P-294', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(310, 1, 4, NULL, 'KONE YAYA', NULL, 'P-295', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(311, 1, 4, NULL, 'KONE YAYA', NULL, 'P-296', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(312, 1, 4, NULL, 'KONE YAYA', NULL, 'P-297', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(313, 1, 4, NULL, 'KONE YAYA', NULL, 'P-298', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(314, 1, 4, NULL, 'KONE YAYA', NULL, 'P-299', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(315, 1, 4, NULL, 'KONE YAYA', NULL, 'P-300', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(316, 1, 4, NULL, 'KONE YAYA', NULL, 'P-301', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(317, 1, 4, NULL, 'KONE YAYA', NULL, 'P-302', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(318, 1, 4, NULL, 'KONE YAYA', NULL, 'P-303', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(319, 1, 4, NULL, 'KONE YAYA', NULL, 'P-304', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(320, 1, 4, NULL, 'KONE YAYA', NULL, 'P-305', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(321, 1, 4, NULL, 'KONE YAYA', NULL, 'P-306', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(322, 1, 4, NULL, 'KONE YAYA', NULL, 'P-307', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(323, 1, 4, NULL, 'KONE YAYA', NULL, 'P-308', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(324, 1, 4, NULL, 'KONE YAYA', NULL, 'P-309', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(325, 1, 4, NULL, 'KONE YAYA', NULL, 'P-310', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(326, 1, 4, NULL, 'KONE YAYA', NULL, 'P-311', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(327, 1, 4, NULL, 'KONE YAYA', NULL, 'P-312', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(328, 1, 4, NULL, 'KONE YAYA', NULL, 'P-313', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(329, 1, 4, NULL, 'KONE YAYA', NULL, 'P-314', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(330, 1, 4, NULL, 'KONE YAYA', NULL, 'P-315', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(331, 1, 4, NULL, 'KONE YAYA', NULL, 'P-316', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(332, 1, 4, NULL, 'KONE YAYA', NULL, 'P-317', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(333, 1, 4, NULL, 'KONE YAYA', NULL, 'P-318', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(334, 1, 4, NULL, 'KONE YAYA', NULL, 'P-319', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(335, 1, 4, NULL, 'KONE YAYA', NULL, 'P-320', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(336, 1, 4, NULL, 'KONE YAYA', NULL, 'P-321', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(337, 1, 4, NULL, 'KONE YAYA', NULL, 'P-322', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(338, 1, 4, NULL, 'KONE YAYA', NULL, 'P-323', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(339, 1, 4, NULL, 'KONE YAYA', NULL, 'P-324', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(340, 1, 4, NULL, 'KONE YAYA', NULL, 'P-325', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(341, 1, 4, NULL, 'KONE YAYA', NULL, 'P-326', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(342, 1, 4, NULL, 'KONE YAYA', NULL, 'P-327', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(343, 1, 4, NULL, 'KONE YAYA', NULL, 'P-328', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(344, 1, 4, NULL, 'KONE YAYA', NULL, 'P-329', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(345, 1, 4, NULL, 'KONE YAYA', NULL, 'P-330', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(346, 1, 4, NULL, 'KONE YAYA', NULL, 'P-331', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(347, 1, 4, NULL, 'KONE YAYA', NULL, 'P-332', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(348, 1, 4, NULL, 'KONE YAYA', NULL, 'P-333', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(349, 1, 4, NULL, 'KONE YAYA', NULL, 'P-334', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(350, 1, 4, NULL, 'KONE YAYA', NULL, 'P-335', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(351, 1, 4, NULL, 'KONE YAYA', NULL, 'P-336', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(352, 1, 4, NULL, 'KONE YAYA', NULL, 'P-337', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(353, 1, 4, NULL, 'KONE YAYA', NULL, 'P-338', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(354, 1, 4, NULL, 'KONE YAYA', NULL, 'P-339', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(355, 1, 4, NULL, 'KONE YAYA', NULL, 'P-340', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(356, 1, 4, NULL, 'KONE YAYA', NULL, 'P-341', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(357, 1, 4, NULL, 'KONE YAYA', NULL, 'P-342', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(358, 1, 4, NULL, 'KONE YAYA', NULL, 'P-343', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(359, 1, 4, NULL, 'KONE YAYA', NULL, 'P-344', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(360, 1, 4, NULL, 'KONE YAYA', NULL, 'P-345', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(361, 1, 4, NULL, 'KONE YAYA', NULL, 'P-346', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(362, 1, 4, NULL, 'KONE YAYA', NULL, 'P-347', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(363, 1, 4, NULL, 'KONE YAYA', NULL, 'P-348', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(364, 1, 4, NULL, 'KONE YAYA', NULL, 'P-349', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(365, 1, 4, NULL, 'KONE YAYA', NULL, 'P-350', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(366, 1, 4, NULL, 'KONE YAYA', NULL, 'P-351', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(367, 1, 4, NULL, 'KONE YAYA', NULL, 'P-352', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(368, 1, 4, NULL, 'KONE YAYA', NULL, 'P-353', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(369, 1, 4, NULL, 'KONE YAYA', NULL, 'P-354', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(370, 1, 4, NULL, 'KONE YAYA', NULL, 'P-355', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(371, 1, 4, NULL, 'KONE YAYA', NULL, 'P-356', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(372, 1, 4, NULL, 'KONE YAYA', NULL, 'P-357', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(373, 1, 4, NULL, 'KONE YAYA', NULL, 'P-358', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(374, 1, 4, NULL, 'KONE YAYA', NULL, 'P-359', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(375, 1, 4, NULL, 'KONE YAYA', NULL, 'P-360', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(376, 1, 4, NULL, 'KONE YAYA', NULL, 'P-361', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(377, 1, 4, NULL, 'KONE YAYA', NULL, 'P-362', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(378, 1, 4, NULL, 'KONE YAYA', NULL, 'P-363', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(379, 1, 4, NULL, 'KONE YAYA', NULL, 'P-364', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(380, 1, 4, NULL, 'KONE YAYA', NULL, 'P-365', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(381, 1, 4, NULL, 'KONE YAYA', NULL, 'P-366', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(382, 1, 4, NULL, 'KONE YAYA', NULL, 'P-367', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(383, 1, 4, NULL, 'KONE YAYA', NULL, 'P-368', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(384, 1, 4, NULL, 'KONE YAYA', NULL, 'P-369', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(385, 1, 4, NULL, 'KONE YAYA', NULL, 'P-370', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(386, 1, 4, NULL, 'KONE YAYA', NULL, 'P-371', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(387, 1, 4, NULL, 'KONE YAYA', NULL, 'P-372', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(388, 1, 4, NULL, 'KONE YAYA', NULL, 'P-373', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(389, 1, 4, NULL, 'KONE YAYA', NULL, 'P-374', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(390, 1, 4, NULL, 'KONE YAYA', NULL, 'P-375', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(391, 1, 4, NULL, 'KONE YAYA', NULL, 'P-376', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(392, 1, 4, NULL, 'KONE YAYA', NULL, 'P-377', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(393, 1, 4, NULL, 'KONE YAYA', NULL, 'P-378', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(394, 1, 4, NULL, 'KONE YAYA', NULL, 'P-379', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(395, 1, 4, NULL, 'KONE YAYA', NULL, 'P-380', 'populaire', 148.00, 'confirmed', '2026-12-07 15:25:51', '2026-12-07 15:25:51');
 
 -- --------------------------------------------------------
 
@@ -1744,7 +2313,7 @@ CREATE TABLE IF NOT EXISTS `space_bookings` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `space_bookings`
@@ -1758,7 +2327,8 @@ INSERT INTO `space_bookings` (`id`, `space_id`, `company_id`, `room_id`, `client
 (5, 2, NULL, NULL, 'Zamble bi balo', '0102010201', '2026-12-02', '08:30:00', '15:00:00', 'full_day', 30, 452500.00, 452500.00, 'paid', 'confirmed', 'Devis DEV-0002 | Salle: 100 000F | Forfait: 110 000F | Pause-café: 55 000F | Resto: 137 500F | Matériel: 50 000F', '2026-11-30 13:19:32', '2026-11-30 15:18:01'),
 (6, 3, NULL, NULL, 'Groupe ESA', '0751246355', '2026-12-01', '08:30:00', '17:00:00', 'full_day', 5, 75000.00, 75000.00, 'paid', 'confirmed', NULL, '2026-12-01 11:13:21', '2026-12-01 11:13:54'),
 (7, 1, NULL, NULL, 'Groupe DSESF', '0104070809', '2026-12-01', '08:30:00', '14:30:00', 'full_day', 10, 90000.00, 90000.00, 'paid', 'confirmed', 'Pause Café', '2026-12-01 11:25:12', '2026-12-03 09:10:27'),
-(8, 3, NULL, NULL, 'KJules N\'guettia', '0102035859', '2026-12-03', '09:00:00', '17:00:00', 'full_day', 20, 415000.00, 415000.00, 'paid', 'confirmed', 'Devis DEV-0001 | Salle: 125 000F | Forfait: 75 000F | Pause-café: 15 000F | Resto: 75 000F | Matériel: 125 000F', '2026-12-01 14:36:37', '2026-12-03 09:10:15');
+(8, 3, NULL, NULL, 'KJules N\'guettia', '0102035859', '2026-12-03', '09:00:00', '17:00:00', 'full_day', 20, 415000.00, 415000.00, 'paid', 'confirmed', 'Devis DEV-0001 | Salle: 125 000F | Forfait: 75 000F | Pause-café: 15 000F | Resto: 75 000F | Matériel: 125 000F', '2026-12-01 14:36:37', '2026-12-03 09:10:15'),
+(9, 2, NULL, NULL, 'Groupe ESA', '0751246355', '2026-12-07', '08:30:00', '17:00:00', 'full_day', 30, 250000.00, 100000.00, 'partial', 'confirmed', NULL, '2026-12-07 12:39:44', '2026-12-07 12:39:44');
 
 -- --------------------------------------------------------
 

@@ -277,7 +277,7 @@
                                 @endif
                             </td>
                             <td class="text-end fw-bold text-dark fs-6">{{ number_format($order->total_amount, 0, ',', ' ') }} F</td>
-                            <td class="text-center pe-4">
+                            <td class="text-center pe-4 text-nowrap">
                                 <form action="{{ route('billing.restaurant.pay', $order->id) }}" method="POST" class="d-inline">
                                     @csrf
                                     <input type="hidden" name="payment_method" value="cash">
@@ -285,11 +285,25 @@
                                         <i class="bi bi-currency-exchange me-1"></i> Encaisser Cash
                                     </button>
                                 </form>
+
+                                @if($hotelSetting?->payment_gateway_enabled ?? false)
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-success rounded-pill fw-bold px-3 ms-1 open-instant-ebanking-btn"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#instantEbankingModal"
+                                            data-amount="{{ $order->total_amount }}"
+                                            data-service-type="restaurant"
+                                            data-order-id="{{ $order->id }}"
+                                            data-label="Commande Restaurant #{{ $order->id }} ({{ $order->restaurantTable->number ?? 'Comptoir' }})">
+                                        <i class="bi bi-qr-code-scan me-1"></i> Carte / Mobile
+                                    </button>
+                                @endif
                             </td>
                         </tr>
                     @endforeach
 
                     <!-- 2. PRESTATIONS PRESSING & LAVAGE AUTO (COULEURS DISTINCTES) -->
+
                     @if(isset($pendingExtraServices))
                         @foreach($pendingExtraServices as $srv)
                             <tr style="background-color: {{ $srv->category === 'pressing' ? '#f0fdfa' : '#eff6ff' }};">
@@ -320,7 +334,7 @@
                                     @endif
                                 </td>
                                 <td class="text-end fw-bold text-dark fs-6">{{ number_format($srv->total_amount, 0, ',', ' ') }} F</td>
-                                <td class="text-center pe-4">
+                                <td class="text-center pe-4 text-nowrap">
                                     <form action="{{ route('services.pay', $srv->id) }}" method="POST" class="d-inline">
                                         @csrf
                                         <input type="hidden" name="payment_method" value="cash">
@@ -328,10 +342,81 @@
                                             <i class="bi bi-cash-coin me-1"></i> Encaisser Cash
                                         </button>
                                     </form>
+
+                                    @if($hotelSetting?->payment_gateway_enabled ?? false)
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-success rounded-pill fw-bold px-3 ms-1 open-instant-ebanking-btn"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#instantEbankingModal"
+                                                data-amount="{{ $srv->total_amount }}"
+                                                data-service-type="{{ $srv->category }}"
+                                                data-extra-service-id="{{ $srv->id }}"
+                                                data-label="{{ ucfirst($srv->category) }} : {{ $srv->service_name }}">
+                                            <i class="bi bi-qr-code-scan me-1"></i> Carte / Mobile
+                                        </button>
+                                    @endif
+                                </td>
+
+                            </tr>
+                        @endforeach
+
+
+                    @endif
+                    <!-- 3. ACTIVITÉS & SERVICES ANNEXES (PISCINE, SPA, NAVETTE, BOUTIQUE...) -->
+                                        <!-- 3. ACTIVITÉS & SERVICES ANNEXES (PISCINE, SPA, NAVETTE, BOUTIQUE...) -->
+                    @if(isset($pendingActivities))
+                        @foreach($pendingActivities as $act)
+                            <tr style="background-color: #f5f3ff;">
+                                <td class="ps-4 small text-muted">{{ \Carbon\Carbon::parse($act->created_at)->format('d/m/Y H:i') }}</td>
+                                <td>
+                                    <span class="badge text-white rounded-pill px-3 py-1 fw-bold shadow-sm" style="background-color: #7c3aed;">
+                                        🏊 {{ strtoupper($act->activity_category ?? 'ACTIVITÉ') }}
+                                    </span>
+                                </td>
+                                <td class="fw-bold text-dark">
+                                    {{ $act->activity_name }}
+                                    @if($act->quantity > 1)
+                                        <span class="badge bg-secondary-subtle text-dark ms-1">× {{ $act->quantity }}</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if($act->room_id)
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-3 py-1 fw-bold">
+                                            <i class="bi bi-house-door-fill me-1"></i>Note Chambre ({{ $act->room_number }})
+                                        </span>
+                                    @else
+                                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill px-3 py-1 fw-bold">
+                                            <i class="bi bi-person-fill me-1"></i>Client : {{ $act->client_name ?? 'Passager' }}
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="text-end fw-bold text-dark fs-6">{{ number_format($act->total_amount, 0, ',', ' ') }} F</td>
+                                <td class="text-center pe-4 text-nowrap">
+                                    <form action="{{ route('billing.activity.pay', $act->id) }}" method="POST" class="d-inline">
+                                        @csrf
+                                        <input type="hidden" name="payment_method" value="cash">
+                                        <button type="submit" class="btn btn-sm btn-primary rounded-pill fw-bold px-3 shadow-sm">
+                                            <i class="bi bi-cash-coin me-1"></i> Encaisser Cash
+                                        </button>
+                                    </form>
+
+                                    @if($hotelSetting?->payment_gateway_enabled ?? false)
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-success rounded-pill fw-bold px-3 ms-1 open-instant-ebanking-btn"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#instantEbankingModal"
+                                                data-amount="{{ $act->total_amount }}"
+                                                data-service-type="{{ $act->activity_category ?? 'activite' }}"
+                                                data-activity-booking-id="{{ $act->id }}"
+                                                data-label="{{ $act->activity_name }}">
+                                            <i class="bi bi-qr-code-scan me-1"></i> Carte / Mobile
+                                        </button>
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach
                     @endif
+
 
                     <!-- MESSAGE SI AUCUN ENCOURS -->
                     @if($pendingOrders->isEmpty() && (!isset($pendingExtraServices) || $pendingExtraServices->isEmpty()))
@@ -435,7 +520,7 @@
                             <td class="text-end fw-bold text-danger fs-6">
                                 {{ number_format($remainingSpace, 0, ',', ' ') }} F
                             </td>
-                            <td class="text-center pe-4">
+                            <td class="text-center pe-4 text-nowrap">
                                 <form action="{{ route('conferences.bookings.status', $sb->id) }}" method="POST" class="d-inline"
                                       onsubmit="return confirm('Encaisser le solde de {{ number_format($remainingSpace, 0, ',', ' ') }} F CFA pour {{ addslashes($sb->space_name) }} ?');">
                                     @csrf
@@ -446,7 +531,21 @@
                                         <i class="bi bi-cash-coin me-1"></i> Encaisser Cash
                                     </button>
                                 </form>
+
+                                @if(($hotelSetting?->payment_gateway_enabled ?? false) && $remainingSpace > 0)
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-success rounded-pill fw-bold px-3 ms-1 open-instant-ebanking-btn"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#instantEbankingModal"
+                                            data-amount="{{ $remainingSpace }}"
+                                            data-service-type="{{ $sb->space_category }}"
+                                            data-space-booking-id="{{ $sb->id }}"
+                                            data-label="{{ $sb->space_name }} — {{ $sb->client_name }}">
+                                        <i class="bi bi-qr-code-scan me-1"></i> Carte / Mobile
+                                    </button>
+                                @endif
                             </td>
+
                         </tr>
                     @empty
                         <tr>
@@ -853,6 +952,141 @@
         </form>
     </div>
 </div>
+
+@if($hotelSetting?->payment_gateway_enabled ?? false)
+<div class="modal fade" id="instantEbankingModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow-lg">
+            <div class="modal-header text-white rounded-top-4" style="background: linear-gradient(135deg, #065f46 0%, #059669 100%);">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-broadcast-pin text-warning me-2"></i>Paiement Électronique Instantané
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4 text-center">
+                <div id="modalEbankingPrestation" class="fw-bold text-dark mb-1"></div>
+                <div class="fs-3 fw-black text-success mb-3"><span id="modalEbankingAmount"></span> F CFA</div>
+
+                <!-- Choix du canal -->
+                <div id="modalEbankingStep1">
+                    <p class="small text-muted mb-3">Choisissez le mode de règlement électronique du client :</p>
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-success btn-lg rounded-pill fw-bold trigger-modal-ebanking" data-channel="ALL">
+                            <i class="bi bi-credit-card-2-front-fill me-2"></i> Carte Bancaire ou Mobile Money
+                        </button>
+                        <button type="button" class="btn btn-outline-success rounded-pill fw-bold trigger-modal-ebanking" data-channel="MOBILE_MONEY">
+                            <i class="bi bi-phone-fill me-2"></i> Mobile Money uniquement (Wave / OM / MTN / Moov)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- QR Code dynamique + attente -->
+                <div id="modalEbankingStep2" class="d-none">
+                    <div class="p-2 bg-white border rounded-4 shadow-sm d-inline-block mb-3">
+                        <img id="modalEbankingQr" src="" alt="QR Code Paiement" width="180" height="180">
+                    </div>
+                    <div class="mb-2">
+                        <span class="badge bg-warning-subtle text-dark border border-warning px-3 py-2 rounded-pill">
+                            <span class="spinner-border spinner-border-sm text-warning me-1"></span>
+                            En attente de validation client...
+                        </span>
+                    </div>
+                    <div class="small text-muted mb-3">Réf. : <strong id="modalEbankingRef" class="font-monospace"></strong></div>
+                    <a id="modalEbankingLink" href="#" target="_blank" class="btn btn-primary rounded-pill px-4 fw-bold">
+                        <i class="bi bi-box-arrow-up-right me-1"></i> Ouvrir le guichet de paiement
+                    </a>
+                </div>
+
+                <!-- Succès -->
+                <div id="modalEbankingStep3" class="d-none alert alert-success rounded-4 py-3 mb-0">
+                    <i class="bi bi-check-circle-fill fs-1 text-success d-block mb-1"></i>
+                    <strong class="fs-5 d-block">Paiement Validé !</strong>
+                    <span class="small">Impression du reçu et mise à jour de la page...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    let modalPoll = null;
+    let currentPayload = {};
+    const qrBase = @json(route('qr.generate'));
+
+    document.querySelectorAll('.open-instant-ebanking-btn').forEach(btn => {
+        btn.addEventListener('click', function () {
+            if (modalPoll) clearInterval(modalPoll);
+            currentPayload = {
+                amount: this.getAttribute('data-amount'),
+                service_type: this.getAttribute('data-service-type'),
+                order_id: this.getAttribute('data-order-id') || null,
+                extra_service_id: this.getAttribute('data-extra-service-id') || null,
+                space_booking_id: this.getAttribute('data-space-booking-id') || null,
+                show_booking_id: this.getAttribute('data-show-booking-id') || null,
+            };
+
+            document.getElementById('modalEbankingPrestation').textContent = this.getAttribute('data-label');
+            document.getElementById('modalEbankingAmount').textContent = Number(currentPayload.amount).toLocaleString('fr-FR');
+            document.getElementById('modalEbankingStep1').classList.remove('d-none');
+            document.getElementById('modalEbankingStep2').classList.add('d-none');
+            document.getElementById('modalEbankingStep3').classList.add('d-none');
+        });
+    });
+
+    document.querySelectorAll('.trigger-modal-ebanking').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const payload = { ...currentPayload, channel: this.getAttribute('data-channel') };
+            this.disabled = true;
+
+            fetch('{{ route('ebanking.initiate') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (!data.success) {
+                    alert(data.message || 'Erreur initialisation paiement.');
+                    return;
+                }
+
+                document.getElementById('modalEbankingRef').textContent = data.transaction_id;
+                document.getElementById('modalEbankingLink').href = data.payment_url;
+                document.getElementById('modalEbankingQr').src = qrBase + '?text=' + encodeURIComponent(data.payment_url);
+
+                document.getElementById('modalEbankingStep1').classList.add('d-none');
+                document.getElementById('modalEbankingStep2').classList.remove('d-none');
+
+                modalPoll = setInterval(() => {
+                    fetch(`/ebanking/status/${data.transaction_id}`, { headers: { 'Accept': 'application/json' } })
+                        .then(res => res.json())
+                        .then(st => {
+                            if (st.paid) {
+                                clearInterval(modalPoll);
+                                document.getElementById('modalEbankingStep2').classList.add('d-none');
+                                document.getElementById('modalEbankingStep3').classList.remove('d-none');
+                                window.open(st.print_url, '_blank');
+                                setTimeout(() => window.location.reload(), 1500);
+                            }
+                        });
+                }, 3000);
+            })
+            .finally(() => { this.disabled = false; });
+        });
+    });
+
+    document.getElementById('instantEbankingModal')?.addEventListener('hidden.bs.modal', function () {
+        if (modalPoll) clearInterval(modalPoll);
+    });
+});
+</script>
+@endif
+
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {

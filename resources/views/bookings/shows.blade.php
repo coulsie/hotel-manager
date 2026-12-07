@@ -35,15 +35,15 @@
 @endif
 
 <div class="row g-4">
-    <!-- ===================================================================== -->
-    <!-- COLONNE DE GAUCHE : FORMULAIRE D'ÉMISSION DE BILLET (7 COLONNES)      -->
+       <!-- ===================================================================== -->
+    <!-- COLONNE DE GAUCHE : FORMULAIRE D'ÉMISSION MULTI-BILLETS (7 COLONNES)  -->
     <!-- ===================================================================== -->
     <div class="col-lg-7">
         <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
             <!-- En-tête Dégradé Violet Royal / Magenta -->
             <div class="card-header text-white py-3 px-4" style="background: linear-gradient(135deg, #6d28d9 0%, #db2777 100%);">
                 <h5 class="card-title mb-0 fw-bold">
-                    <i class="bi bi-printer-fill text-warning me-2"></i>Émettre un billet de concert
+                    <i class="bi bi-printer-fill text-warning me-2"></i>Émettre des billets de concert
                 </h5>
             </div>
 
@@ -51,14 +51,14 @@
                 <form action="{{ route('bookings.shows.save') }}" method="POST">
                     @csrf
 
-                    <!-- 1. SECTION ÉVÉNEMENT & CATÉGORIE (Thème Violet / Lavande) -->
+                    <!-- 1. SECTION ÉVÉNEMENT & QUANTITÉS PAR CATÉGORIE -->
                     <div class="p-4 rounded-4 mb-4 border" style="background-color: #faf5ff; border-color: #e9d5ff !important;">
                         <h6 class="fw-bold mb-3 text-uppercase small" style="color: #7e22ce; letter-spacing: 0.5px;">
-                            <i class="bi bi-stars me-2 fs-5"></i>1. Choix du Spectacle & Catégorie
+                            <i class="bi bi-stars me-2 fs-5"></i>1. Choix du Spectacle & Nombre de Billets par Catégorie
                         </h6>
 
                         <div class="mb-3">
-                            <label for="event_id" class="form-label fw-bold text-dark small text-uppercase">Sélectionner l'Événement</label>
+                            <label for="event_id" class="form-label fw-bold text-dark small text-uppercase">Sélectionner l'Événement *</label>
                             <select class="form-select fw-bold text-dark" id="event_id" name="event_id" style="border-color: #d8b4fe;" required>
                                 <option value="" selected disabled>Choisir un concert ou événement...</option>
                                 @foreach($shows as $show)
@@ -69,32 +69,31 @@
                             </select>
                         </div>
 
-                        <div>
-                            <label for="ticket_type" class="form-label fw-bold text-dark small text-uppercase">Catégorie / Type de Ticket</label>
-                            <select class="form-select fw-bold text-primary" id="ticket_type" name="ticket_type" style="border-color: #d8b4fe;" required disabled>
-                                <option value="" selected disabled>Veuillez d'abord choisir un événement...</option>
-                            </select>
+                        <!-- Liste dynamique des catégories de tickets avec sélecteur de quantité -->
+                        <div id="ticket-categories-container" class="vstack gap-2">
+                            <div class="text-muted small fst-italic py-2">
+                                Veuillez d'abord sélectionner un événement ci-dessus pour afficher les tarifs et quantités disponibles.
+                            </div>
                         </div>
                     </div>
 
-                    <!-- 2. AFFICHAGE DYNAMIQUE DU PRIX & PLACES (Encadré Émeraude / Cyan) -->
+                    <!-- 2. AFFICHAGE DYNAMIQUE DU TOTAL GLOBAL -->
                     <div class="p-4 mb-4 rounded-4 border border-success-subtle shadow-sm" style="background: linear-gradient(135deg, #ecfdf5 0%, #f0f9ff 100%);">
                         <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom border-success-subtle">
-                            <span class="fw-bold text-secondary small text-uppercase"><i class="bi bi-cash-coin text-success me-1"></i> Montant à percevoir :</span>
+                            <span class="fw-bold text-secondary small text-uppercase"><i class="bi bi-cash-coin text-success me-1"></i> Montant Total à percevoir :</span>
                             <span id="final-price-display" class="fs-3 fw-bold text-success">0 F CFA</span>
                         </div>
                         <div class="d-flex justify-content-between align-items-center">
-                            <span class="fw-bold text-secondary small text-uppercase"><i class="bi bi-people-fill text-primary me-1"></i> Places disponibles :</span>
-                            <span id="available-seats-display" class="badge bg-primary text-white rounded-pill px-3 py-1 fw-bold fs-6">--</span>
+                            <span class="fw-bold text-secondary small text-uppercase"><i class="bi bi-ticket-perforated-fill text-primary me-1"></i> Total billets sélectionnés :</span>
+                            <span id="total-tickets-badge" class="badge bg-primary text-white rounded-pill px-3 py-1 fw-bold fs-6">0 billet</span>
                         </div>
-                        <!-- Champ masqué transmis à Laravel -->
                         <input type="hidden" name="calculated_price" id="calculated_price" value="0">
                     </div>
 
                     <!-- 3. BÉNÉFICIAIRE DU BILLET (Thème Bleu Clair) -->
                     <div class="p-4 rounded-4 mb-4 border border-primary-subtle" style="background-color: #eff6ff;">
                         <h6 class="fw-bold text-primary mb-3 text-uppercase small" style="letter-spacing: 0.5px;">
-                            <i class="bi bi-person-badge-fill me-2 fs-5"></i>2. Bénéficiaire du Billet
+                            <i class="bi bi-person-badge-fill me-2 fs-5"></i>2. Bénéficiaire des Billets
                         </h6>
 
                         <select class="form-select mb-3 text-dark fw-bold border-primary-subtle" id="beneficiary_type" name="beneficiary_type">
@@ -123,7 +122,7 @@
                     <!-- 4. MODE DE FACTURATION (Cartes cliquables Ambre / Rubis) -->
                     <div class="p-4 rounded-4 mb-4 border border-warning" style="background-color: #fffbeb;">
                         <h6 class="fw-bold text-warning-emphasis mb-3 text-uppercase small" style="letter-spacing: 0.5px;">
-                            <i class="bi bi-credit-card-2-front-fill text-warning me-2 fs-5"></i>3. Règlement du Billet
+                            <i class="bi bi-credit-card-2-front-fill text-warning me-2 fs-5"></i>3. Règlement des Billets
                         </h6>
 
                         <div class="row g-2 mb-3">
@@ -141,6 +140,22 @@
                             </div>
                         </div>
 
+                        <!-- Sélecteur de mode de règlement (Visible uniquement si Paiement Direct est choisi) -->
+                        <div class="p-3 rounded-3 border border-success mb-2" id="direct_payment_method_container" style="background-color: #f0fdf4;">
+                            <label for="payment_method" class="form-label fw-bold text-success small text-uppercase mb-1">
+                                <i class="bi bi-wallet2 me-1"></i> Mode d'encaissement au guichet *
+                            </label>
+                            <select class="form-select fw-bold border-success-subtle" id="payment_method" name="payment_method">
+                                <option value="cash" selected>💵 Espèces (Cash)</option>
+                                <option value="wave">🐧 Wave</option>
+                                <option value="orange_money">🍊 Orange Money</option>
+                                <option value="mtn_momo">💛 MTN MoMo</option>
+                                <option value="moov_money">🔵 Moov Money</option>
+                                <option value="card">💳 Carte Bancaire (TPE)</option>
+                            </select>
+                        </div>
+
+                    <!-- Sélecteur de chambre occupée (Caché par défaut) -->
                         <div class="p-3 rounded-3 border border-danger d-none" id="show_room_container" style="background-color: #fef2f2;">
                             <label for="room_id" class="form-label fw-bold text-danger small text-uppercase">Chambre occupée à débiter</label>
                             <select class="form-select fw-bold border-danger-subtle" id="room_id" name="room_id">
@@ -152,15 +167,17 @@
                         </div>
                     </div>
 
-                    <button type="submit" id="submit-btn" class="btn btn-lg w-100 rounded-pill fw-bold text-white shadow py-3 text-uppercase" style="background: linear-gradient(135deg, #e11d48 0%, #9333ea 100%); border: none; letter-spacing: 0.5px;">
-                        <i class="bi bi-ticket-detailed-fill me-2"></i>Confirmer et Émettre le Ticket
+                    <button type="submit" id="submit-btn" class="btn btn-lg w-100 rounded-pill fw-bold text-white shadow py-3 text-uppercase"
+                            style="background: linear-gradient(135deg, #e11d48 0%, #9333ea 100%); border: none; letter-spacing: 0.5px;">
+                        <i class="bi bi-ticket-detailed-fill me-2"></i>Confirmer et Émettre les Billets
                     </button>
                 </form>
             </div>
         </div>
     </div>
 
-    <!-- ===================================================================== -->
+
+       <!-- ===================================================================== -->
     <!-- COLONNE DE DROITE : SPECTACLES À L'AFFICHE & RÈGLES (5 COLONNES)      -->
     <!-- ===================================================================== -->
     <div class="col-lg-5">
@@ -174,7 +191,7 @@
                     <div class="list-group list-group-flush">
                         @foreach($shows as $s)
                             <div class="list-group-item px-2 py-3 border-bottom">
-                                <div class="d-flex justify-content-between align-items-start">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
                                     <div>
                                         <div class="fw-bold text-dark">{{ $s->title }}</div>
                                         <small class="text-muted d-block">
@@ -185,6 +202,18 @@
                                         {{ \Carbon\Carbon::parse($s->performance_date)->format('d/m H\hi') }}
                                     </span>
                                 </div>
+
+                                {{-- Aperçu rapide des catégories & places disponibles --}}
+                                @if($s->tickets && $s->tickets->count() > 0)
+                                    <div class="d-flex flex-wrap gap-1 mt-1">
+                                        @foreach($s->tickets as $t)
+                                            <span class="badge {{ $t->available_seats > 0 ? 'bg-light text-dark border' : 'bg-danger-subtle text-danger border border-danger-subtle' }}" style="font-size: 0.7rem;">
+                                                {{ strtoupper($t->ticket_type) }} : {{ number_format($t->price, 0, ',', ' ') }} F
+                                                ({{ $t->available_seats > 0 ? $t->available_seats . ' rest.' : 'Complet' }})
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                @endif
                             </div>
                         @endforeach
                     </div>
@@ -200,9 +229,9 @@
             <div class="card-body p-4">
                 <h6 class="fw-bold text-uppercase small mb-3"><i class="bi bi-shield-check text-warning me-2"></i>Fonctionnement Billetterie</h6>
                 <ul class="small mb-0 ps-3 opacity-90" style="line-height: 1.7;">
-                    <li>Le stock de places disponibles se décrémente automatiquement dès l'émission du billet.</li>
-                    <li>En mode <strong>Paiement Direct</strong>, le reçu est immédiatement enregistré dans le Grand Livre des recettes.</li>
-                    <li>En mode <strong>Sur la Chambre</strong>, le montant du billet s'ajoute à la note globale de la chambre.</li>
+                    <li>Vous pouvez combiner <strong>plusieurs catégories et quantités</strong> de billets dans une seule vente.</li>
+                    <li>En mode <strong>Paiement Direct</strong>, un reçu unique est enregistré dans le Grand Livre et la planche complète des billets (avec QR Codes individuels) s'ouvre pour impression.</li>
+                    <li>En mode <strong>Sur la Chambre</strong>, le montant total des billets s'ajoute à la note globale du séjour.</li>
                 </ul>
             </div>
         </div>
@@ -210,146 +239,136 @@
 </div>
 
 
-<!-- LOGIQUE JAVASCRIPT RE-SYNCHRONISÉE ET STRUCTURELLEMENT CORRIGÉE -->
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    // Récupération sécurisée du tableau d'événements injecté par Blade
-    const eventsData = @json($shows);
+    const eventsData          = @json($shows);
+    const eventSelect         = document.getElementById('event_id');
+    const categoriesContainer = document.getElementById('ticket-categories-container');
+    const priceDisplay        = document.getElementById('final-price-display');
+    const priceInput          = document.getElementById('calculated_price');
+    const totalTicketsBadge   = document.getElementById('total-tickets-badge');
+    const submitBtn           = document.getElementById('submit-btn');
 
-    const eventSelect = document.getElementById('event_id');
-    const ticketSelect = document.getElementById('ticket_type');
-    const priceDisplay = document.getElementById('final-price-display');
-    const priceInput = document.getElementById('calculated_price');
-    const seatsDisplay = document.getElementById('available-seats-display');
-    const submitBtn = document.getElementById('submit-btn');
+    const beneficiaryType     = document.getElementById('beneficiary_type');
+    const existingContainer   = document.getElementById('existing_user_container');
+    const manualContainer     = document.getElementById('manual_user_container');
+    const userIdSelect        = document.getElementById('user_id');
+    const customerNameInput   = document.getElementById('customer_name');
 
-    const beneficiaryType = document.getElementById('beneficiary_type');
-    const existingContainer = document.getElementById('existing_user_container');
-    const manualContainer = document.getElementById('manual_user_container');
-    const userIdSelect = document.getElementById('user_id');
-    const customerNameInput = document.getElementById('customer_name');
+    const chargeDirect           = document.getElementById('charge_direct');
+    const chargeRoom             = document.getElementById('charge_room');
+    const roomContainer          = document.getElementById('show_room_container');
+    const roomIdSelect           = document.getElementById('room_id');
+    const directPaymentContainer = document.getElementById('direct_payment_method_container');
 
-    const chargeDirect = document.getElementById('charge_direct');
-    const chargeRoom = document.getElementById('charge_room');
-    const roomContainer = document.getElementById('show_room_container');
-    const roomIdSelect = document.getElementById('room_id');
+    // 1. Calcul du montant total et du nombre total de billets sélectionnés
+    function updateMultiTicketsTotal() {
+        let totalAmount = 0;
+        let totalQty    = 0;
 
-    // ÉCOUTEUR 1 : Changement de concert
+        document.querySelectorAll('.multi-ticket-qty').forEach(input => {
+            const qty   = Math.max(0, parseInt(input.value) || 0);
+            const price = parseFloat(input.getAttribute('data-price')) || 0;
+            totalQty    += qty;
+            totalAmount += qty * price;
+        });
+
+        if (priceDisplay) priceDisplay.textContent = new Intl.NumberFormat('fr-FR').format(totalAmount) + " F CFA";
+        if (priceInput) priceInput.value = totalAmount;
+        if (totalTicketsBadge) totalTicketsBadge.textContent = totalQty + (totalQty > 1 ? " billets" : " billet");
+        if (submitBtn) submitBtn.disabled = (totalQty <= 0);
+    }
+
+    // 2. Affichage dynamique de toutes les catégories de tickets du spectacle choisi
     if (eventSelect) {
-        eventSelect.addEventListener('change', function() {
+        eventSelect.addEventListener('change', function () {
             const eventId = parseInt(this.value);
             const selectedEvent = eventsData.find(e => e.id === eventId);
 
-            // Réinitialisation des affichages
-            if (ticketSelect) {
-                ticketSelect.innerHTML = '<option value="" selected disabled>Choisir une catégorie...</option>';
+            categoriesContainer.innerHTML = '';
+
+            if (!selectedEvent || !selectedEvent.tickets || selectedEvent.tickets.length === 0) {
+                categoriesContainer.innerHTML = '<div class="alert alert-warning small mb-0">Aucun tarif configuré pour ce spectacle.</div>';
+                updateMultiTicketsTotal();
+                return;
             }
-            if (priceDisplay) priceDisplay.textContent = "0 F CFA";
-            if (priceInput) priceInput.value = 0;
-            if (seatsDisplay) seatsDisplay.textContent = "--";
 
-            // Vérification si l'événement contient bien sa relation 'tickets' alimentée
-            if (selectedEvent && selectedEvent.tickets && selectedEvent.tickets.length > 0) {
-                selectedEvent.tickets.forEach(ticket => {
-                    const option = document.createElement('option');
-                    option.value = ticket.ticket_type;
-                    option.setAttribute('data-price', ticket.price);
-                    option.setAttribute('data-seats', ticket.available_seats);
+            selectedEvent.tickets.forEach(ticket => {
+                const avail = parseInt(ticket.available_seats) || 0;
+                const price = parseFloat(ticket.price) || 0;
 
-                    const label = ticket.ticket_type.toUpperCase();
-                    option.textContent = label + " — " + new Intl.NumberFormat('fr-FR').format(ticket.price) + " F";
+                const row = document.createElement('div');
+                row.className = 'p-3 bg-white rounded-3 border d-flex justify-content-between align-items-center gap-2 shadow-sm';
+                row.innerHTML = `
+                    <div>
+                        <div class="fw-bold text-dark text-uppercase">${ticket.ticket_type}</div>
+                        <div class="small text-success fw-bold">${new Intl.NumberFormat('fr-FR').format(price)} F CFA</div>
+                        <span class="badge ${avail > 0 ? 'bg-primary-subtle text-primary' : 'bg-danger-subtle text-danger'} rounded-pill" style="font-size: 0.7rem;">
+                            ${avail > 0 ? avail + ' place(s) dispo' : 'COMPLET'}
+                        </span>
+                    </div>
+                    <div style="width: 115px;">
+                        <input type="number"
+                               name="tickets[${ticket.id}]"
+                               class="form-control fw-bold text-center multi-ticket-qty"
+                               data-price="${price}"
+                               value="0"
+                               min="0"
+                               max="${avail}"
+                               ${avail <= 0 ? 'disabled' : ''}>
+                    </div>
+                `;
+                categoriesContainer.appendChild(row);
+            });
 
-                    if (parseInt(ticket.available_seats) <= 0) {
-                        option.disabled = true;
-                        option.textContent += ' (COMPLET)';
-                    }
-                    if (ticketSelect) ticketSelect.appendChild(option);
-                });
-                if (ticketSelect) ticketSelect.disabled = false;
-            } else {
-                if (ticketSelect) {
-                    ticketSelect.innerHTML = '<option value="" selected disabled>Aucun tarif disponible pour ce concert</option>';
-                    ticketSelect.disabled = true;
-                }
-            }
+            document.querySelectorAll('.multi-ticket-qty').forEach(inp => {
+                inp.addEventListener('input', updateMultiTicketsTotal);
+            });
+
+            updateMultiTicketsTotal();
         });
     }
 
-    // ÉCOUTEUR 2 : Choix de la catégorie de tarif
-    if (ticketSelect) {
-        ticketSelect.addEventListener('change', function() {
-            const selectedOption = this.options[this.selectedIndex];
-            if (!selectedOption || selectedOption.value === "") return;
-
-            const price = parseFloat(selectedOption.getAttribute('data-price')) || 0;
-            const seats = parseInt(selectedOption.getAttribute('data-seats')) || 0;
-
-            if (priceDisplay) priceDisplay.textContent = new Intl.NumberFormat('fr-FR').format(price) + " F CFA";
-            if (priceInput) priceInput.value = price;
-            if (seatsDisplay) seatsDisplay.textContent = seats + " places disponibles";
-
-            if (seats <= 0) {
-                if (submitBtn) submitBtn.disabled = true;
-                if (seatsDisplay) seatsDisplay.classList.add('text-danger');
-            } else {
-                if (submitBtn) submitBtn.disabled = false;
-                if (seatsDisplay) seatsDisplay.classList.remove('text-danger');
-            }
-        });
-    }
-
-    // ÉCOUTEUR 3 : Commutation bénéficiaire (Existant vs Manuel via style.display direct)
+    // 3. Basculement Bénéficiaire (Client enregistré vs Saisie manuelle)
     if (beneficiaryType) {
-        beneficiaryType.addEventListener('change', function() {
+        beneficiaryType.addEventListener('change', function () {
             if (this.value === 'existing') {
                 if (existingContainer) existingContainer.style.display = 'block';
                 if (manualContainer) manualContainer.style.display = 'none';
-
-                if (userIdSelect) {
-                    userIdSelect.required = true;
-                    userIdSelect.disabled = false;
-                }
-                if (customerNameInput) {
-                    customerNameInput.required = false;
-                    customerNameInput.disabled = true;
-                    customerNameInput.value = '';
-                }
+                if (userIdSelect) { userIdSelect.required = true; userIdSelect.disabled = false; }
+                if (customerNameInput) { customerNameInput.required = false; customerNameInput.disabled = true; customerNameInput.value = ''; }
             } else {
                 if (existingContainer) existingContainer.style.display = 'none';
                 if (manualContainer) manualContainer.style.display = 'block';
-
-                if (userIdSelect) {
-                    userIdSelect.required = false;
-                    userIdSelect.disabled = true;
-                    userIdSelect.value = '';
-                }
-                if (customerNameInput) {
-                    customerNameInput.required = true;
-                    customerNameInput.disabled = false;
-                }
+                if (userIdSelect) { userIdSelect.required = false; userIdSelect.disabled = true; userIdSelect.value = ''; }
+                if (customerNameInput) { customerNameInput.required = true; customerNameInput.disabled = false; }
             }
         });
     }
 
-    // ÉCOUTEUR 4 : Gestion affichage Facturation Chambre
+    // 4. Basculement Paiement Direct vs Imputation Chambre
     function toggleRoomField() {
         if (!chargeRoom || !roomContainer || !roomIdSelect) return;
         if (chargeRoom.checked) {
             roomContainer.classList.remove('d-none');
             roomIdSelect.required = true;
+            if (directPaymentContainer) directPaymentContainer.classList.add('d-none');
         } else {
             roomContainer.classList.add('d-none');
             roomIdSelect.required = false;
             roomIdSelect.value = '';
+            if (directPaymentContainer) directPaymentContainer.classList.remove('d-none');
         }
     }
 
     if (chargeDirect) chargeDirect.addEventListener('change', toggleRoomField);
     if (chargeRoom) chargeRoom.addEventListener('change', toggleRoomField);
 
-    // Contrainte par défaut pour le chargement initial
     if (userIdSelect) userIdSelect.required = true;
-}); // <-- Une seule accolade de fermeture ici à la fin pour sceller le DOM !
+    if (submitBtn) submitBtn.disabled = true;
+});
 </script>
-
 @endsection
+
+
+
