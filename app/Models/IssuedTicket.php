@@ -39,7 +39,7 @@ class IssuedTicket extends Model
     /**
      * Le type ou la catégorie du billet d'événement (VIP, Standard, etc.).
      */
-    public function eventTicket(): BelongsTo
+       public function eventTicket(): BelongsTo
     {
         return $this->belongsTo(EventTicket::class);
     }
@@ -51,4 +51,10 @@ class IssuedTicket extends Model
     {
         return !is_null($this->scanned_at);
     }
+
+
+
 }
+
+
+

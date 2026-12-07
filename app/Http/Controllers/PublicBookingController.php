@@ -386,12 +386,12 @@ class PublicBookingController extends Controller
 
 
 
-   
-    public function printTicketReceipt(\App\Models\Billing $billing)
+        public function printTicketReceipt(\App\Models\Billing $billing)
     {
         abort_unless($billing->service_type === 'show_ticket', 404);
-        $billing->load(['eventTicket.event.venue', 'issuedTickets']);
+        $billing->load(['eventTicket.event.venue', 'issuedTickets.eventTicket']);
 
         return view('public.ticket-receipt', compact('billing'));
     }
+
 }

@@ -85,5 +85,6 @@ protected $fillable = [
         return $this->belongsTo(\App\Models\Invoice::class, 'invoice_id');
     }
 
+    
 
 }

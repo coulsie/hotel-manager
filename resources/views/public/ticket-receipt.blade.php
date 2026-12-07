@@ -307,7 +307,7 @@
 <body>
 
 @php
-    $unitPrice = (float) ($billing->eventTicket->price ?? 0);
+    $unitPrice = (float) ($tCat->price ?? 0);
     $qty = $unitPrice > 0 ? max(1, (int) round($billing->amount_paid / $unitPrice)) : 1;
     $eventDate = $billing->eventTicket->event->performance_date ?? null;
 
@@ -327,17 +327,38 @@
 @endphp
 
 <div class="top-actions no-print">
-    <a href="{{ route('public.booking.index') }}" class="btn-back">
-        ← Retour aux réservations
-    </a>
+    @if(request('from') === 'staff')
+        <a href="{{ route('billing.payments') }}" class="btn-back" style="background:#1e3a8a; color:#ffffff; padding:8px 16px; border-radius:50px; text-decoration:none; font-weight:700;">
+            📒 Aller au Grand Livre
+        </a>
+    @else
+        <a href="{{ route('public.booking.index') }}" class="btn-back">
+            ← Retour aux réservations
+        </a>
+    @endif
+
     <span style="font-size:13px; font-weight:700; color:#1e293b;">
         {{ $totalTickets }} billet(s) individuel(s) prêt(s)
     </span>
-    <button type="button" onclick="window.print()" class="btn-print">
-        🖨️ Imprimer les {{ $totalTickets }} E-Billet(s)
-    </button>
+
+    <div style="display:flex; gap:8px; align-items:center;">
+        @if(request('from') === 'staff')
+            <a href="{{ route('bookings.shows.form') }}" class="btn-back" style="background:#f1f5f9; color:#0f172a; padding:8px 14px; border-radius:50px; text-decoration:none; font-weight:700;">
+                + Nouveau billet
+            </a>
+        @endif
+        <button type="button" onclick="window.print()" class="btn-print">
+            🖨️ Imprimer les {{ $totalTickets }} E-Billet(s)
+        </button>
+    </div>
 </div>
+
+
 @foreach($ticketsList as $index => $pass)
+@php
+    $tCat      = $pass->eventTicket ?? $billing->eventTicket;
+    $unitPrice = (float) ($tCat->price ?? 0);
+@endphp
 <div class="ticket-wrapper {{ !$loop->last ? 'page-break' : '' }}">
     <div class="ticket-header">
         <div>
@@ -369,7 +390,7 @@
             <div class="info-card accent">
                 <span class="info-label">🎟️ Catégorie du Pass</span>
                 <span class="info-value">
-                    1 × {{ $billing->eventTicket->ticket_type ?? 'Pass' }} (Billet {{ $index + 1 }}/{{ $totalTickets }})
+                    1 × {{ strtoupper($tCat->ticket_type ?? 'Pass') }} (Billet {{ $index + 1 }}/{{ $totalTickets }})
                 </span>
             </div>
 
@@ -393,7 +414,7 @@
                     <span class="status-pill">✓ VALIDE POUR 1 ENTRÉE</span>
                 </div>
                 <div class="total-amount">
-                    {{ number_format($unitPrice > 0 ? $unitPrice : $billing->amount_paid, 0, ',', ' ') }} F CFA
+                    {{ number_format($unitPrice, 0, ',', ' ') }} F CFA
                 </div>
             </div>
 
@@ -408,7 +429,7 @@
         <div class="ticket-footer">
             <div>
                 <strong>Présentez ce QR Code à l'entrée (usage unique)</strong><br>
-                Reçu global N° {{ $billing->receipt_number }} • Émis le {{ $billing->created_at ? $billing->created_at->format('d/m/Y à H:i') : now()->format('d/m/Y à H:i') }}
+                {{ $hotelSetting?->hotel_name ?? 'Hotel Manager' }} • Reçu global N° {{ $billing->receipt_number }} • Émis le {{ $billing->created_at ? $billing->created_at->format('d/m/Y à H:i') : now()->format('d/m/Y à H:i') }}
             </div>
             <div style="text-align:right; font-weight:700; color:#0f172a;">
                 PASS {{ $index + 1 }}/{{ $totalTickets }}
@@ -416,8 +437,6 @@
         </div>
     </div>
 </div>
-
-
 @endforeach
 
 <script>
@@ -430,4 +449,5 @@
 
 </body>
 </html>
+
 

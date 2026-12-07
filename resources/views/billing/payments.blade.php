@@ -797,7 +797,6 @@
                                     <td class="text-end fw-bold text-success fs-6">{{ number_format($billing->calc_paid, 0, ',', ' ') }} F</td>
                                     <td class="text-end fw-bold {{ $billing->calc_due > 0 ? 'text-danger' : 'text-muted' }}">
                                         {{ number_format($billing->calc_due, 0, ',', ' ') }} F
-
                                     </td>
                                     <td class="text-center pe-4 text-nowrap">
                                         {{-- 1. Reçu interne classique --}}
@@ -805,11 +804,21 @@
                                             <i class="bi bi-printer-fill me-1"></i> Reçu
                                         </a>
 
+                                        {{-- 1 bis. Archives & Réimpression de la planche de Billets QR Code --}}
+                                        @if($billing->service_type === 'show_ticket')
+                                            <a href="{{ route('public.ticket.receipt', ['billing' => $billing->id, 'from' => 'staff']) }}"
+                                            target="_blank"
+                                            class="btn btn-sm btn-warning text-dark rounded-pill px-3 ms-1 fw-bold shadow-sm"
+                                            title="Consulter et réimprimer tous les billets QR Code associés">
+                                                <i class="bi bi-ticket-perforated-fill me-1"></i> Billets
+                                            </a>
+                                        @endif
+
                                         {{-- 2. Option Facture Normalisée FNE (DGI) --}}
                                         @if($billing->invoice_id && $billing->invoice)
                                             <a href="{{ route('billing.pdf', $billing->invoice_id) }}" target="_blank"
-                                               class="btn btn-sm btn-success rounded-pill px-3 ms-1 fw-bold shadow-sm"
-                                               title="Imprimer la Facture Normalisée DGI ({{ $billing->invoice->fne_reference ?? 'En cours' }})">
+                                            class="btn btn-sm btn-success rounded-pill px-3 ms-1 fw-bold shadow-sm"
+                                            title="Imprimer la Facture Normalisée DGI ({{ $billing->invoice->fne_reference ?? 'En cours' }})">
                                                 <i class="bi bi-qr-code me-1"></i> PDF FNE
                                             </a>
                                         @else
@@ -836,9 +845,9 @@
                                         </form>
                                         @endrole
                                     </td>
-
                                 </tr>
                             @endforeach
+
                         @endif
                     @empty
                         <tr>

@@ -201,12 +201,19 @@ public function store(Request $request)
             $clientName = $request->customer_name;
         }
 
-        // 5. Transaction SQL sécurisée : décrémente les stocks, crée le reçu comptable et chaque billet lié
+               // 5. Transaction SQL sécurisée : décrémente les stocks, crée le reçu comptable et chaque IssuedTicket
         $seatNumbers = [];
         $billing     = null;
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($event, $venue, $request, $selectedTickets, $clientName, $totalAmount, $firstTicketId, &$seatNumbers, &$billing) {
-            // Créer d'abord le reçu global Billing si paiement direct au guichet
+        $clientPhone = $request->beneficiary_type === 'existing'
+            ? ($user->phone ?? 'Guichet Caisse')
+            : ($request->input('customer_phone') ?: 'Guichet Caisse');
+        $clientEmail = $request->beneficiary_type === 'existing' ? ($user->email ?? null) : null;
+
+
+
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($event, $venue, $request, $selectedTickets, $clientName, $clientPhone, $clientEmail, $totalAmount, $firstTicketId, &$seatNumbers, &$billing) {
             if ($request->charge_type === 'direct') {
                 $billing = \App\Models\Billing::create([
                     'receipt_number'  => \App\Models\Billing::generateReceiptNumber(),
@@ -219,7 +226,8 @@ public function store(Request $request)
                 ]);
             }
 
-            // Générer chaque billet individuel avec son numéro de siège unique
+            $ticketCounter = 1;
+
             foreach ($selectedTickets as $ticketId => $qty) {
                 $qty = (int) $qty;
                 $ticketStock = \App\Models\EventTicket::lockForUpdate()->findOrFail($ticketId);
@@ -241,19 +249,43 @@ public function store(Request $request)
                         'ticket_type'   => $ticketStock->ticket_type,
                         'amount_paid'   => (float) $ticketStock->price,
                     ]);
+
+                    // Générer le billet individuel scannable (IssuedTicket)
+                    if ($billing) {
+                        \App\Models\IssuedTicket::create([
+                            'billing_id'      => $billing->id,
+                            'event_ticket_id' => $ticketStock->id,
+                            'ticket_code'     => $billing->receipt_number . '-P' . str_pad($ticketCounter, 2, '0', STR_PAD_LEFT),
+                            'holder_name'     => $clientName,
+                            'holder_phone'    => $clientPhone,
+                            'holder_email'    => $clientEmail,
+                        ]);
+                        $ticketCounter++;
+                    }
                 }
             }
         });
 
-        $seatsList = implode(', ', $seatNumbers);
+      $seatsList = implode(', ', $seatNumbers);
+
 
         // 6. Si règlement direct : ouvrir le Grand Livre des Recettes + ouvrir la planche des billets
-
+        // 6. Si règlement direct : archiver en PDF + ouvrir la planche des billets
         if ($billing) {
+            try {
+                $billing->load(['eventTicket.event.venue', 'issuedTickets.eventTicket']);
+                $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('public.ticket-receipt', compact('billing'));
+                \Illuminate\Support\Facades\Storage::disk('public')->put(
+                    "archives/tickets/{$billing->receipt_number}.pdf",
+                    $pdf->output()
+                );
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning("Archivage PDF ticket échoué ({$billing->receipt_number}) : " . $e->getMessage());
+            }
+
             return redirect()->route('public.ticket.receipt', ['billing' => $billing->id, 'from' => 'staff'])
                 ->with('success', "{$totalQuantity} billet(s) émis et encaissés pour {$clientName} (Places : {$seatsList}).");
         }
-
 
         // Sinon (imputation sur chambre) : retour au guichet avec message de confirmation
         $formattedPrice = number_format($totalAmount, 0, ',', ' ');
@@ -265,6 +297,7 @@ public function store(Request $request)
 
         return redirect()->route('bookings.shows.form')->with('success', $msg);
     }
+
 
 public function index()
 {

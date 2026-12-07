@@ -25,6 +25,11 @@
             <h4 style="margin-bottom: 8px;">Détail des places réservées :</h4>
             <ul style="padding-left: 20px;">
                 @foreach($billing->issuedTickets as $ticket)
+                
+                    @php
+                        $tCat = $ticket->eventTicket ?? $billing->eventTicket;
+                    @endphp
+
                     <li style="margin-bottom: 6px;">
                         <strong>Place {{ $ticket->seat_number }}</strong> — Catégorie {{ strtoupper($ticket->ticket_type) }} ({{ $ticket->customer_name }})
                     </li>

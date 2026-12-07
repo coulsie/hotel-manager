@@ -45,6 +45,7 @@ namespace App\Models{
 namespace App\Models{
 /**
  * @property int $id
+ * @property int|null $invoice_id
  * @property string $receipt_number
  * @property int|null $room_id
  * @property int|null $order_id
@@ -57,6 +58,9 @@ namespace App\Models{
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read \App\Models\EventTicket|null $eventTicket
+ * @property-read \App\Models\Invoice|null $invoice
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\IssuedTicket> $issuedTickets
+ * @property-read int|null $issued_tickets_count
  * @property-read \App\Models\Order|null $order
  * @property-read \App\Models\Room|null $room
  * @property-read \App\Models\SpaceBooking|null $spaceBooking
@@ -67,6 +71,7 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Billing whereCreatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Billing whereEventTicketId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Billing whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Billing whereInvoiceId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Billing whereOrderId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Billing wherePaymentMethod($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Billing whereReceiptNumber($value)
@@ -242,6 +247,198 @@ namespace App\Models{
 namespace App\Models{
 /**
  * @property int $id
+ * @property string $hotel_name
+ * @property string|null $address
+ * @property array<array-key, mixed>|null $phones
+ * @property string|null $email
+ * @property string|null $website
+ * @property string|null $logo
+ * @property string|null $ncc
+ * @property string|null $rccm
+ * @property numeric $vat_rate
+ * @property numeric $tourist_tax_per_night
+ * @property array<array-key, mixed>|null $bank_accounts
+ * @property bool $fne_enabled
+ * @property string $fne_mode
+ * @property string|null $fne_api_url
+ * @property string|null $fne_api_key
+ * @property string $fne_point_of_sale
+ * @property bool $payment_gateway_enabled
+ * @property string $payment_gateway_provider
+ * @property string $payment_gateway_mode
+ * @property string|null $payment_site_id
+ * @property string|null $payment_api_key
+ * @property string|null $payment_secret_key
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read string|null $logo_url
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereAddress($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereBankAccounts($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereEmail($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereFneApiKey($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereFneApiUrl($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereFneEnabled($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereFneMode($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereFnePointOfSale($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereHotelName($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereLogo($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereNcc($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting wherePaymentApiKey($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting wherePaymentGatewayEnabled($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting wherePaymentGatewayMode($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting wherePaymentGatewayProvider($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting wherePaymentSecretKey($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting wherePaymentSiteId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting wherePhones($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereRccm($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereTouristTaxPerNight($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereVatRate($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereWebsite($value)
+ */
+	class HotelSetting extends \Eloquent {}
+}
+
+namespace App\Models{
+/**
+ * @property int $id
+ * @property string $invoice_number
+ * @property int|null $reservation_id
+ * @property int|null $user_id
+ * @property string|null $cashier_name
+ * @property string $client_name
+ * @property string|null $client_ncc
+ * @property string|null $client_phone
+ * @property string|null $client_email
+ * @property string $invoice_type
+ * @property numeric $subtotal_ht
+ * @property numeric $tax_amount
+ * @property numeric $tourist_tax
+ * @property numeric $total_ttc
+ * @property string $payment_method
+ * @property string $fne_status
+ * @property string|null $fne_reference
+ * @property string|null $fne_token
+ * @property string|null $fne_qr_data
+ * @property string|null $fne_qr_image_path
+ * @property string|null $fne_point_of_sale
+ * @property \Illuminate\Support\Carbon|null $fne_certified_at
+ * @property array<array-key, mixed>|null $fne_raw_response
+ * @property string|null $fne_error_message
+ * @property int|null $parent_invoice_id
+ * @property bool $is_credit_note
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \App\Models\User|null $cashier
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\InvoiceItem> $items
+ * @property-read int|null $items_count
+ * @property-read Invoice|null $parentInvoice
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereCashierName($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereClientEmail($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereClientName($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereClientNcc($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereClientPhone($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereFneCertifiedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereFneErrorMessage($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereFnePointOfSale($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereFneQrData($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereFneQrImagePath($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereFneRawResponse($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereFneReference($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereFneStatus($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereFneToken($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereInvoiceNumber($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereInvoiceType($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereIsCreditNote($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereParentInvoiceId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice wherePaymentMethod($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereReservationId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereSubtotalHt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereTaxAmount($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereTotalTtc($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereTouristTax($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Invoice whereUserId($value)
+ */
+	class Invoice extends \Eloquent {}
+}
+
+namespace App\Models{
+/**
+ * @property int $id
+ * @property int $invoice_id
+ * @property string|null $code
+ * @property string $description
+ * @property numeric $quantity
+ * @property numeric $unit_price_ht
+ * @property numeric $discount
+ * @property array<array-key, mixed>|null $tax_codes
+ * @property numeric $total_ht
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \App\Models\Invoice|null $invoice
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InvoiceItem newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InvoiceItem newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InvoiceItem query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InvoiceItem whereCode($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InvoiceItem whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InvoiceItem whereDescription($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InvoiceItem whereDiscount($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InvoiceItem whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InvoiceItem whereInvoiceId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InvoiceItem whereQuantity($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InvoiceItem whereTaxCodes($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InvoiceItem whereTotalHt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InvoiceItem whereUnitPriceHt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InvoiceItem whereUpdatedAt($value)
+ */
+	class InvoiceItem extends \Eloquent {}
+}
+
+namespace App\Models{
+/**
+ * @property int $id
+ * @property int $billing_id
+ * @property int $event_ticket_id
+ * @property string $ticket_code
+ * @property string $holder_name
+ * @property string $holder_phone
+ * @property string|null $holder_email
+ * @property \Illuminate\Support\Carbon|null $scanned_at
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \App\Models\Billing|null $billing
+ * @property-read \App\Models\EventTicket|null $eventTicket
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|IssuedTicket newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|IssuedTicket newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|IssuedTicket query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|IssuedTicket whereBillingId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|IssuedTicket whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|IssuedTicket whereEventTicketId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|IssuedTicket whereHolderEmail($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|IssuedTicket whereHolderName($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|IssuedTicket whereHolderPhone($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|IssuedTicket whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|IssuedTicket whereScannedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|IssuedTicket whereTicketCode($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|IssuedTicket whereUpdatedAt($value)
+ */
+	class IssuedTicket extends \Eloquent {}
+}
+
+namespace App\Models{
+/**
+ * @property int $id
  * @property string $card_uid
  * @property string $security_token
  * @property int|null $room_id
@@ -329,6 +526,8 @@ namespace App\Models{
  * @property numeric $price_at_order
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \App\Models\MenuItem|null $menuItem
+ * @property-read \App\Models\Order|null $order
  * @method static \Illuminate\Database\Eloquent\Builder<static>|OrderItem newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|OrderItem newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|OrderItem query()
@@ -413,7 +612,7 @@ namespace App\Models{
  * @property string $status
  * @property numeric $price_per_night
  * @property numeric $hourly_rate
- * @property int $allow_hourly
+ * @property bool $allow_hourly
  * @property string|null $image
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at

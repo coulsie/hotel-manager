@@ -25,7 +25,10 @@ class CertifyInvoiceFneJob implements ShouldQueue
      * Délai d'attente (en secondes) entre chaque nouvelle tentative :
      * 1 min, 5 min, 15 min, 30 min.
      */
-    public array $backoff =;
+       
+    public array $backoff = array(60, 300, 900, 1800);
+
+
 
     public function __construct(
         public Invoice $invoice
