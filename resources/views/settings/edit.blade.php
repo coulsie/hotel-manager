@@ -246,11 +246,20 @@
     </div>
 
     {{-- Bouton final d'enregistrement --}}
-    <div class="d-flex justify-content-end mb-5">
-        <button type="submit" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold shadow">
+        {{-- Section Archivage & Sauvegarde + Enregistrement --}}
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-5">
+        @role('admin')
+        <a href="{{ route('settings.backup.download') }}" class="btn btn-outline-success btn-lg rounded-pill px-4 fw-bold shadow-sm">
+            <i class="bi bi-cloud-arrow-down-fill me-2"></i> Générer & Télécharger Sauvegarde (.ZIP)
+        </a>
+        @endrole
+
+        <button type="submit" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold shadow ms-auto">
             <i class="bi bi-check2-circle me-2"></i> Enregistrer tous les paramètres
         </button>
     </div>
+
+
 </form>
 
 <script>

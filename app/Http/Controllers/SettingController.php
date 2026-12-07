@@ -10,6 +10,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
 
 class SettingController extends Controller
 {
@@ -97,5 +101,30 @@ class SettingController extends Controller
         $result = $fneService->testConnection();
 
         return response()->json($result, $result['success'] ? 200 : 422);
+    }
+
+    /**
+     * Génère une nouvelle archive ZIP (SQL + fichiers) et la télécharge immédiatement.
+     */
+    public function downloadBackup(): BinaryFileResponse|RedirectResponse
+    {
+        $exitCode = Artisan::call('hotel:backup');
+
+        if ($exitCode !== 0) {
+            return back()->with('error', "Échec de la génération de l'archive de sauvegarde.");
+        }
+
+        $backupDir = storage_path('app/backups');
+        $files = File::exists($backupDir) ? File::files($backupDir) : [];
+
+        // Sélectionner le fichier ZIP le plus récent
+        usort($files, fn($a, $b) => $b->getMTime() <=> $a->getMTime());
+        $latestZip = $files[0] ?? null;
+
+        if (!$latestZip) {
+            return back()->with('error', 'Aucune archive ZIP disponible.');
+        }
+
+        return response()->download($latestZip->getRealPath(), $latestZip->getFilename());
     }
 }

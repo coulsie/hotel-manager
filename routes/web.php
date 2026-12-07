@@ -46,6 +46,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit');
     Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
     Route::post('/settings/test-fne', [SettingController::class, 'testFne'])->name('settings.test-fne');
+    Route::get('/settings/backup/download', [SettingController::class, 'downloadBackup'])
+        ->name('settings.backup.download');
 
 
     // 1. Accueil / Tableau de bord
@@ -127,6 +129,7 @@ Route::middleware(['auth'])->group(function () {
 
         // Suppression de reçu réservée à l'administrateur
         Route::middleware('role:admin')->delete('/payments/{id}', 'destroyPayment')->name('payments.destroy');
+
 
         // Rapport Z (Clôture de caisse)
         Route::middleware('permission:voir_rapport_z')->get('/daily-close', 'dailyCloseReport')->name('daily.close');

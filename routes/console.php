@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 
+
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
@@ -22,4 +23,5 @@ Schedule::call(function () {
 })->everyMinute();
 
 Schedule::command('rooms:release-expired')->hourly();
-Schedule::command('db:backup')->dailyAt('23:55');
+// Schedule::command('db:backup')->dailyAt('23:55');
+Schedule::command('hotel:backup --keep=60')->dailyAt('02:00');

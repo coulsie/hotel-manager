@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Hôte : 127.0.0.1:3307
--- Généré le : dim. 06 déc. 2026 à 14:47
+-- Généré le : lun. 07 déc. 2026 à 08:41
 -- Version du serveur : 11.5.2-MariaDB
 -- Version de PHP : 8.3.14
 
@@ -112,7 +112,10 @@ CREATE TABLE IF NOT EXISTS `billings` (
   KEY `billings_event_ticket_id_foreign` (`event_ticket_id`),
   KEY `room_id` (`room_id`),
   KEY `billings_space_booking_id_foreign` (`space_booking_id`),
-  KEY `billings_invoice_id_index` (`invoice_id`)
+  KEY `billings_invoice_id_index` (`invoice_id`),
+  KEY `idx_billings_created_at` (`created_at`),
+  KEY `idx_billings_status_created_at` (`status`,`created_at`),
+  KEY `idx_billings_service_type` (`service_type`)
 ) ENGINE=MyISAM AUTO_INCREMENT=64 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -773,7 +776,11 @@ CREATE TABLE IF NOT EXISTS `invoices` (
   UNIQUE KEY `invoices_fne_reference_unique` (`fne_reference`),
   KEY `invoices_parent_invoice_id_foreign` (`parent_invoice_id`),
   KEY `invoices_reservation_id_index` (`reservation_id`),
-  KEY `invoices_fne_status_index` (`fne_status`)
+  KEY `invoices_fne_status_index` (`fne_status`),
+  KEY `idx_invoices_created_at` (`created_at`),
+  KEY `idx_invoices_fne_certified_at` (`fne_certified_at`),
+  KEY `idx_invoices_fne_status` (`fne_status`),
+  KEY `idx_invoices_client_ncc` (`client_ncc`)
 ) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 --
@@ -998,7 +1005,7 @@ CREATE TABLE IF NOT EXISTS `migrations` (
   `migration` varchar(191) NOT NULL,
   `batch` int(11) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=52 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=53 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `migrations`
@@ -1054,7 +1061,8 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES
 (48, '2026_12_04_230633_create_invoices_table', 30),
 (49, '2026_12_04_234923_create_invoice_items_table', 30),
 (50, '2026_12_05_095139_add_tax_settings_and_cashier_to_hotel_tables', 31),
-(51, '2026_12_05_202117_add_invoice_id_to_billings_table', 32);
+(51, '2026_12_05_202117_add_invoice_id_to_billings_table', 32),
+(52, '2026_12_06_145156_add_archive_indexes_to_invoices_and_billings', 33);
 
 -- --------------------------------------------------------
 
@@ -1630,7 +1638,7 @@ CREATE TABLE IF NOT EXISTS `sessions` (
 --
 
 INSERT INTO `sessions` (`id`, `user_id`, `ip_address`, `user_agent`, `payload`, `last_activity`) VALUES
-('rvsXg854CRyYlhZk6CJIuHnv1fm6HMG5CDkgRrdq', 1, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiJRZTYzeGc4NHNjcnQ3dDRkMnVLbVlySXEzeHlGYXBBTm5sejBwNDcwIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwXC9iaWxsaW5nXC9wYXltZW50cyIsInJvdXRlIjoiYmlsbGluZy5wYXltZW50cyJ9LCJfZmxhc2giOnsib2xkIjpbXSwibmV3IjpbXX0sImxvZ2luX3dlYl81OWJhMzZhZGRjMmIyZjk0MDE1ODBmMDE0YzdmNThlYTRlMzA5ODlkIjoxLCJwYXNzd29yZF9oYXNoX3dlYiI6IjZhY2Y1OTJjYjY1ODk1MDZkZTdhOGM4YmMwNDE4ZDAzNTJhMWU5NTg4NjYwN2Q1YTk3ODk2MDI3ZTQ5ZTQ3ZWUifQ==', 1796568389);
+('rvsXg854CRyYlhZk6CJIuHnv1fm6HMG5CDkgRrdq', 1, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiJRZTYzeGc4NHNjcnQ3dDRkMnVLbVlySXEzeHlGYXBBTm5sejBwNDcwIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwXC9zZXR0aW5nc1wvYmFja3VwXC9kb3dubG9hZCIsInJvdXRlIjoic2V0dGluZ3MuYmFja3VwLmRvd25sb2FkIn0sIl9mbGFzaCI6eyJvbGQiOltdLCJuZXciOltdfSwibG9naW5fd2ViXzU5YmEzNmFkZGMyYjJmOTQwMTU4MGYwMTRjN2Y1OGVhNGUzMDk4OWQiOjEsInBhc3N3b3JkX2hhc2hfd2ViIjoiNmFjZjU5MmNiNjU4OTUwNmRlN2E4YzhiYzA0MThkMDM1MmExZTk1ODg2NjA3ZDVhOTc4OTYwMjdlNDllNDdlZSJ9', 1796569809);
 
 -- --------------------------------------------------------
 
