@@ -40,6 +40,13 @@ class BackupDatabase extends Command
         exec($command, $output, $returnVar);
 
         if ($returnVar === 0 && File::exists($filePath) && File::size($filePath) > 0) {
+            // Ajout automatique de SET FOREIGN_KEY_CHECKS = 0/1 pour faciliter les imports phpMyAdmin / GitHub
+            $rawSql = File::get($filePath);
+            $wrappedSql = "-- Export Hotel Manager\nSET FOREIGN_KEY_CHECKS = 0;\n\n"
+                . $rawSql
+                . "\n\nSET FOREIGN_KEY_CHECKS = 1;\n";
+            File::put($filePath, $wrappedSql);
+
             // Nettoyage automatique des sauvegardes de plus de 30 jours
             foreach (File::files($backupDir) as $file) {
                 if (now()->timestamp - $file->getMTime() > (30 * 86400)) {

@@ -25,3 +25,5 @@ Schedule::call(function () {
 Schedule::command('rooms:release-expired')->hourly();
 // Schedule::command('db:backup')->dailyAt('23:55');
 Schedule::command('hotel:backup --keep=60')->dailyAt('02:00');
+
+Schedule::command('tickets:cleanup')->dailyAt('03:00');

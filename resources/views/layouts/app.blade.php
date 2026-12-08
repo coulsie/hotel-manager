@@ -348,6 +348,12 @@
                                     <span>Salles de Reunion & Conférence</span>
                                 </a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link {{ request()->routeIs('conferences.planning') ? 'active fw-bold text-primary' : '' }}" href="{{ route('conferences.planning') }}">
+                                    <i class="bi bi-calendar3-week text-success me-2"></i>
+                                    <span>Planning Unifié des Salles</span>
+                                </a>
+                            </li>
                             @endcan
                             @can('gerer_stock')
                             <li class="nav-item">

@@ -4,38 +4,44 @@
 
 @section('content')
 <!-- En-tête de la page -->
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-2 pb-3 mb-4 border-bottom">
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-2 pb-3 mb-4 border-bottom gap-3">
     <div>
         <h1 class="h2 fw-bold text-dark mb-0">
             <i class="bi bi-calendar-event-fill text-danger me-2"></i>Gestion des <span style="color: #7c3aed;">Spectacles Programmés</span>
         </h1>
         <p class="text-muted small mb-0 mt-1">Planification des concerts, grilles tarifaires multi-catégories et suivi des jauges</p>
     </div>
-    <a href="{{ route('admin.events.create') }}" class="btn text-white rounded-pill px-4 py-2 fw-bold shadow" style="background: linear-gradient(135deg, #e11d48 0%, #9333ea 100%); border: none;">
-        <i class="bi bi-calendar-plus-fill text-warning me-2"></i>Programmer un Spectacle
-    </a>
-</div>
 
-@if(session('success'))
-    <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm rounded-4 mb-4 p-3" role="alert" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white;">
-        <i class="bi bi-check-circle-fill me-2 fs-5"></i><strong>{{ session('success') }}</strong>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <form action="{{ route('admin.events.cleanup') }}" method="POST" class="d-inline"
+              onsubmit="return confirm('Archiver les spectacles terminés et purger les billets expirés selon le délai configuré dans Paramètres ?');">
+            @csrf
+            <button type="submit" class="btn btn-outline-danger rounded-pill px-4 py-2 fw-bold shadow-sm">
+                <i class="bi bi-archive-fill me-1"></i> Archiver & Purger les billets expirés
+            </button>
+        </form>
+
+        <a href="{{ route('admin.events.create') }}" class="btn text-white rounded-pill px-4 py-2 fw-bold shadow" style="background: linear-gradient(135deg, #e11d48 0%, #9333ea 100%); border: none;">
+            <i class="bi bi-calendar-plus-fill text-warning me-2"></i>Programmer un Spectacle
+        </a>
     </div>
-@endif
-
-@php
-    $totalEventsCount = $events->count();
-    $totalSeatsOffered = $events->sum(function($ev) {
-        return $ev->tickets->sum('total_capacity');
-    });
-    $totalSeatsAvailable = $events->sum(function($ev) {
-        return $ev->tickets->sum('available_seats');
-    });
-@endphp
+</div>
 
 <!-- ===================================================================== -->
 <!-- 1. CARTES DE SYNTHÈSE DES ÉVÉNEMENTS (DÉGRADÉS ÉCLATANTS)             -->
 <!-- ===================================================================== -->
+@php
+    $totalEventsCount = $events->count();
+    $totalSeatsOffered = $events->sum(function ($ev) {
+        return $ev->tickets->sum('total_capacity');
+    });
+    $totalSeatsAvailable = $events->sum(function ($ev) {
+        return $ev->tickets->sum('available_seats');
+    });
+@endphp
+
+
+
 <div class="row g-3 mb-4">
     <!-- Carte 1 : Concerts programmés -->
     <div class="col-md-4">

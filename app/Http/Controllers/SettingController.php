@@ -43,11 +43,12 @@ class SettingController extends Controller
             'website'    => ['nullable', 'url', 'max:255'],
             'logo'       => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
 
-            // Identifiants fiscaux, taxes et banques (Côte d'Ivoire)
+            // Identifiants fiscaux, taxes, archivage tickets et banques (Côte d'Ivoire)
             'ncc'                   => ['nullable', 'string', 'max:50'],
             'rccm'                  => ['nullable', 'string', 'max:50'],
             'vat_rate'              => ['required', 'numeric', 'min:0', 'max:100'],
             'tourist_tax_per_night' => ['required', 'numeric', 'min:0'],
+            'ticket_retention_days' => ['required', 'integer', 'min:0', 'max:365'],
             'bank_accounts'         => ['nullable', 'array'],
             'bank_accounts.*.bank'  => ['required_with:bank_accounts.*.iban', 'nullable', 'string', 'max:100'],
             'bank_accounts.*.iban'  => ['required_with:bank_accounts.*.bank', 'nullable', 'string', 'max:100'],
@@ -74,12 +75,12 @@ class SettingController extends Controller
 
         // Nettoyage des numéros de téléphone vides
         $validated['phones'] = array_values(
-            array_filter($validated['phones'] ?? [], fn ($phone) => !blank($phone))
+            array_filter($validated['phones'] ?? [], fn($phone) => !blank($phone))
         );
 
         // Nettoyage des comptes bancaires vides
         $validated['bank_accounts'] = array_values(
-            array_filter($validated['bank_accounts'] ?? [], fn ($acc) => !blank($acc['bank'] ?? null) || !blank($acc['iban'] ?? null))
+            array_filter($validated['bank_accounts'] ?? [], fn($acc) => !blank($acc['bank'] ?? null) || !blank($acc['iban'] ?? null))
         );
 
         // Ne pas écraser les clés API/secrètes existantes si laissées vides
@@ -132,7 +133,7 @@ class SettingController extends Controller
         $files = File::exists($backupDir) ? File::files($backupDir) : [];
 
         // Sélectionner le fichier ZIP le plus récent
-        usort($files, fn ($a, $b) => $b->getMTime() <=> $a->getMTime());
+        usort($files, fn($a, $b) => $b->getMTime() <=> $a->getMTime());
         $latestZip = $files[0] ?? null;
 
         if (!$latestZip) {

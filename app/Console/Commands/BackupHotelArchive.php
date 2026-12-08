@@ -53,6 +53,13 @@ class BackupHotelArchive extends Command
             $this->error("Échec de l'export SQL (code {$returnCode}). Détail : " . implode("\n", $output));
             return self::FAILURE;
         }
+        // Ajout automatique de SET FOREIGN_KEY_CHECKS = 0/1 pour faciliter les imports phpMyAdmin / GitHub
+        $rawSql = File::get($sqlFile);
+        $wrappedSql = "-- Export Hotel Manager\nSET FOREIGN_KEY_CHECKS = 0;\n\n"
+            . $rawSql
+            . "\n\nSET FOREIGN_KEY_CHECKS = 1;\n";
+        File::put($sqlFile, $wrappedSql);
+
 
         // 2. Création de l'archive ZIP (SQL + fichiers publics)
         $zip = new ZipArchive();

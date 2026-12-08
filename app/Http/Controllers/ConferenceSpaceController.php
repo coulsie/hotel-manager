@@ -385,5 +385,74 @@ class ConferenceSpaceController extends Controller
         return back()->with('success', 'Statut de la réservation mis à jour.');
     }
 
+    /**
+     * Planning unifié des salles et espaces (Réunion, Séminaire, Coworking, Concerts & Restaurant).
+     */
+    public function planning(Request $request)
+    {
+        $selectedDate = $request->input('date', \Carbon\Carbon::today()->toDateString());
+        $category     = $request->input('category', 'all');
 
+        // 1. Salles de conférence / réunion / coworking
+        $conferenceSpaces = DB::table('conference_spaces')
+            ->where('is_active', true)
+            ->orderBy('category')
+            ->orderBy('name')
+            ->get();
+
+        $spaceBookings = DB::table('space_bookings')
+            ->where('booking_date', $selectedDate)
+            ->where('status', '!=', 'cancelled')
+            ->orderBy('start_time')
+            ->get()
+            ->groupBy('space_id');
+
+        // 2. Salles de spectacle & concerts programmés ce jour-là
+        $showVenues = DB::table('shows')->orderBy('title')->get();
+        $eventsByVenue = DB::table('events')
+            ->whereDate('performance_date', $selectedDate)
+            ->where('is_archived', false)
+            ->orderBy('performance_date')
+            ->get()
+            ->groupBy('show_id');
+
+        // 3. Espace Restaurant & Bar (occupation temps réel des tables)
+        $restaurantTables = DB::table('restaurant_tables')->orderBy('number')->get();
+        $activeOrders = DB::table('orders')
+            ->whereDate('created_at', $selectedDate)
+            ->whereNotIn('status', ['paid', 'cancelled'])
+            ->get()
+            ->groupBy('restaurant_table_id');
+
+        // 4. Construction des créneaux horaires (08h00 à 23h00)
+        $hours = range(8, 22);
+
+        // Compteurs synthétiques
+        $stats = [
+            'conference_count' => $conferenceSpaces->count(),
+            'bookings_day'     => DB::table('space_bookings')
+                ->where('booking_date', $selectedDate)
+                ->where('status', '!=', 'cancelled')
+                ->count(),
+            'concerts_day'     => DB::table('events')
+                ->whereDate('performance_date', $selectedDate)
+                ->where('is_archived', false)
+                ->count(),
+            'tables_occupied'  => $restaurantTables->where('status', 'occupied')->count(),
+            'tables_total'     => $restaurantTables->count(),
+        ];
+
+        return view('conferences.planning', compact(
+            'selectedDate',
+            'category',
+            'conferenceSpaces',
+            'spaceBookings',
+            'showVenues',
+            'eventsByVenue',
+            'restaurantTables',
+            'activeOrders',
+            'hours',
+            'stats'
+        ));
+    }
 }

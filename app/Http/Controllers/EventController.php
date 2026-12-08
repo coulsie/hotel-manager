@@ -7,6 +7,8 @@ use App\Models\EventTicket;
 use App\Models\Show; // Représente vos Salles de spectacle
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
+
 class EventController extends Controller
 {
     /**
@@ -142,6 +144,50 @@ public function update(Request $request, $id)
                 ->withErrors(['error' => 'Une erreur est survenue lors de l\'enregistrement : ' . $e->getMessage()]);
         }
     }
+
+    /**
+     * Vérifie que la salle de spectacle est libre (fenêtre de 4h : 1h prépa + 3h spectacle)
+     * et que le total des places mises en vente ne dépasse pas la capacité physique de la salle.
+     */
+    protected function checkVenueConflict(array $validated, ?int $ignoreEventId = null): ?string
+    {
+        $venue = Show::find($validated['show_id']);
+        if (!$venue) {
+            return 'Salle de spectacle introuvable.';
+        }
+
+        // 1. Vérifier que le cumul des billets ne dépasse pas la capacité de la salle
+        $totalTicketsRequested = collect($validated['tickets'])->sum('total_capacity');
+        if ($totalTicketsRequested > (int) $venue->total_capacity) {
+            return "Capacité dépassée : vous avez configuré {$totalTicketsRequested} places alors que la salle « {$venue->title} » a une capacité maximale de {$venue->total_capacity} places.";
+        }
+
+        // 2. Vérifier le chevauchement horaire sur la même salle (fenêtre [heure - 1h ; heure + 3h])
+        $requestedStart = Carbon::parse($validated['performance_date'])->subHour();
+        $requestedEnd   = Carbon::parse($validated['performance_date'])->addHours(3);
+
+        $existingEvents = Event::where('show_id', $venue->id)
+            ->where('is_archived', false)
+            ->when($ignoreEventId, fn($q) => $q->where('id', '!=', $ignoreEventId))
+            ->whereBetween('performance_date', [
+                $requestedStart->copy()->subHours(4),
+                $requestedEnd->copy()->addHours(4),
+            ])
+            ->get();
+
+        foreach ($existingEvents as $existing) {
+            $existingStart = Carbon::parse($existing->performance_date)->subHour();
+            $existingEnd   = Carbon::parse($existing->performance_date)->addHours(3);
+
+            if ($existingStart < $requestedEnd && $existingEnd > $requestedStart) {
+                $formattedTime = Carbon::parse($existing->performance_date)->format('d/m/Y à H:i');
+                return "Conflit d'occupation : la salle « {$venue->title} » est déjà réservée pour le spectacle « {$existing->title} » prévu le {$formattedTime} (créneau bloqué 1h avant et 3h après).";
+            }
+        }
+
+        return null;
+    }
+
 
     /**
  * Afficher l'état des ventes et le taux de remplissage d'un concert.

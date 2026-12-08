@@ -110,10 +110,12 @@ public function store(Request $request)
      * Afficher le formulaire de réservation de billet pour un spectacle
      */
 
+
     public function showBookingForm()
     {
-        // 1. Récupération des spectacles à venir avec leurs tickets ET leur salle (venue)
+        // 1. Récupération des spectacles à venir non archivés avec leurs tickets ET leur salle (venue)
         $shows = Event::with(['tickets', 'venue'])
+            ->where('is_archived', false)
             ->where('performance_date', '>', now())
             ->get();
 
@@ -126,6 +128,7 @@ public function store(Request $request)
         // 4. Envoi unique et propre des variables à la vue Blade
         return view('bookings.shows', compact('shows', 'rooms', 'users'));
     }
+
 
     /**
      * Traiter la réservation du billet pour un spectacle donné
@@ -307,6 +310,14 @@ public function index()
     return view('admin.shows.index', compact('venues'));
 }
 
+    /**
+     * Déclenche manuellement l'archivage et la purge des billets expirés selon le réglage de /settings.
+     */
+    public function cleanupExpired()
+    {
+        \Illuminate\Support\Facades\Artisan::call('tickets:cleanup');
+        $output = trim(\Illuminate\Support\Facades\Artisan::output());
 
-
+        return back()->with('success', $output ?: 'Nettoyage des billets expirés effectué.');
+    }
 }

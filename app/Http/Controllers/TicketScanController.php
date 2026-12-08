@@ -12,8 +12,6 @@ class TicketScanController extends Controller
         return view('tickets.scanner');
     }
 
-
-
     public function verify(Request $request)
     {
         $request->validate(['ticket_code' => 'required|string']);
@@ -23,36 +21,47 @@ class TicketScanController extends Controller
             ->where('ticket_code', $code)
             ->first();
 
-        // 1. Billet inexistant ou falsifié
+        // 1. Billet inexistant, falsifié ou déjà purgé de la base
         if (!$ticket) {
             return response()->json([
-                'status' => 'invalid',
+                'status'  => 'invalid',
                 'message' => 'BILLET INCONNU : Ce code ne correspond à aucun pass valide.'
             ], 404);
         }
 
-        // 2. Billet déjà scanné (Tentative de fraude ou réutilisation)
+        // 2. Concert terminé et archivé
+        $event = $ticket->eventTicket?->event;
+        if ($event && $event->is_archived) {
+            return response()->json([
+                'status'   => 'invalid',
+                'message'  => "BILLET EXPIRÉ : Le spectacle « {$event->title} » est terminé et archivé.",
+                'holder'   => $ticket->holder_name,
+                'category' => $ticket->eventTicket->name ?? 'Standard',
+                'event'    => $event->title
+            ], 422);
+        }
+
+        // 3. Billet déjà scanné (Tentative de fraude ou réutilisation)
         if ($ticket->scanned_at !== null) {
             return response()->json([
-                'status' => 'already_used',
-                'message' => 'ACCÈS REFUSÉ : Billet déjà validé le ' . $ticket->scanned_at->format('d/m/Y à H:i'),
-                'holder' => $ticket->holder_name,
+                'status'   => 'already_used',
+                'message'  => 'ACCÈS REFUSÉ : Billet déjà validé le ' . $ticket->scanned_at->format('d/m/Y à H:i'),
+                'holder'   => $ticket->holder_name,
                 'category' => $ticket->eventTicket->name ?? 'Standard'
             ], 409);
         }
 
-        // 3. Validation de l'entrée et verrouillage du billet
+        // 4. Validation de l'entrée et verrouillage du billet
         $ticket->update([
             'scanned_at' => now()
         ]);
 
-                return response()->json([
-            'status' => 'valid',
-            'message' => 'ACCÈS AUTORISÉ : Bienvenue !',
-            'holder' => $ticket->holder_name,
+        return response()->json([
+            'status'   => 'valid',
+            'message'  => 'ACCÈS AUTORISÉ : Bienvenue !',
+            'holder'   => $ticket->holder_name,
             'category' => $ticket->eventTicket->name ?? 'Standard',
-            'event' => $ticket->eventTicket->event->title ?? 'Spectacle'
+            'event'    => $event->title ?? 'Spectacle'
         ], 200);
     }
 }
-

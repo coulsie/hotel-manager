@@ -212,6 +212,17 @@
                     <div class="form-text small">Montant fixe par nuitée (exonéré de TVA) selon le classement de l'hôtel.</div>
                 </div>
 
+                <div class="col-md-6">
+                    <label for="ticket_retention_days" class="form-label fw-bold small text-uppercase">Archivage & Purge des billets après concert *</label>
+                    <select name="ticket_retention_days" id="ticket_retention_days" class="form-select fw-bold">
+                        <option value="0" {{ old('ticket_retention_days', $setting->ticket_retention_days ?? 2) == 0 ? 'selected' : '' }}>⚡ Immédiatement (Dès la fin du concert)</option>
+                        <option value="2" {{ old('ticket_retention_days', $setting->ticket_retention_days ?? 2) == 2 ? 'selected' : '' }}>🕒 2 jours après le concert (Recommandé)</option>
+                        <option value="14" {{ old('ticket_retention_days', $setting->ticket_retention_days ?? 2) == 14 ? 'selected' : '' }}>📅 2 semaines (14 jours) après le concert</option>
+                        <option value="30" {{ old('ticket_retention_days', $setting->ticket_retention_days ?? 2) == 30 ? 'selected' : '' }}>🗓️ 1 mois (30 jours) après le concert</option>
+                    </select>
+                    <div class="form-text small">Archive les concerts passés et libère les tickets expirés tout en conservant les reçus financiers.</div>
+                </div>
+
                 {{-- Comptes bancaires dynamiques --}}
                 <div class="col-12 mt-3 pt-2 border-top">
                     <div class="d-flex justify-content-between align-items-center mb-2">

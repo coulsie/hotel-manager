@@ -177,6 +177,10 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/{id}/sales', 'salesDashboard')->name('sales');
         });
 
+        // Purge & archivage manuel des concerts passés et tickets expirés
+        Route::post('/events/cleanup', [\App\Http\Controllers\ShowController::class, 'cleanupExpired'])
+            ->name('events.cleanup');
+
         // Gestion des Utilisateurs & Habilitations
         Route::prefix('users')->name('users.')->controller(UserController::class)->group(function () {
             Route::get('/', 'index')->name('index');
@@ -278,6 +282,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // 16. Espaces de Conférence, Séminaires & Coworking
+    Route::get('conferences/planning', [ConferenceSpaceController::class, 'planning'])->name('conferences.planning');
     Route::resource('conferences', ConferenceSpaceController::class);
     Route::post('conferences/bookings', [ConferenceSpaceController::class, 'storeBooking'])->name('conferences.bookings.store');
     Route::patch('conferences/bookings/{booking}/status', [ConferenceSpaceController::class, 'updateBookingStatus'])->name('conferences.bookings.status');

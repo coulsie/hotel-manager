@@ -51,11 +51,14 @@ class PublicBookingController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        // AJOUT : Récupérer les spectacles à venir (avec relations venue et tickets)
+        
+        // Récupérer les spectacles à venir non archivés (avec relations venue et tickets)
         $upcomingEvents = \App\Models\Event::with(['venue', 'tickets'])
+            ->where('is_archived', false)
             ->where('performance_date', '>=', now()->startOfDay())
             ->orderBy('performance_date', 'asc')
             ->get();
+
 
         return view('public.booking', compact(
             'availableRooms',
