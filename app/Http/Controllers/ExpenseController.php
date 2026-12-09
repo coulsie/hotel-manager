@@ -16,7 +16,7 @@ class ExpenseController extends Controller
         $dateTo   = $request->input('date_to', Carbon::today()->toDateString());
         $category = $request->input('category');
 
-        // 1. Liste filtrée des dépenses
+        // 1. Liste filtrée des dépenses & achats fournisseurs
         $query = DB::table('expenses')
             ->leftJoin('users', 'expenses.user_id', '=', 'users.id')
             ->whereDate('expenses.expense_date', '>=', $dateFrom)
@@ -44,8 +44,12 @@ class ExpenseController extends Controller
 
         $netCashDrawer = $todayCashIn - $todayCashOut;
 
-        // 3. Totaux sur la période filtrée
+        // 3. Totaux sur la période filtrée (TTC + TVA Déductible)
         $periodTotalExpenses = $expenses->sum('amount');
+        $periodDeductibleVat = $expenses->sum('vat_amount');
+
+        // 4. Articles de l'économat pour approvisionnement direct optionnel lors d'un achat
+        $stockItems = DB::table('stock_items')->orderBy('category')->orderBy('name')->get();
 
         return view('expenses.index', compact(
             'expenses',
@@ -55,12 +59,14 @@ class ExpenseController extends Controller
             'todayCashIn',
             'todayCashOut',
             'netCashDrawer',
-            'periodTotalExpenses'
+            'periodTotalExpenses',
+            'periodDeductibleVat',
+            'stockItems'
         ));
     }
 
     /**
-     * Enregistrer un nouveau décaissement / bon de sortie
+     * Enregistrer un nouvel achat, approvisionnement ou décaissement avec TVA déductible.
      */
     public function store(Request $request)
     {
@@ -69,32 +75,82 @@ class ExpenseController extends Controller
             'category'       => 'required|string|max:50',
             'description'    => 'required|string|max:255',
             'amount'         => 'required|numeric|min:1',
+            'vat_rate'       => 'nullable|numeric|min:0|max:100',
             'payment_method' => 'required|string|max:50',
             'beneficiary'    => 'nullable|string|max:191',
+            'supplier_ncc'   => 'nullable|string|max:50',
             'reference'      => 'nullable|string|max:100',
+            'stock_item_id'  => 'nullable|exists:stock_items,id',
+            'stock_quantity' => 'nullable|numeric|min:0.01',
         ]);
 
-        // Génération automatique d'un numéro de Bon de Sortie (ex: DEP-20261116-001)
-        $datePrefix = Carbon::parse($validated['expense_date'])->format('Ymd');
-        $countToday = DB::table('expenses')->whereDate('expense_date', $validated['expense_date'])->count() + 1;
+        // Calcul HT et TVA déductible à partir du TTC saisi
+        $ttc     = (float) $validated['amount'];
+        $vatRate = (float) ($validated['vat_rate'] ?? 0);
+        if ($vatRate > 0) {
+            $ht        = round($ttc / (1 + ($vatRate / 100)), 2);
+            $vatAmount = round($ttc - $ht, 2);
+        } else {
+            $ht        = $ttc;
+            $vatAmount = 0.00;
+        }
+
+        // Génération automatique du numéro de Bon de Sortie / Achat
+        $datePrefix    = Carbon::parse($validated['expense_date'])->format('Ymd');
+        $countToday    = DB::table('expenses')->whereDate('expense_date', $validated['expense_date'])->count() + 1;
         $voucherNumber = 'DEP-' . $datePrefix . '-' . str_pad($countToday, 3, '0', STR_PAD_LEFT);
 
-        DB::table('expenses')->insert([
-            'voucher_number' => $voucherNumber,
-            'category'       => $validated['category'],
-            'description'    => $validated['description'],
-            'amount'         => $validated['amount'],
-            'payment_method' => $validated['payment_method'],
-            'beneficiary'    => $validated['beneficiary'] ?? null,
-            'reference'      => $validated['reference'] ?? null,
-            'user_id'        => Auth::id(),
-            'expense_date'   => $validated['expense_date'],
-            'created_at'     => now(),
-            'updated_at'     => now(),
-        ]);
+        DB::transaction(function () use ($validated, $voucherNumber, $ttc, $ht, $vatRate, $vatAmount) {
+            DB::table('expenses')->insert([
+                'voucher_number' => $voucherNumber,
+                'category'       => $validated['category'],
+                'description'    => $validated['description'],
+                'amount'         => $ttc,
+                'amount_ht'      => $ht,
+                'vat_rate'       => $vatRate,
+                'vat_amount'     => $vatAmount,
+                'payment_method' => $validated['payment_method'],
+                'beneficiary'    => $validated['beneficiary'] ?? null,
+                'supplier_ncc'   => $validated['supplier_ncc'] ?? null,
+                'reference'      => $validated['reference'] ?? null,
+                'user_id'        => Auth::id(),
+                'expense_date'   => $validated['expense_date'],
+                'created_at'     => now(),
+                'updated_at'     => now(),
+            ]);
 
-        \App\Models\AuditLog::record('ENREGISTREMENT_DEPENSE', 'Dépenses & Caisse', $validated['description'] ?? 'Dépense', "Montant : " . number_format((float)($validated['amount'] ?? 0), 0, ',', ' ') . " F CFA.");
-        return back()->with('success', "Dépense enregistrée (Bon de sortie n° {$voucherNumber}).");
+            // Si un article de l'économat est lié avec une quantité, alimenter automatiquement le stock
+            if (!empty($validated['stock_item_id']) && !empty($validated['stock_quantity'])) {
+                $stockItem = DB::table('stock_items')->where('id', $validated['stock_item_id'])->lockForUpdate()->first();
+                if ($stockItem) {
+                    $qtyAdded  = (float) $validated['stock_quantity'];
+                    $newStock  = (float) $stockItem->current_stock + $qtyAdded;
+                    $unitCost  = $qtyAdded > 0 ? round($ht / $qtyAdded, 2) : $stockItem->unit_cost;
+
+                    DB::table('stock_items')->where('id', $stockItem->id)->update([
+                        'current_stock' => $newStock,
+                        'unit_cost'     => $unitCost > 0 ? $unitCost : $stockItem->unit_cost,
+                        'updated_at'    => now(),
+                    ]);
+
+                    DB::table('stock_movements')->insert([
+                        'stock_item_id' => $stockItem->id,
+                        'type'          => 'in',
+                        'quantity'      => $qtyAdded,
+                        'department'    => 'Achats & Provisions',
+                        'reason'        => "Achat {$voucherNumber} ({$validated['description']})",
+                        'user_id'       => Auth::id(),
+                        'created_at'    => now(),
+                        'updated_at'    => now(),
+                    ]);
+                }
+            }
+        });
+
+        $vatInfo = $vatAmount > 0 ? " (dont TVA déductible : " . number_format($vatAmount, 0, ',', ' ') . " F)" : '';
+        \App\Models\AuditLog::record('ENREGISTREMENT_DEPENSE', 'Dépenses & Achats', $validated['description'], "Montant TTC : " . number_format($ttc, 0, ',', ' ') . " F CFA{$vatInfo}.");
+
+        return back()->with('success', "Achat / Dépense enregistré (Bon n° {$voucherNumber}){$vatInfo}.");
     }
 
     /**
@@ -102,9 +158,12 @@ class ExpenseController extends Controller
      */
     public function destroy(int $id)
     {
-        DB::table('expenses')->where('id', $id)->delete();
+        $expense = DB::table('expenses')->where('id', $id)->first();
+        if ($expense) {
+            DB::table('expenses')->where('id', $id)->delete();
+            \App\Models\AuditLog::record('SUPPRESSION_DEPENSE', 'Dépenses & Achats', $expense->description ?? 'Dépense', "Suppression bon n° {$expense->voucher_number} (" . number_format((float) $expense->amount, 0, ',', ' ') . " F CFA).");
+        }
 
-        \App\Models\AuditLog::record('ENREGISTREMENT_DEPENSE', 'Dépenses & Caisse', $validated['description'] ?? 'Dépense', "Montant : " . number_format((float)($validated['amount'] ?? 0), 0, ',', ' ') . " F CFA.");
         return back()->with('success', 'Bon de dépense supprimé.');
     }
 
@@ -117,27 +176,40 @@ class ExpenseController extends Controller
             'category'       => 'required|string|max:50',
             'description'    => 'required|string|max:255',
             'amount'         => 'required|numeric|min:0',
+            'vat_rate'       => 'nullable|numeric|min:0|max:100',
             'payment_method' => 'required|string|max:50',
             'beneficiary'    => 'nullable|string|max:191',
+            'supplier_ncc'   => 'nullable|string|max:50',
             'reference'      => 'nullable|string|max:100',
             'expense_date'   => 'required|date',
         ]);
 
+        $ttc     = (float) $validated['amount'];
+        $vatRate = (float) ($validated['vat_rate'] ?? 0);
+        if ($vatRate > 0) {
+            $ht        = round($ttc / (1 + ($vatRate / 100)), 2);
+            $vatAmount = round($ttc - $ht, 2);
+        } else {
+            $ht        = $ttc;
+            $vatAmount = 0.00;
+        }
+
         DB::table('expenses')->where('id', $id)->update([
             'category'       => $validated['category'],
             'description'    => $validated['description'],
-            'amount'         => $validated['amount'],
+            'amount'         => $ttc,
+            'amount_ht'      => $ht,
+            'vat_rate'       => $vatRate,
+            'vat_amount'     => $vatAmount,
             'payment_method' => $validated['payment_method'],
             'beneficiary'    => $validated['beneficiary'] ?? null,
+            'supplier_ncc'   => $validated['supplier_ncc'] ?? null,
             'reference'      => $validated['reference'] ?? null,
             'expense_date'   => $validated['expense_date'],
             'updated_at'     => now(),
         ]);
 
-        \App\Models\AuditLog::record('ENREGISTREMENT_DEPENSE', 'Dépenses & Caisse', $validated['description'] ?? 'Dépense', "Montant : " . number_format((float)($validated['amount'] ?? 0), 0, ',', ' ') . " F CFA.");
+        \App\Models\AuditLog::record('MODIFICATION_DEPENSE', 'Dépenses & Achats', $validated['description'], "Montant TTC : " . number_format($ttc, 0, ',', ' ') . " F CFA.");
         return back()->with('success', 'Le bon de dépense a été modifié avec succès.');
     }
-
-
-
 }

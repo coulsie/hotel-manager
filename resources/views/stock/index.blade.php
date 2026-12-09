@@ -254,7 +254,7 @@
 <!-- Fenêtre Modale : Ajouter un Nouvel Article en Stock -->
 <div class="modal fade" id="newItemModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <form action="{{ route('stock.items.store') }}" method="POST" class="modal-content rounded-4 border-0 shadow">
+                <form action="{{ route('stock.items.store') }}" method="POST" class="modal-content rounded-4 border-0 shadow">
             @csrf
             <div class="modal-header bg-dark text-white rounded-top-4">
                 <h5 class="modal-title fw-bold">
@@ -280,21 +280,29 @@
                 <div class="row g-2 mb-3">
                     <div class="col-6">
                         <label class="form-label fw-bold small">Unité de mesure *</label>
-                        <input type="text" name="unit" value="unité" class="form-control" placeholder="bouteille, carton, litre, pièce..." required>
+                        <input type="text" name="unit" class="form-control" placeholder="Ex: bouteille, kg, litre, pièce..." required>
                     </div>
                     <div class="col-6">
-                        <label class="form-label fw-bold small">Prix d'achat unitaire (F)</label>
-                        <input type="number" name="unit_cost" value="0" min="0" step="50" class="form-control">
+                        <label class="form-label fw-bold small">Prix d'achat unitaire (F) *</label>
+                        <input type="number" name="unit_cost" min="0" step="any" class="form-control fw-bold" placeholder="Ex: 2500" required>
                     </div>
                 </div>
                 <div class="row g-2">
                     <div class="col-6">
-                        <label class="form-label fw-bold small text-primary">Stock Initial *</label>
-                        <input type="number" name="current_stock" value="0" min="0" step="0.01" class="form-control fw-bold" required>
+                        <label for="new_item_current_stock" class="form-label fw-bold small text-primary">Stock Initial *</label>
+                        <input type="number"
+                            id="new_item_current_stock"
+                            name="current_stock"
+                            min="0"
+                            step="any"
+                            class="form-control fw-bold"
+                            placeholder="Ex: 25"
+                            required>
                     </div>
+
                     <div class="col-6">
                         <label class="form-label fw-bold small text-danger">Seuil d'alerte minimum *</label>
-                        <input type="number" name="alert_threshold" value="5" min="0" step="0.01" class="form-control fw-bold" required>
+                        <input type="number" name="alert_threshold" min="0" step="any" class="form-control fw-bold" placeholder="Ex: 5" required>
                     </div>
                 </div>
             </div>
@@ -303,6 +311,7 @@
                 <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Enregistrer l'Article</button>
             </div>
         </form>
+
     </div>
 </div>
 @endsection

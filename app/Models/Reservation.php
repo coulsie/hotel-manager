@@ -9,7 +9,8 @@ class Reservation extends Model
     protected $fillable = [
         'customer_id', 'room_id', 'check_in_date', 'check_out_date',
         'nights', 'total_amount', 'deposit_paid', 'status',
-        'provenance', 'destination', 'special_requests'
+        'provenance', 'destination', 'special_requests',
+        'company_id','referrer_id'
     ];
 
     protected $casts = [

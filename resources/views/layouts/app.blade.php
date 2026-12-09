@@ -177,352 +177,450 @@
         <div class="row">
             <!-- Menu latéral -->
             <!-- Menu latéral sécurisé par permissions -->
-            <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block bg-white sidebar collapse border-end">
-                    <div class="pt-2">
-                        <ul class="nav flex-column mb-4 px-2">
+        @php
+            $navSetting = \App\Models\HotelSetting::current();
+            $pendingEventsCount = \Illuminate\Support\Facades\DB::table('event_inquiries')->where('status', 'pending')->count();
+        @endphp
 
-                            <!-- 1. PILOTAGE -->
+        <style>
+            #sidebarMenu {
+                background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%) !important;
+                box-shadow: 2px 0 15px rgba(15, 23, 42, 0.04);
+            }
+            #sidebarMenu .sidebar-section-badge {
+                font-size: 0.70rem;
+                font-weight: 800;
+                letter-spacing: 0.06em;
+                text-transform: uppercase;
+                padding: 0.48rem 0.75rem;
+                border-radius: 0.65rem;
+                margin-top: 0.9rem;
+                margin-bottom: 0.4rem;
+                display: flex;
+                align-items: center;
+                color: #ffffff;
+                box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
+            }
+            #sidebarMenu .nav-link {
+                color: #334155;
+                font-weight: 500;
+                font-size: 0.86rem;
+                padding: 0.48rem 0.65rem;
+                margin-bottom: 0.2rem;
+                border-radius: 0.65rem;
+                display: flex;
+                align-items: center;
+                transition: all 0.2s ease;
+            }
+            #sidebarMenu .nav-link:hover {
+                background-color: #eef2ff;
+                color: #1e40af;
+                transform: translateX(3px);
+            }
+            #sidebarMenu .nav-link.active {
+                background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+                color: #ffffff !important;
+                font-weight: 700;
+                box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+            }
+            #sidebarMenu .nav-link.active .icon-pill {
+                background: rgba(255, 255, 255, 0.22) !important;
+                color: #ffffff !important;
+            }
+            #sidebarMenu .icon-pill {
+                width: 28px;
+                height: 28px;
+                border-radius: 0.5rem;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                margin-right: 0.6rem;
+                font-size: 0.92rem;
+                flex-shrink: 0;
+                transition: all 0.2s ease;
+            }
+        </style>
 
-                            @can('voir_dashboard')
-                            <li class="nav-item mb-2">
-                                <a class="nav-link {{ Request::is('/') ? 'active fw-bold text-primary' : '' }}" href="{{ url('/') }}">
-                                    <i class="bi bi-speedometer2 text-primary fs-5 me-2"></i>
-                                    <span>Tableau de bord</span>
-                                </a>
-                            </li>
-                            @endcan
+        <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block sidebar collapse border-end">
+            <div class="pt-3 pb-4 px-2">
 
+                <!-- IDENTITÉ DYNAMIQUE DE L'ÉTABLISSEMENT -->
+                <div class="p-2 mb-3 rounded-4 border bg-white shadow-sm d-flex align-items-center gap-2">
+                    @if($navSetting->logo_url)
+                        <img src="{{ $navSetting->logo_url }}" alt="Logo" class="rounded-3 border" style="width: 38px; height: 38px; object-fit: cover;">
+                    @else
+                        <div class="rounded-3 text-white d-flex align-items-center justify-content-center fw-bold"
+                            style="width: 38px; height: 38px; background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);">
+                            <i class="bi bi-building-fill"></i>
+                        </div>
+                    @endif
+                    <div class="overflow-hidden">
+                        <div class="fw-bold text-dark text-truncate" style="font-size: 0.85rem;">{{ $navSetting->hotel_name }}</div>
+                        <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.65rem;">
+                            <i class="bi bi-circle-fill me-1" style="font-size: 0.45rem;"></i>En ligne
+                        </span>
+                    </div>
+                </div>
 
-                            <!-- DEVIS SALLES & ÉVÉNEMENTS (Site Web) -->
-                            @php
-                                $pendingEventsCount = \Illuminate\Support\Facades\DB::table('event_inquiries')->where('status', 'pending')->count();
-                            @endphp
-                            <li class="nav-item mb-2">
-                                <a class="nav-link d-flex align-items-center {{ request()->routeIs('admin.inquiries.*') ? 'active fw-bold text-primary' : '' }}" href="{{ route('admin.inquiries.index') }}">
-                                    <i class="bi bi-mic-fill text-warning me-2"></i>
-                                    <span>Devis Salles & Événements</span>
-                                    @if($pendingEventsCount > 0)
-                                        <span class="badge bg-danger rounded-pill ms-auto">{{ $pendingEventsCount }}</span>
-                                    @endif
-                                </a>
-                            </li>
+                <ul class="nav flex-column">
 
-                            <!-- 2. RÉCEPTION & CLIENTS (FRONT-OFFICE) -->
-                            @canany(['voir_rack', 'gerer_checkin', 'gerer_crm', 'voir_iot'])
-                            <h6 class="sidebar-heading d-flex align-items-center bg-light-indigo mt-2">
-                                <i class="bi bi-concierge-bell me-2"></i><span>Réception & Clients</span>
-                            </h6>
-
-                            @can('voir_rack')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('reservations.rack') ? 'active fw-bold text-primary' : '' }}" href="{{ route('reservations.rack') }}">
-                                    <i class="bi bi-grid-3x3-gap-fill text-indigo me-2"></i>
-                                    <span>Rack Hôtelier</span>
-                                </a>
-                            </li>
-                            @endcan
-
-                            @can('gerer_checkin')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('checkin.form') ? 'active fw-bold text-primary' : '' }}" href="{{ route('checkin.form') }}">
-                                    <i class="bi bi-person-plus-fill text-primary me-2"></i>
-                                    <span>Attribution / Check-in</span>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('reservations.index') ? 'active fw-bold text-primary' : '' }}" href="{{ route('reservations.index') }}">
-                                    <i class="bi bi-calendar2-check-fill text-primary me-2"></i>
-                                    <span>Réservations Futures</span>
-                                </a>
-                            </li>
-                            @endcan
-                            @can('gerer_checkin')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('public.booking.*') ? 'active fw-bold text-primary' : '' }}"
-                                href="{{ route('public.booking.index') }}"
-                                target="_blank"
-                                title="Ouvrir la page publique de réservation client">
-                                    <i class="bi bi-globe2 text-info me-2"></i>
-                                    <span>Site Web (Résa en ligne)</span>
-                                    <i class="bi bi-box-arrow-up-right small ms-auto text-muted"></i>
-                                </a>
-                            </li>
-                            @endcan
-
-
-                            @can('gerer_crm')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('crm.*') ? 'active fw-bold text-primary' : '' }}" href="{{ route('crm.index') }}">
-                                    <i class="bi bi-person-lines-fill text-primary me-2"></i>
-                                    <span>Fichier Clients & VIP</span>
-                                </a>
-                            </li>
+                    <!-- 1. PILOTAGE -->
+                    @can('voir_dashboard')
                     <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('admin.reminders.*') ? 'active fw-bold text-primary' : '' }}" href="{{ route('admin.reminders.index') }}">
-                            <i class="bi bi-whatsapp text-success me-2"></i>
+                        <a class="nav-link {{ Request::is('/') ? 'active' : '' }}" href="{{ url('/') }}">
+                            <span class="icon-pill bg-primary-subtle text-primary"><i class="bi bi-speedometer2"></i></span>
+                            <span>Tableau de bord</span>
+                        </a>
+                    </li>
+                    @endcan
+
+                    <!-- 2. RÉCEPTION & CLIENTS (FRONT-OFFICE) -->
+                    @canany(['voir_rack', 'gerer_checkin', 'gerer_crm', 'voir_iot'])
+                    <div class="sidebar-section-badge" style="background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);">
+                        <i class="bi bi-concierge-bell me-2 text-warning"></i><span>Réception & Clients</span>
+                    </div>
+
+                    @can('voir_rack')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('reservations.rack') ? 'active' : '' }}" href="{{ route('reservations.rack') }}">
+                            <span class="icon-pill" style="background:#e0e7ff; color:#4338ca;"><i class="bi bi-grid-3x3-gap-fill"></i></span>
+                            <span>Rack Hôtelier</span>
+                        </a>
+                    </li>
+                    @endcan
+
+                    @can('gerer_checkin')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('checkin.form') ? 'active' : '' }}" href="{{ route('checkin.form') }}">
+                            <span class="icon-pill bg-primary-subtle text-primary"><i class="bi bi-person-plus-fill"></i></span>
+                            <span>Attribution / Check-in</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('reservations.index') ? 'active' : '' }}" href="{{ route('reservations.index') }}">
+                            <span class="icon-pill bg-info-subtle text-info"><i class="bi bi-calendar2-check-fill"></i></span>
+                            <span>Réservations Futures</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('public.booking.*') ? 'active' : '' }}"
+                        href="{{ route('public.booking.index') }}" target="_blank" title="Ouvrir la page publique de réservation">
+                            <span class="icon-pill bg-cyan-subtle" style="background:#cffafe; color:#0891b2;"><i class="bi bi-globe2"></i></span>
+                            <span>Site Web (Résa)</span>
+                            <i class="bi bi-box-arrow-up-right small ms-auto opacity-75"></i>
+                        </a>
+                    </li>
+                    @endcan
+
+                    @can('gerer_crm')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('crm.*') ? 'active' : '' }}" href="{{ route('crm.index') }}">
+                            <span class="icon-pill" style="background:#f3e8ff; color:#7e22ce;"><i class="bi bi-person-lines-fill"></i></span>
+                            <span>Fichier Clients & VIP</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('referrals.*') ? 'active' : '' }}" href="{{ route('referrals.index') }}">
+                            <span class="icon-pill bg-warning-subtle text-warning"><i class="bi bi-award-fill"></i></span>
+                            <span>Apporteurs & Commissions</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('companies.*') ? 'active' : '' }}" href="{{ route('companies.index') }}">
+                            <span class="icon-pill bg-primary-subtle text-primary"><i class="bi bi-building-check"></i></span>
+                            <span>Entreprises & Factures B2B</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.reminders.*') ? 'active' : '' }}" href="{{ route('admin.reminders.index') }}">
+                            <span class="icon-pill bg-success-subtle text-success"><i class="bi bi-whatsapp"></i></span>
                             <span>Rappels Arrivées J-1</span>
                         </a>
                     </li>
-                            @endcan
+                    @endcan
 
-                            @can('voir_iot')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('iot.logs.index') ? 'active fw-bold text-primary' : '' }}" href="{{ route('iot.logs.index') }}">
-                                    <i class="bi bi-broadcast-pin text-indigo me-2"></i>
-                                    <span>Suivi des Cartes RFID</span>
-                                </a>
-                            </li>
-                            @endcan
-                            @endcanany
+                    @can('voir_iot')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('iot.logs.index') ? 'active' : '' }}" href="{{ route('iot.logs.index') }}">
+                            <span class="icon-pill" style="background:#e0e7ff; color:#3730a3;"><i class="bi bi-broadcast-pin"></i></span>
+                            <span>Suivi Cartes RFID</span>
+                        </a>
+                    </li>
+                    @endcan
+                    @endcanany
 
-                            <!-- 3. HÉBERGEMENT & GOUVERNANCE -->
-                            @canany(['voir_chambres', 'gerer_menage'])
-                            <h6 class="sidebar-heading d-flex align-items-center bg-light-indigo mt-3">
-                                <i class="bi bi-building me-2"></i><span>Hébergement & Ménage</span>
-                            </h6>
-
-                            @can('voir_chambres')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('rooms.status') ? 'active fw-bold text-primary' : '' }}" href="{{ route('rooms.status') }}">
-                                    <i class="bi bi-door-closed-fill text-teal me-2"></i>
-                                    <span>État des Chambres</span>
-                                </a>
-                            </li>
-                            @endcan
-
-                            @can('gerer_menage')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('housekeeping.*') ? 'active fw-bold text-primary' : '' }}" href="{{ route('housekeeping.index') }}">
-                                    <i class="bi bi-stars text-primary me-2"></i>
-                                    <span>Gouvernance / Ménage</span>
-                                </a>
-                            </li>
-                            @endcan
-
-                            @can('voir_chambres')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('room.directory.*') ? 'active fw-bold text-primary' : '' }}" href="{{ route('room.directory.qrcodes') }}">
-                                    <i class="bi bi-qr-code-scan text-primary me-2"></i>
-                                    <span>QR Codes & Room Service</span>
-                                </a>
-                            </li>
-                            @endcan
-                            @endcanany
-
-                            <!-- 4. RESTAURATION, SERVICES & STOCKS -->
-                            @canany(['gerer_restauration', 'gerer_services', 'gerer_activites', 'gerer_stock'])
-                            <h6 class="sidebar-heading d-flex align-items-center bg-light-amber mt-3">
-                                <i class="bi bi-cup-hot-fill me-2"></i><span>Restauration & Extras</span>
-                            </h6>
-
-                            @can('gerer_restauration')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('orders.create') ? 'active fw-bold text-primary' : '' }}" href="{{ route('orders.create') }}">
-                                    <i class="bi bi-egg-fried text-warning me-2"></i>
-                                    <span>Prise de Commande</span>
-                                </a>
-                            </li>
-                            @endcan
-
-                            @can('gerer_services')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('services.index') ? 'active fw-bold text-primary' : '' }}" href="{{ route('services.index') }}">
-                                    <i class="bi bi-droplet-half text-info me-2"></i>
-                                    <span>Pressing & Lavage Auto</span>
-                                </a>
-                            </li>
-                            @endcan
-
-                            @can('gerer_activites')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('activities.*') ? 'active fw-bold text-primary' : '' }}" href="{{ route('activities.index') }}">
-                                    <i class="bi bi-water text-primary me-2"></i>
-                                    <span>Activités & Loisirs</span>
-                                </a>
-                            </li>
-                            @endcan
-                            @can('gerer_conferences')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('conferences.*') ? 'active fw-bold text-primary' : '' }}" href="{{ route('conferences.index') }}">
-                                    <i class="bi bi-easel2-fill text-indigo me-2"></i>
-                                    <span>Salles de Reunion & Conférence</span>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('conferences.planning') ? 'active fw-bold text-primary' : '' }}" href="{{ route('conferences.planning') }}">
-                                    <i class="bi bi-calendar3-week text-success me-2"></i>
-                                    <span>Planning Unifié des Salles</span>
-                                </a>
-                            </li>
-                            @endcan
-                            @can('gerer_stock')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('stock.*') ? 'active fw-bold text-primary' : '' }}" href="{{ route('stock.index') }}">
-                                    <i class="bi bi-box-seam-fill text-primary me-2"></i>
-                                    <span>Stocks & Économat</span>
-                                </a>
-                            </li>
-                            @endcan
-                            @endcanany
-
-                            <!-- 5. CULTURE & BILLETTERIE -->
-                            @can('gerer_billetterie')
-                            <h6 class="sidebar-heading d-flex align-items-center bg-light-pink mt-3">
-                                <i class="bi bi-music-note-beamed me-2"></i><span>Culture & Billetterie</span>
-                            </h6>
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('bookings.shows.form') ? 'active fw-bold text-primary' : '' }}" href="{{ route('bookings.shows.form') }}">
-                                    <i class="bi bi-ticket-perforated-fill text-danger me-2"></i>
-                                    <span>Émettre un Billet</span>
-                                </a>
-                            </li>
-
-                            <li class="nav-item mb-2">
-                                <a class="nav-link {{ Request::routeIs('tickets.scanner') ? 'active' : '' }}" href="{{ route('tickets.scanner') }}">
-                                    <i class="bi bi-qr-code-scan text-indigo"></i>
-                                    <span>Contrôle d'Accès (Scan)</span>
-                                </a>
-                            </li>
-                            @endcan
-
-                            <!-- 6. FINANCE & COMPTABILITÉ -->
-                            @canany(['gerer_encours', 'voir_grand_livre', 'gerer_depenses', 'voir_rapport_z'])
-                            <h6 class="sidebar-heading d-flex align-items-center bg-light-emerald mt-3">
-                                <i class="bi bi-cash-stack me-2"></i><span>Finance & Comptabilité</span>
-                            </h6>
-
-                            @can('gerer_encours')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('billing.index') ? 'active fw-bold text-primary' : '' }}" href="{{ route('billing.index') }}">
-                                    <i class="bi bi-calculator-fill text-success me-2"></i>
-                                    <span>Encours & Factures</span>
-                                </a>
-                            </li>
-                            @endcan
-
-                            @can('voir_grand_livre')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('billing.payments') ? 'active fw-bold text-primary' : '' }}" href="{{ route('billing.payments') }}">
-                                    <i class="bi bi-cash-coin text-emerald me-2"></i>
-                                    <span>Grand Livre des Recettes</span>
-                                </a>
-                            </li>
-                            @endcan
-
-                            @can('gerer_depenses')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('expenses.*') ? 'active fw-bold text-danger' : '' }}" href="{{ route('expenses.index') }}">
-                                    <i class="bi bi-wallet2 text-danger me-2"></i>
-                                    <span>Dépenses & Petite Caisse</span>
-                                </a>
-                            </li>
-                            @endcan
-
-                            @can('voir_rapport_z')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('billing.daily.close') ? 'active fw-bold text-primary' : '' }}" href="{{ route('billing.daily.close') }}">
-                                    <i class="bi bi-safe2-fill text-teal me-2"></i>
-                                    <span>Clôture Caisse (Rapport Z)</span>
-                                </a>
-                            </li>
-                            @endcan
-                            @endcanany
-
-                            <!-- 7. RESSOURCES HUMAINES & ADMINISTRATION -->
-                            @canany(['gerer_rh', 'configurer_salles'])
-                            <h6 class="sidebar-heading d-flex align-items-center bg-light-slate mt-3">
-                                <i class="bi bi-gear-fill me-2"></i><span>Administration & RH</span>
-                            </h6>
-
-                            @can('gerer_rh')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('hr.*') ? 'active fw-bold text-primary' : '' }}" href="{{ route('hr.index') }}">
-                                    <i class="bi bi-people-fill text-primary me-2"></i>
-                                    <span>Planning RH & Pointage</span>
-                                </a>
-                            </li>
-                            @endcan
-
-                                                       @can('configurer_salles')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('admin.rooms.create') ? 'active fw-bold text-primary' : '' }}" href="{{ route('admin.rooms.create') }}">
-                                    <i class="bi bi-door-open text-primary me-2"></i>
-                                    <span>Paramétrage Chambres</span>
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('admin.gallery.*') ? 'active fw-bold text-primary' : '' }}" href="{{ route('admin.gallery.index') }}">
-                                    <i class="bi bi-images text-info me-2"></i>
-                                    <span>Galerie & Album Hôtel</span>
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('admin.menu.create') ? 'active fw-bold text-primary' : '' }}" href="{{ route('admin.menu.create') }}">
-                                    <i class="bi bi-journal-text text-primary me-2"></i>
-                                    <span>Carte & Menu Restau</span>
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('admin.shows.index') ? 'active fw-bold text-primary' : '' }}" href="{{ route('admin.shows.index') }}">
-                                    <i class="bi bi-building-fill text-primary me-2"></i>
-                                    <span>Salles de Spectacle</span>
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('admin.events.index') ? 'active fw-bold text-primary' : '' }}" href="{{ route('admin.events.index') }}">
-                                    <i class="bi bi-calendar-event-fill text-orange me-2"></i>
-                                    <span>Grilles & Concerts</span>
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('admin.users.index') ? 'active fw-bold text-primary' : '' }}" href="{{ route('admin.users.index') }}">
-                                    <i class="bi bi-shield-lock-fill text-indigo me-2"></i>
-                                    <span>Utilisateurs & Rôles</span>
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('settings.*') ? 'active fw-bold text-primary' : '' }}" href="{{ route('settings.edit') }}">
-                                    <i class="bi bi-qr-code-scan text-success me-2"></i>
-                                    <span>Paramètres Hôtel & FNE</span>
-                                </a>
-                            </li>
-
-                            @role('admin')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('admin.security.*') ? 'active fw-bold text-primary' : '' }}" href="{{ route('admin.security.index') }}">
-                                    <i class="bi bi-shield-lock-fill text-warning me-2"></i>
-                                    <span>Sécurité & Rôles</span>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('admin.audit.*') ? 'active fw-bold text-primary' : '' }}" href="{{ route('admin.audit.logs') }}">
-                                    <i class="bi bi-activity text-danger me-2"></i>
-                                    <span>Journal d'Audit</span>
-                                </a>
-                            </li>
-                            @endrole
-                            @endcan
-                            @endcanany
-
-                            <!-- Déconnexion sécurisée -->
-                            <li class="nav-item mt-4 border-top pt-3 px-1">
-                                <form action="{{ route('logout') }}" method="POST" id="logout-form" class="d-none">
-                                    @csrf
-                                </form>
-                                <a class="nav-link fw-bold rounded-3 bg-light-danger text-danger d-flex align-items-center justify-content-center" href="#" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
-                                    <i class="bi bi-box-arrow-left fs-5 me-2"></i>
-                                    <span>Déconnexion</span>
-                                </a>
-                            </li>
-                        </ul>
+                    <!-- 3. HÉBERGEMENT & GOUVERNANCE -->
+                    @canany(['voir_chambres', 'gerer_menage'])
+                    <div class="sidebar-section-badge" style="background: linear-gradient(135deg, #0d9488 0%, #0891b2 100%);">
+                        <i class="bi bi-building me-2 text-warning"></i><span>Hébergement & Ménage</span>
                     </div>
-            </nav>
+
+                    @can('voir_chambres')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('rooms.status') ? 'active' : '' }}" href="{{ route('rooms.status') }}">
+                            <span class="icon-pill" style="background:#ccfbf1; color:#0f766e;"><i class="bi bi-door-closed-fill"></i></span>
+                            <span>État des Chambres</span>
+                        </a>
+                    </li>
+                    @endcan
+
+                    @can('gerer_menage')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('housekeeping.*') ? 'active' : '' }}" href="{{ route('housekeeping.index') }}">
+                            <span class="icon-pill bg-info-subtle text-info"><i class="bi bi-stars"></i></span>
+                            <span>Gouvernance / Ménage</span>
+                        </a>
+                    </li>
+                    @endcan
+
+                    @can('voir_chambres')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('room.directory.*') ? 'active' : '' }}" href="{{ route('room.directory.qrcodes') }}">
+                            <span class="icon-pill bg-primary-subtle text-primary"><i class="bi bi-qr-code-scan"></i></span>
+                            <span>QR Codes & Room Service</span>
+                        </a>
+                    </li>
+                    @endcan
+                    @endcanany
+
+                    <!-- 4. RESTAURATION, ESPACES & SERVICES -->
+                    @canany(['gerer_restauration', 'gerer_services', 'gerer_activites', 'gerer_conferences', 'gerer_stock'])
+                    <div class="sidebar-section-badge" style="background: linear-gradient(135deg, #d97706 0%, #ea580c 100%);">
+                        <i class="bi bi-cup-hot-fill me-2 text-white"></i><span>Restauration & Espaces</span>
+                    </div>
+
+                    @can('gerer_restauration')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('orders.create') ? 'active' : '' }}" href="{{ route('orders.create') }}">
+                            <span class="icon-pill bg-warning-subtle text-warning"><i class="bi bi-egg-fried"></i></span>
+                            <span>Prise de Commande</span>
+                        </a>
+                    </li>
+                    @endcan
+
+                    @can('gerer_conferences')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('conferences.index') || request()->routeIs('conferences.create') || request()->routeIs('conferences.edit') || request()->routeIs('conferences.show') ? 'active' : '' }}" href="{{ route('conferences.index') }}">
+                            <span class="icon-pill" style="background:#e0e7ff; color:#4338ca;"><i class="bi bi-easel2-fill"></i></span>
+                            <span>Salles Réunion & Conférence</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('conferences.planning') ? 'active' : '' }}" href="{{ route('conferences.planning') }}">
+                            <span class="icon-pill bg-success-subtle text-success"><i class="bi bi-calendar3-week"></i></span>
+                            <span>Planning Unifié des Salles</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.inquiries.*') ? 'active' : '' }}" href="{{ route('admin.inquiries.index') }}">
+                            <span class="icon-pill bg-warning-subtle text-warning"><i class="bi bi-mic-fill"></i></span>
+                            <span>Devis Salles & Événements</span>
+                            @if(isset($pendingEventsCount) && $pendingEventsCount > 0)
+                                <span class="badge bg-danger rounded-pill ms-auto">{{ $pendingEventsCount }}</span>
+                            @endif
+                        </a>
+                    </li>
+                    @endcan
+
+                    @can('gerer_services')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('services.index') ? 'active' : '' }}" href="{{ route('services.index') }}">
+                            <span class="icon-pill bg-info-subtle text-info"><i class="bi bi-droplet-half"></i></span>
+                            <span>Pressing & Lavage Auto</span>
+                        </a>
+                    </li>
+                    @endcan
+
+                    @can('gerer_activites')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('activities.*') ? 'active' : '' }}" href="{{ route('activities.index') }}">
+                            <span class="icon-pill bg-primary-subtle text-primary"><i class="bi bi-water"></i></span>
+                            <span>Activités & Loisirs</span>
+                        </a>
+                    </li>
+                    @endcan
+
+                    @can('gerer_stock')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('stock.*') ? 'active' : '' }}" href="{{ route('stock.index') }}">
+                            <span class="icon-pill" style="background:#ffedd5; color:#c2410c;"><i class="bi bi-box-seam-fill"></i></span>
+                            <span>Stocks & Économat</span>
+                        </a>
+                    </li>
+                    @endcan
+                    @endcanany
+
+                    <!-- 5. CULTURE & BILLETTERIE -->
+                    @can('gerer_billetterie')
+                    <div class="sidebar-section-badge" style="background: linear-gradient(135deg, #db2777 0%, #9333ea 100%);">
+                        <i class="bi bi-music-note-beamed me-2 text-warning"></i><span>Culture & Billetterie</span>
+                    </div>
+
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('bookings.shows.form') ? 'active' : '' }}" href="{{ route('bookings.shows.form') }}">
+                            <span class="icon-pill bg-danger-subtle text-danger"><i class="bi bi-ticket-perforated-fill"></i></span>
+                            <span>Émettre un Billet</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {{ Request::routeIs('tickets.scanner') ? 'active' : '' }}" href="{{ route('tickets.scanner') }}">
+                            <span class="icon-pill" style="background:#f3e8ff; color:#7e22ce;"><i class="bi bi-qr-code-scan"></i></span>
+                            <span>Contrôle d'Accès (Scan)</span>
+                        </a>
+                    </li>
+                    @endcan
+
+                    <!-- 6. FINANCE, FNE & COMPTABILITÉ -->
+                    @canany(['gerer_encours', 'voir_grand_livre', 'gerer_depenses', 'voir_rapport_z'])
+                    <div class="sidebar-section-badge" style="background: linear-gradient(135deg, #059669 0%, #10b981 100%);">
+                        <i class="bi bi-cash-stack me-2 text-warning"></i><span>Finance & FNE (DGI)</span>
+                    </div>
+
+                    @can('gerer_encours')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('billing.index') ? 'active' : '' }}" href="{{ route('billing.index') }}">
+                            <span class="icon-pill bg-success-subtle text-success"><i class="bi bi-calculator-fill"></i></span>
+                            <span>Encours & Factures FNE</span>
+                        </a>
+                    </li>
+                    @endcan
+
+                    @can('voir_grand_livre')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('billing.payments') ? 'active' : '' }}" href="{{ route('billing.payments') }}">
+                            <span class="icon-pill" style="background:#d1fae5; color:#047857;"><i class="bi bi-cash-coin"></i></span>
+                            <span>Grand Livre des Recettes</span>
+                        </a>
+                    </li>
+                    @endcan
+
+                    @can('gerer_depenses')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('expenses.*') ? 'active' : '' }}" href="{{ route('expenses.index') }}">
+                            <span class="icon-pill bg-danger-subtle text-danger"><i class="bi bi-wallet2"></i></span>
+                            <span>Dépenses & Petite Caisse</span>
+                        </a>
+                    </li>
+                    @endcan
+
+                    @can('voir_rapport_z')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('billing.daily.close') ? 'active' : '' }}" href="{{ route('billing.daily.close') }}">
+                            <span class="icon-pill" style="background:#ccfbf1; color:#0f766e;"><i class="bi bi-safe2-fill"></i></span>
+                            <span>Clôture Caisse (Rapport Z)</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('billing.tax.report') ? 'active' : '' }}" href="{{ route('billing.tax.report') }}">
+                            <span class="icon-pill bg-success-subtle text-success"><i class="bi bi-bank2"></i></span>
+                            <span>Déclaration Fiscale DGI</span>
+                        </a>
+                    </li>
+                    @endcan
+                    @endcanany
+
+                    <!-- 7. RESSOURCES HUMAINES & ADMINISTRATION -->
+                    @canany(['gerer_rh', 'configurer_salles'])
+                    <div class="sidebar-section-badge" style="background: linear-gradient(135deg, #1e293b 0%, #475569 100%);">
+                        <i class="bi bi-gear-fill me-2 text-info"></i><span>Administration & RH</span>
+                    </div>
+
+                    @can('gerer_rh')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('hr.*') ? 'active' : '' }}" href="{{ route('hr.index') }}">
+                            <span class="icon-pill bg-primary-subtle text-primary"><i class="bi bi-people-fill"></i></span>
+                            <span>Planning RH & Pointage</span>
+                        </a>
+                    </li>
+                    @endcan
+
+                    @can('configurer_salles')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.rooms.create') ? 'active' : '' }}" href="{{ route('admin.rooms.create') }}">
+                            <span class="icon-pill bg-info-subtle text-info"><i class="bi bi-door-open"></i></span>
+                            <span>Paramétrage Chambres</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.gallery.*') ? 'active' : '' }}" href="{{ route('admin.gallery.index') }}">
+                            <span class="icon-pill" style="background:#cffafe; color:#0891b2;"><i class="bi bi-images"></i></span>
+                            <span>Galerie & Album Hôtel</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.menu.create') ? 'active' : '' }}" href="{{ route('admin.menu.create') }}">
+                            <span class="icon-pill bg-warning-subtle text-warning"><i class="bi bi-journal-text"></i></span>
+                            <span>Carte & Menu Restau</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.shows.index') ? 'active' : '' }}" href="{{ route('admin.shows.index') }}">
+                            <span class="icon-pill" style="background:#fce7f3; color:#be185d;"><i class="bi bi-building-fill"></i></span>
+                            <span>Salles de Spectacle</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.events.index') ? 'active' : '' }}" href="{{ route('admin.events.index') }}">
+                            <span class="icon-pill bg-danger-subtle text-danger"><i class="bi bi-calendar-event-fill"></i></span>
+                            <span>Grilles & Concerts</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.users.index') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">
+                            <span class="icon-pill" style="background:#e0e7ff; color:#4338ca;"><i class="bi bi-shield-lock-fill"></i></span>
+                            <span>Utilisateurs & Rôles</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('settings.*') ? 'active' : '' }}" href="{{ route('settings.edit') }}">
+                            <span class="icon-pill bg-success-subtle text-success"><i class="bi bi-qr-code-scan"></i></span>
+                            <span>Paramètres Hôtel & FNE</span>
+                        </a>
+                    </li>
+
+                    @role('admin')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.security.*') ? 'active' : '' }}" href="{{ route('admin.security.index') }}">
+                            <span class="icon-pill bg-warning-subtle text-warning"><i class="bi bi-key-fill"></i></span>
+                            <span>Sécurité & Habilitations</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.audit.*') ? 'active' : '' }}" href="{{ route('admin.audit.logs') }}">
+                            <span class="icon-pill bg-danger-subtle text-danger"><i class="bi bi-activity"></i></span>
+                            <span>Journal d'Audit</span>
+                        </a>
+                    </li>
+                    @endrole
+                    @endcan
+                    @endcanany
+
+                    <!-- DÉCONNEXION SÉCURISÉE -->
+                    <li class="nav-item mt-4 border-top pt-3 px-1">
+                        <form action="{{ route('logout') }}" method="POST" id="logout-form" class="d-none">
+                            @csrf
+                        </form>
+                        <a class="nav-link fw-bold rounded-3 justify-content-center text-white shadow-sm"
+                        style="background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);"
+                        href="#"
+                        onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
+                            <i class="bi bi-box-arrow-left fs-5 me-2"></i>
+                            <span>Déconnexion</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+
+
 
             <!-- ZONE PRINCIPALE : Injection dynamique des vues de l'application -->
             <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">

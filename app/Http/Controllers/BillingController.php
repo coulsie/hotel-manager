@@ -1489,10 +1489,206 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
         return back()->with('success', 'Activité encaissée et ajoutée au Grand Livre des Recettes.');
     }
 
+    /**
+     * État Récapitulatif Fiscal Mensuel (TVA 18% & Taxe Touristique - DGI Côte d'Ivoire).
+     */
+    /**
+     * État Récapitulatif Fiscal Mensuel (TVA 18% Collectée, TVA Déductible & Taxe Touristique - DGI Côte d'Ivoire).
+     */
+    public function taxReport(\Illuminate\Http\Request $request)
+    {
+        $setting = \App\Models\HotelSetting::current();
+        $monthInput = $request->input('month', now()->format('Y-m')); // Format YYYY-MM
 
+        try {
+            $periodStart = \Carbon\Carbon::createFromFormat('Y-m', $monthInput)->startOfMonth();
+        } catch (\Throwable $e) {
+            $periodStart = now()->startOfMonth();
+            $monthInput  = $periodStart->format('Y-m');
+        }
+        $periodEnd = $periodStart->copy()->endOfMonth();
 
+        // 1. Toutes les factures émises sur le mois (ventes & avoirs)
+        $invoices = \App\Models\Invoice::with(['items', 'parentInvoice'])
+            ->whereBetween('created_at', [$periodStart, $periodEnd])
+            ->orderBy('created_at')
+            ->get();
 
+        $salesInvoices = $invoices->where('is_credit_note', false);
+        $creditNotes   = $invoices->where('is_credit_note', true);
+
+        // 2. Calculs fiscaux consolidés sur les ventes (Ventes - Avoirs)
+        $grossHt      = (float) $salesInvoices->sum('subtotal_ht');
+        $creditHt     = (float) $creditNotes->sum(fn($c) => abs((float) $c->subtotal_ht));
+        $netTaxableHt = $grossHt - $creditHt;
+
+        $grossVat        = (float) $salesInvoices->sum('tax_amount');
+        $creditVat       = (float) $creditNotes->sum(fn($c) => abs((float) $c->tax_amount));
+        $netVatCollected = $grossVat - $creditVat;
+
+        $grossTouristTax  = (float) $salesInvoices->sum('tourist_tax');
+        $creditTouristTax = (float) $creditNotes->sum(fn($c) => abs((float) $c->tourist_tax));
+        $netTouristTax    = $grossTouristTax - $creditTouristTax;
+
+        $netTotalTtc = $netTaxableHt + $netVatCollected + $netTouristTax;
+
+        // 3. Ventilation par statut FNE (Certifiées DGI vs Non certifiées)
+        $certifiedCount   = $invoices->where('fne_status', 'certified')->count();
+        $uncertifiedCount = $invoices->where('fne_status', '!=', 'certified')->count();
+
+        // 4. Ventilation des encaissements du mois par mode de paiement
+        $monthlyBillings = \App\Models\Billing::where('status', 'completed')
+            ->whereBetween('created_at', [$periodStart, $periodEnd])
+            ->get();
+
+        $byPaymentMethod = [
+            'cash'         => 0,
+            'wave'         => 0,
+            'orange_money' => 0,
+            'mtn_momo'     => 0,
+            'moov_money'   => 0,
+            'card'         => 0,
+            'other'        => 0,
+        ];
+
+        foreach ($monthlyBillings as $tx) {
+            $m = mb_strtolower(trim((string) $tx->payment_method));
+            if (in_array($m, ['cash', 'espèces', 'especes'])) {
+                $byPaymentMethod['cash'] += $tx->amount_paid;
+            } elseif (str_contains($m, 'wave')) {
+                $byPaymentMethod['wave'] += $tx->amount_paid;
+            } elseif (str_contains($m, 'orange')) {
+                $byPaymentMethod['orange_money'] += $tx->amount_paid;
+            } elseif (str_contains($m, 'mtn')) {
+                $byPaymentMethod['mtn_momo'] += $tx->amount_paid;
+            } elseif (str_contains($m, 'moov')) {
+                $byPaymentMethod['moov_money'] += $tx->amount_paid;
+            } elseif (in_array($m, ['card', 'carte', 'tpe', 'carte bancaire'])) {
+                $byPaymentMethod['card'] += $tx->amount_paid;
+            } else {
+                $byPaymentMethod['other'] += $tx->amount_paid;
+            }
+        }
+
+        // 5. Achats & Provisions du mois (TVA Déductible DGI)
+        $monthlyExpenses = \Illuminate\Support\Facades\DB::table('expenses')
+            ->whereBetween('expense_date', [$periodStart->toDateString(), $periodEnd->toDateString()])
+            ->orderBy('expense_date')
+            ->get();
+
+        $purchasesHt   = (float) $monthlyExpenses->sum(fn($e) => (float) ($e->amount_ht > 0 ? $e->amount_ht : $e->amount));
+        $deductibleVat = (float) $monthlyExpenses->sum('vat_amount');
+        $purchasesTtc  = (float) $monthlyExpenses->sum('amount');
+
+        // TVA Nette à payer = TVA Collectée - TVA Déductible (si négatif = Crédit de TVA à reporter)
+        $netVatPayable = $netVatCollected - $deductibleVat;
+
+        // Estimation du nombre de nuitées soumises à la taxe touristique
+        $taxPerNight     = (float) ($setting->tourist_tax_per_night ?? 0);
+        $estimatedNights = $taxPerNight > 0 ? (int) round($netTouristTax / $taxPerNight) : 0;
+
+        $summary = [
+            'gross_ht'           => $grossHt,
+            'credit_ht'          => $creditHt,
+            'net_taxable_ht'     => $netTaxableHt,
+            'gross_vat'          => $grossVat,
+            'credit_vat'         => $creditVat,
+            'net_vat_collected'  => $netVatCollected,
+            'purchases_ht'       => $purchasesHt,
+            'deductible_vat'     => $deductibleVat,
+            'purchases_ttc'      => $purchasesTtc,
+            'net_vat_payable'    => $netVatPayable,
+            'gross_tourist_tax'  => $grossTouristTax,
+            'credit_tourist_tax' => $creditTouristTax,
+            'net_tourist_tax'    => $netTouristTax,
+            'net_total_ttc'      => $netTotalTtc,
+            'sales_count'        => $salesInvoices->count(),
+            'credits_count'      => $creditNotes->count(),
+            'certified_count'    => $certifiedCount,
+            'uncertified_count'  => $uncertifiedCount,
+            'estimated_nights'   => $estimatedNights,
+        ];
+
+        return view('billing.tax_report', compact(
+            'setting',
+            'monthInput',
+            'periodStart',
+            'periodEnd',
+            'invoices',
+            'monthlyExpenses',
+            'summary',
+            'byPaymentMethod'
+        ));
     }
+
+    /**
+     * Export CSV (Excel) de l'État Récapitulatif TVA & Taxe Touristique pour le cabinet comptable / DGI.
+     */
+    public function exportTaxReportCsv(\Illuminate\Http\Request $request)
+    {
+        $monthInput = $request->input('month', now()->format('Y-m'));
+        try {
+            $periodStart = \Carbon\Carbon::createFromFormat('Y-m', $monthInput)->startOfMonth();
+        } catch (\Throwable $e) {
+            $periodStart = now()->startOfMonth();
+            $monthInput  = $periodStart->format('Y-m');
+        }
+        $periodEnd = $periodStart->copy()->endOfMonth();
+
+        $invoices = \App\Models\Invoice::whereBetween('created_at', [$periodStart, $periodEnd])
+            ->orderBy('created_at')
+            ->get();
+
+        $fileName = "declaration_fiscale_DGI_{$monthInput}.csv";
+        $headers  = [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
+        ];
+
+        $callback = function () use ($invoices) {
+            $handle = fopen('php://output', 'w');
+            // BOM UTF-8 pour Excel
+            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
+
+            fputcsv($handle, [
+                'Date',
+                'N° Facture Interne',
+                'Type Document',
+                'Client',
+                'NCC Client',
+                'Base HT (FCFA)',
+                'TVA Collectee (FCFA)',
+                'Taxe Touristique (FCFA)',
+                'Total TTC (FCFA)',
+                'Mode Paiement',
+                'Statut FNE',
+                'Reference FNE DGI',
+            ], ';');
+
+            foreach ($invoices as $inv) {
+                $sign = $inv->is_credit_note ? -1 : 1;
+                fputcsv($handle, [
+                    $inv->created_at->format('d/m/Y H:i'),
+                    $inv->invoice_number,
+                    $inv->is_credit_note ? 'AVOIR' : 'FACTURE VENTE',
+                    $inv->client_name,
+                    $inv->client_ncc ?? '',
+                    $sign * abs((float) $inv->subtotal_ht),
+                    $sign * abs((float) $inv->tax_amount),
+                    $sign * abs((float) $inv->tourist_tax),
+                    $sign * abs((float) $inv->total_ttc),
+                    strtoupper((string) $inv->payment_method),
+                    strtoupper((string) $inv->fne_status),
+                    $inv->fne_reference ?? '',
+                ], ';');
+            }
+
+            fclose($handle);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+}
 
 
 

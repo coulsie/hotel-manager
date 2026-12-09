@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;       // Résout l'erreur : Class 'DB' is not imported
 use App\Models\Billing;                  // Résout l'erreur : Class 'Billing' is not imported
 use App\Models\Customer;                 // Résout l'erreur : Model: Customer / App\Models\Customer
+
 class RoomController extends Controller
 {
     /**
@@ -101,14 +102,20 @@ class RoomController extends Controller
     public function showCheckinForm()
     {
         // On récupère uniquement les chambres disponibles pour y installer un client
-        $rooms = Room::where('status', 'available')->get();
-        return view('rooms.checkin', compact('rooms'));
+        $rooms     = Room::where('status', 'available')->get();
+        $referrers = \Illuminate\Support\Facades\DB::table('referrers')
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
+
+        return view('rooms.checkin', compact('rooms', 'referrers'));
     }
 
+
     // Traiter l'attribution de la carte magnétique
-        // Traiter l'attribution de la carte magnétique
-       // Traiter l'attribution de la carte magnétique
-       public function processCheckin(Request $request)
+    // Traiter l'attribution de la carte magnétique
+    // Traiter l'attribution de la carte magnétique
+    public function processCheckin(Request $request)
     {
         // 1. Validation stricte des données du formulaire (Nuitée ou Passage à l'heure)
         $request->validate([
@@ -116,6 +123,7 @@ class RoomController extends Controller
             'customer_phone' => 'nullable|string|max:50',
             'id_card_number' => 'nullable|string|max:50',
             'room_id'        => 'required|exists:rooms,id',
+            'referrer_id'    => 'nullable|exists:referrers,id',
             'card_uid'       => 'required|string|max:191',
             'stay_type'      => 'nullable|in:nightly,hourly',
             'days'           => 'required_unless:stay_type,hourly|nullable|integer|min:1',
@@ -158,14 +166,18 @@ class RoomController extends Controller
                 'phone'          => $request->input('customer_phone'),
                 'id_card_number' => $request->input('id_card_number'),
             ]);
+
             // 2.5 Création du dossier de séjour (Nuitée ou Passage à l'heure) pour le Grand Livre & les Encours
             $roomTotalCost = $stayType === 'hourly'
                 ? (float) ($room->hourly_rate ?? 5000) * $hours
                 : (float) $room->price_per_night * $days;
 
-            \App\Models\Reservation::create([
+            $referrerId = $request->filled('referrer_id') ? (int) $request->input('referrer_id') : null;
+
+            $reservation = \App\Models\Reservation::create([
                 'customer_id'      => $customer->id,
                 'room_id'          => $room->id,
+                'referrer_id'      => $referrerId,
                 'check_in_date'    => now()->toDateString(),
                 'check_out_date'   => $expiresAt->toDateString() === now()->toDateString()
                     ? now()->addDay()->toDateString()
@@ -177,7 +189,16 @@ class RoomController extends Controller
                 'special_requests' => $stayType === 'hourly' ? "Passage Day-Use ({$hours}h)" : 'Check-in direct comptoir',
             ]);
 
-
+            // 2.6 Génération automatique de la commission apporteur / OTA si sélectionné
+            if ($referrerId) {
+                \App\Http\Controllers\ReferralController::recordForReservation(
+                    $reservation->id,
+                    $referrerId,
+                    $roomTotalCost,
+                    (string) $room->number,
+                    (string) $customer->full_name
+                );
+            }
 
             // 3. Mise à jour du statut de la Chambre
             $room->update([
@@ -215,7 +236,7 @@ class RoomController extends Controller
                     'receipt_number' => Billing::generateReceiptNumber(),
                     'room_id'        => $room->id,
                     'order_id'       => null,
-                    'event_ticket_id'=> null,
+                    'event_ticket_id' => null,
                     'service_type'   => 'room_booking',
                     'amount_paid'    => $request->input('amount_paid'),
                     'payment_method' => $normalizedMethod,
@@ -242,7 +263,6 @@ class RoomController extends Controller
             }
 
             return $redirect;
-
         } catch (\Exception $e) {
             DB::rollBack();
             return redirect()->back()->withInput()->with('error', "Une erreur est survenue lors de l'enregistrement : " . $e->getMessage());
@@ -250,8 +270,7 @@ class RoomController extends Controller
     }
 
 
-
-        // Afficher la grille de l'état des chambres
+    // Afficher la grille de l'état des chambres
     public function statusGrid()
     {
         // On récupère toutes les chambres triées par numéro, avec les informations de leur carte active si elle existe
@@ -626,8 +645,4 @@ public function extendStay(\Illuminate\Http\Request $request, \App\Models\Room $
 
         return redirect()->back()->with('success', "Changement effectué ! Le client de la Chambre {$room->number} a été transféré vers la Chambre {$targetRoom->number} avec son badge RFID et sa note.");
     }
-
-
-
-
 }

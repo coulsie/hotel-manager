@@ -234,13 +234,60 @@
                                     <i class="bi bi-receipt"></i>
                                 </a>
 
-                                {{-- Bouton Facture Normalisée FNE pour le séjour complet --}}
+                            {{-- Bouton Facture Normalisée FNE + Partage Email / WhatsApp pour le séjour complet --}}
                                 @if(!empty($account['fne_invoice']))
-                                    <a href="{{ route('billing.pdf', $account['fne_invoice']->id) }}" target="_blank"
+                                    
+                                    @php
+                                        $fneInv       = $account['fne_invoice'];
+                                        $fneRef       = $fneInv->fne_reference ?: $fneInv->invoice_number;
+                                        $fneAmountFmt = number_format((float) $fneInv->total_ttc, 0, ',', ' ') . ' F CFA';
+                                        $clientPhone  = preg_replace('/\D+/', '', (string) ($fneInv->client_phone ?? ''));
+
+                                        // Ajout automatique de l'indicatif Côte d'Ivoire (225) si numéro à 10 chiffres (ex: 0708091011)
+                                        if ($clientPhone !== '' && strlen($clientPhone) === 10) {
+                                            $clientPhone = '225' . $clientPhone;
+                                        }
+
+                                        $waMessage = "Bonjour {$fneInv->client_name},\n"
+                                                . "Votre Facture Normalisée FNE ({$fneRef}) d'un montant de {$fneAmountFmt} TTC a été émise pour votre séjour ({$account['room']->number}).";
+
+                                        $waParams = ['text' => $waMessage];
+                                        if ($clientPhone !== '' && strlen($clientPhone) >= 11) {
+                                            $waParams['phone'] = $clientPhone;
+                                        }
+                                        $waFullUrl = 'https://whatsapp.com?' . http_build_query($waParams);
+                                    @endphp
+
+
+                                    <a href="{{ route('billing.pdf', $fneInv->id) }}" target="_blank"
                                        class="btn btn-sm btn-success rounded-pill px-3 ms-1 fw-bold shadow-sm"
-                                       title="Imprimer la Facture Normalisée DGI ({{ $account['fne_invoice']->fne_reference }})">
+                                       title="Imprimer la Facture Normalisée DGI ({{ $fneRef }})">
                                         <i class="bi bi-qr-code me-1"></i> PDF FNE
                                     </a>
+
+                                    {{-- Bouton Envoi Email PDF FNE --}}
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary rounded-pill px-2 ms-1 shadow-sm"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#shareEmailModal"
+                                            data-doc-type="fne_invoice"
+                                            data-invoice-id="{{ $fneInv->id }}"
+                                            data-doc-label="Facture FNE {{ $fneRef }}"
+                                            data-recipient-name="{{ $fneInv->client_name }}"
+                                            data-recipient-email="{{ $fneInv->client_email ?? '' }}"
+                                            title="Envoyer la facture FNE par Email (PDF joint)">
+                                        <i class="bi bi-envelope-fill"></i>
+                                    </button>
+
+                                    {{-- Bouton Partage WhatsApp --}}
+                                                                        {{-- Bouton Partage WhatsApp --}}
+                                    <button type="button"
+                                            onclick="window.open('{{ $waFullUrl }}', '_blank', 'noopener,noreferrer')"
+                                            class="btn btn-sm btn-outline-success rounded-pill px-2 ms-1 shadow-sm"
+                                            title="Partager la facture sur WhatsApp">
+                                        <i class="bi bi-whatsapp"></i>
+                                    </button>
+
                                 @elseif($account['transactions']->isNotEmpty())
                                     @php $lastTrx = $account['transactions']->first(); @endphp
                                     <button type="button"
@@ -254,6 +301,7 @@
                                         <i class="bi bi-qr-code-scan me-1"></i> FNE
                                     </button>
                                 @endif
+
                             </td>
 
                         </tr>
@@ -276,19 +324,44 @@
                                                             <span class="text-muted">{{ $trx->created_at->format('d/m/Y H:i') }}</span>
                                                             <span class="badge bg-warning-subtle text-dark border border-warning-subtle ms-1">{{ strtoupper($trx->payment_method) }}</span>
                                                         </div>
-                                                        <div class="d-flex align-items-center gap-2">
-                                                            <span class="fw-bold text-success fs-6">{{ number_format($trx->amount_paid, 0, ',', ' ') }} F</span>
+                                                        <div class="d-flex align-items-center gap-1">
+                                                            <span class="fw-bold text-success fs-6 me-1">{{ number_format($trx->amount_paid, 0, ',', ' ') }} F</span>
 
                                                             {{-- Reçu interne --}}
                                                             <a href="{{ route('billing.print', $trx->id) }}" target="_blank" class="btn btn-sm btn-primary rounded-pill py-0 px-2" title="Imprimer ce reçu">
                                                                 <i class="bi bi-printer-fill"></i>
                                                             </a>
 
+                                                            {{-- Partage WhatsApp du reçu --}}
+                                                            @php
+                                                                $rxWaText = rawurlencode("Bonjour,\nVoici votre reçu de paiement *{$trx->receipt_number}* de *" . number_format((float)$trx->amount_paid, 0, ',', ' ') . " F CFA* (" . strtoupper($trx->payment_method) . ") auprès de *" . ($hotelSetting?->hotel_name ?? 'notre établissement') . "*.\nLien reçu : " . route('billing.print', $trx->id));
+                                                            @endphp
+                                                            <a href="https://wa.me{{ $rxWaText }}" target="_blank"
+                                                            class="btn btn-sm rounded-pill py-0 px-2 text-white"
+                                                            style="background-color: #25D366;"
+                                                            title="Envoyer ce reçu via WhatsApp">
+                                                                <i class="bi bi-whatsapp"></i>
+                                                            </a>
+
+                                                            {{-- Envoi Email PDF du reçu --}}
+                                                            <button type="button"
+                                                                    class="btn btn-sm btn-outline-primary rounded-pill py-0 px-2 open-share-email"
+                                                                    data-bs-toggle="modal"
+                                                                    data-bs-target="#shareEmailModal"
+                                                                    data-doc-type="receipt"
+                                                                    data-billing-id="{{ $trx->id }}"
+                                                                    data-doc-label="Reçu {{ $trx->receipt_number }}"
+                                                                    data-client-name="{{ $account['client_name'] ?? 'Client Chambre ' . $account['room']->number }}"
+                                                                    data-client-email=""
+                                                                    title="Envoyer ce reçu PDF par Email">
+                                                                <i class="bi bi-envelope-fill"></i>
+                                                            </button>
+
                                                             {{-- Facture Normalisée FNE (DGI) sur ce versement --}}
                                                             @if($trx->invoice_id && $trx->invoice)
                                                                 <a href="{{ route('billing.pdf', $trx->invoice_id) }}" target="_blank"
-                                                                   class="btn btn-sm btn-success rounded-pill py-0 px-2 fw-bold"
-                                                                   title="Imprimer la Facture Normalisée DGI ({{ $trx->invoice->fne_reference ?? 'En cours' }})">
+                                                                class="btn btn-sm btn-success rounded-pill py-0 px-2 fw-bold"
+                                                                title="Imprimer la Facture Normalisée DGI ({{ $trx->invoice->fne_reference ?? 'En cours' }})">
                                                                     <i class="bi bi-qr-code me-1"></i> PDF FNE
                                                                 </a>
                                                             @else
@@ -315,9 +388,10 @@
                                                             </form>
                                                             @endrole
                                                         </div>
-
                                                     </li>
                                                 @endforeach
+
+
                                             </ul>
                                         </div>
                                     </div>
@@ -946,6 +1020,61 @@
         </form>
     </div>
 </div>
+<!-- MODALE : ENVOI PAR EMAIL AVEC PDF JOINT -->
+<div class="modal fade" id="shareEmailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="{{ route('documents.send_email') }}" method="POST" class="modal-content rounded-4 border-0 shadow">
+            @csrf
+            <input type="hidden" name="document_type" id="shareDocType">
+            <input type="hidden" name="invoice_id" id="shareInvoiceId">
+            <input type="hidden" name="billing_id" id="shareBillingId">
+
+            <div class="modal-header bg-primary text-white rounded-top-4">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-envelope-paper-fill text-warning me-2"></i>Envoyer par Email : <span id="shareDocBadge" class="badge bg-warning text-dark"></span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="mb-3">
+                    <label class="form-label fw-bold small">Nom du destinataire</label>
+                    <input type="text" name="recipient_name" id="shareRecipientName" class="form-control" placeholder="Ex: M. Kouassi Jean">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-primary">Adresse Email du client *</label>
+                    <input type="email" name="recipient_email" id="shareRecipientEmail" class="form-control fw-bold" placeholder="client@exemple.ci" required>
+                </div>
+                <div class="mb-0">
+                    <label class="form-label fw-bold small">Message d'accompagnement (Optionnel)</label>
+                    <textarea name="custom_message" class="form-control" rows="2" placeholder="Ex: Merci pour votre séjour au Grand Hôtel Lagune Abidjan..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">
+                    <i class="bi bi-send-fill me-1"></i> Envoyer le PDF
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const shareModal = document.getElementById('shareEmailModal');
+    if (shareModal) {
+        shareModal.addEventListener('show.bs.modal', function (event) {
+            const btn = event.relatedTarget;
+            document.getElementById('shareDocType').value       = btn.getAttribute('data-doc-type') || 'receipt';
+            document.getElementById('shareInvoiceId').value     = btn.getAttribute('data-invoice-id') || '';
+            document.getElementById('shareBillingId').value     = btn.getAttribute('data-billing-id') || '';
+            document.getElementById('shareDocBadge').textContent  = btn.getAttribute('data-doc-label') || '';
+            document.getElementById('shareRecipientName').value = btn.getAttribute('data-client-name') || '';
+            document.getElementById('shareRecipientEmail').value= btn.getAttribute('data-client-email') || '';
+        });
+    }
+});
+</script>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {

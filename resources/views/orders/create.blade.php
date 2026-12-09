@@ -110,9 +110,8 @@
                 <i class="bi bi-send-check-fill me-2"></i>Valider et Envoyer en Cuisine
             </button>
         </div>
-
         <!-- ===================================================================== -->
-        <!-- COLONNE DE DROITE : CARTE DU MENU (DÉGRADÉ BLEU ROYAL / INDIGO)       -->
+        <!-- COLONNE DE DROITE : CARTE DU MENU & DISPONIBILITÉ STOCK               -->
         <!-- ===================================================================== -->
         <div class="col-lg-7">
             <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
@@ -127,7 +126,7 @@
                         <table class="table table-hover align-middle mb-0">
                             <thead class="small text-uppercase" style="background-color: #eff6ff; color: #1e40af;">
                                 <tr>
-                                    <th class="ps-4 py-3">Article</th>
+                                    <th class="ps-4 py-3">Article & Stock</th>
                                     <th class="py-3">Zone</th>
                                     <th class="text-end py-3">Prix Unitaire</th>
                                     <th class="text-center pe-4 py-3" style="width: 140px;">Quantité</th>
@@ -135,11 +134,34 @@
                             </thead>
                             <tbody>
                                 @foreach($menuItems as $index => $item)
-                                    <tr>
+                                    @php
+                                        $hasRecipe = $item->max_portions !== null;
+                                        $isOutOfStock = $hasRecipe && $item->max_portions <= 0;
+                                    @endphp
+                                    <tr class="{{ $isOutOfStock ? 'table-light opacity-75' : '' }}">
                                         <td class="ps-4">
                                             <div class="fw-bold text-dark">{{ $item->name }}</div>
                                             @if($item->description)
                                                 <small class="text-muted d-block">{{ $item->description }}</small>
+                                            @endif
+
+                                            {{-- Badge temps réel lié à l'économat --}}
+                                            @if($hasRecipe)
+                                                <div class="mt-1">
+                                                    @if($item->max_portions <= 0)
+                                                        <span class="badge bg-danger text-white rounded-pill px-2" style="font-size: 0.70rem;">
+                                                            <i class="bi bi-x-octagon-fill me-1"></i>Rupture de stock
+                                                        </span>
+                                                    @elseif($item->max_portions <= 5)
+                                                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning rounded-pill px-2" style="font-size: 0.70rem;">
+                                                            <i class="bi bi-exclamation-triangle-fill me-1"></i>Stock faible : {{ $item->max_portions }} portion(s)
+                                                        </span>
+                                                    @else
+                                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2" style="font-size: 0.70rem;">
+                                                            <i class="bi bi-check-circle-fill me-1"></i>{{ $item->max_portions }} portion(s) dispo
+                                                        </span>
+                                                    @endif
+                                                </div>
                                             @endif
                                         </td>
                                         <td>
@@ -151,17 +173,31 @@
                                                 <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-1 fw-bold">
                                                     🍹 BAR / PISCINE
                                                 </span>
-                                                </span>
                                             @endif
                                         </td>
                                         <td class="text-end fw-bold text-primary">{{ number_format($item->price, 0, ',', ' ') }} F</td>
                                         <td class="pe-4">
                                             <input type="hidden" name="items[{{ $index }}][id]" value="{{ $item->id }}">
-                                            <input type="number" class="form-control fw-bold text-center border-primary-subtle" name="items[{{ $index }}][quantity]" min="0" value="0">
+                                            <input type="number"
+                                                   class="form-control fw-bold text-center border-primary-subtle order-qty-input"
+                                                   name="items[{{ $index }}][quantity]"
+                                                   data-price="{{ $item->price }}"
+                                                   min="0"
+                                                   @if($hasRecipe) max="{{ max(0, $item->max_portions) }}" @endif
+                                                   value="0"
+                                                   {{ $isOutOfStock ? 'disabled' : '' }}>
                                         </td>
                                     </tr>
                                 @endforeach
                             </tbody>
+                            <tfoot class="table-light border-top">
+                                <tr>
+                                    <td colspan="2" class="ps-4 fw-bold text-uppercase text-muted small">Total estimé de la commande :</td>
+                                    <td colspan="2" class="text-end pe-4">
+                                        <span id="live-order-total" class="fs-5 fw-bold text-success">0 F CFA</span>
+                                    </td>
+                                </tr>
+                            </tfoot>
                         </table>
                     </div>
                 </div>
@@ -188,5 +224,30 @@
     function printReceipt(orderId) {
         window.open('/orders/' + orderId + '/receipt', '_blank');
     }
+
+    // Calcul en direct du total de la commande
+    document.addEventListener('DOMContentLoaded', function () {
+        const qtyInputs = document.querySelectorAll('.order-qty-input');
+        const totalDisplay = document.getElementById('live-order-total');
+
+        function updateOrderTotal() {
+            let total = 0;
+            qtyInputs.forEach(input => {
+                if (!input.disabled) {
+                    const qty = parseInt(input.value || '0', 10);
+                    const price = parseFloat(input.getAttribute('data-price') || '0');
+                    if (qty > 0 && price > 0) {
+                        total += qty * price;
+                    }
+                }
+            });
+            totalDisplay.textContent = Math.round(total).toLocaleString('fr-FR') + ' F CFA';
+        }
+
+        qtyInputs.forEach(input => {
+            input.addEventListener('input', updateOrderTotal);
+            input.addEventListener('change', updateOrderTotal);
+        });
+    });
 </script>
 @endsection

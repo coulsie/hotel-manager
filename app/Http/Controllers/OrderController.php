@@ -8,35 +8,62 @@ use App\Models\Room;
 use App\Models\Order;
 use App\Models\OrderItem;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
 {
     /**
-     * Affiche le formulaire de prise de commande (Restaurant / Bar).
+     * Affiche le formulaire de prise de commande (Restaurant / Bar) avec disponibilité stock.
      */
     public function create()
     {
         $menuItems = MenuItem::where('is_available', true)->get();
+
+        // Charger les fiches techniques (ingrédients) pour calculer les portions disponibles en temps réel
+        $recipes = DB::table('menu_item_ingredients')
+            ->join('stock_items', 'menu_item_ingredients.stock_item_id', '=', 'stock_items.id')
+            ->select(
+                'menu_item_ingredients.menu_item_id',
+                'menu_item_ingredients.quantity_required',
+                'stock_items.name as ingredient_name',
+                'stock_items.unit',
+                'stock_items.current_stock'
+            )
+            ->get()
+            ->groupBy('menu_item_id');
+
+        foreach ($menuItems as $item) {
+            $itemRecipes = $recipes->get($item->id, collect());
+            if ($itemRecipes->isEmpty()) {
+                $item->max_portions = null; // Non lié à un stock
+            } else {
+                $item->max_portions = $itemRecipes->map(function ($r) {
+                    return $r->quantity_required > 0
+                        ? (int) floor((float) $r->current_stock / (float) $r->quantity_required)
+                        : 9999;
+                })->min();
+            }
+        }
+
         $tables = RestaurantTable::all();
-        // On récupère uniquement les chambres occupées pour pouvoir leur imputer des frais
-        $rooms = Room::where('status', 'occupied')->get();
+        $rooms  = Room::where('status', 'occupied')->get();
 
         return view('orders.create', compact('menuItems', 'tables', 'rooms'));
     }
 
-
     public function destroyMenuItem(MenuItem $menuItem)
     {
         $itemName = $menuItem->name;
+        DB::table('menu_item_ingredients')->where('menu_item_id', $menuItem->id)->delete();
         $menuItem->delete();
 
         return redirect()->route('admin.menu.create')
             ->with('success', "L'article \"{$itemName}\" a été supprimé du menu.");
     }
 
-
     /**
-     * Enregistre la commande en base de données.
+     * Enregistre la commande en base de données et déstocke automatiquement les ingrédients.
      */
     public function store(Request $request)
     {
@@ -49,52 +76,117 @@ class OrderController extends Controller
             'items.*.quantity'    => 'required|integer|min:0',
         ]);
 
-        // Filtrer les articles pour ne garder que ceux qui ont une quantité supérieure à 0
+        // Filtrer uniquement les articles avec une quantité > 0
         $filteredItems = array_filter($request->items, function ($item) {
-            return isset($item['quantity']) && (int)$item['quantity'] > 0;
+            return isset($item['quantity']) && (int) $item['quantity'] > 0;
         });
 
-        // Sécurité : Si aucune quantité n'a été saisie sur toute la grille, on lève une alerte
         if (empty($filteredItems)) {
             return back()
                 ->withErrors(['items' => 'Veuillez sélectionner au moins un article avec une quantité supérieure à zéro.'])
                 ->withInput();
         }
 
-        // 1. Création de la commande principale (en attente de règlement à la caisse)
-        $order = Order::create([
-            'restaurant_table_id' => $request->restaurant_table_id,
-            'room_id'             => $request->payment_method === 'room' ? $request->room_id : null,
-            'status'              => $request->payment_method === 'room' ? 'charged_to_room' : 'pending',
-            'total_amount'        => 0,
-        ]);
+        // 1. Calculer le besoin cumulé en ingrédients sur l'ensemble de la commande
+        $requiredIngredients = []; // [stock_item_id => ['qty' => float, 'dishes' => []]]
 
-        $totalAmount = 0;
-
-        // 2. Enregistrement de chaque ligne de la commande filtrée
         foreach ($filteredItems as $itemData) {
-            $menuItem = MenuItem::find($itemData['id']);
-            $linePrice = $menuItem->price * (int)$itemData['quantity'];
-            $totalAmount += $linePrice;
+            $qtyOrdered = (int) $itemData['quantity'];
+            $menuItem   = MenuItem::find($itemData['id']);
 
-            OrderItem::create([
-                'order_id'       => $order->id,
-                'menu_item_id'   => $menuItem->id,
-                'quantity'       => (int)$itemData['quantity'],
-                'price_at_order' => $menuItem->price,
-            ]);
+            $ingredients = DB::table('menu_item_ingredients')
+                ->where('menu_item_id', $menuItem->id)
+                ->get();
+
+            foreach ($ingredients as $ing) {
+                $stockId = $ing->stock_item_id;
+                $needed  = (float) $ing->quantity_required * $qtyOrdered;
+
+                if (!isset($requiredIngredients[$stockId])) {
+                    $requiredIngredients[$stockId] = [
+                        'qty'    => 0,
+                        'dishes' => [],
+                    ];
+                }
+                $requiredIngredients[$stockId]['qty'] += $needed;
+                $requiredIngredients[$stockId]['dishes'][] = "{$qtyOrdered}x {$menuItem->name}";
+            }
         }
 
-        // 3. Mise à jour du montant total réel de la commande
-        $order->update(['total_amount' => $totalAmount]);
+        // 2. Vérifier que le stock est suffisant pour tous les ingrédients requis
+        foreach ($requiredIngredients as $stockId => $needData) {
+            $stockItem = DB::table('stock_items')->where('id', $stockId)->first();
+            if ($stockItem && (float) $stockItem->current_stock < $needData['qty']) {
+                return back()
+                    ->withErrors([
+                        'items' => "Stock insuffisant pour l'ingrédient « {$stockItem->name} » : besoin de {$needData['qty']} {$stockItem->unit} (" . implode(', ', array_unique($needData['dishes'])) . "), disponible : {$stockItem->current_stock} {$stockItem->unit}."
+                    ])
+                    ->withInput();
+            }
+        }
 
-        $msg = "Commande enregistrée avec succès ! Montant Total : " . number_format($totalAmount, 0, ',', ' ') . " F.";
+        // 3. Transaction SQL : Création de la commande + Déstockage automatique + Traçabilité
+        $order = DB::transaction(function () use ($request, $filteredItems, $requiredIngredients) {
+            $createdOrder = Order::create([
+                'restaurant_table_id' => $request->restaurant_table_id,
+                'room_id'             => $request->payment_method === 'room' ? $request->room_id : null,
+                'status'              => $request->payment_method === 'room' ? 'charged_to_room' : 'pending',
+                'total_amount'        => 0,
+            ]);
+
+            $totalAmount = 0;
+
+            foreach ($filteredItems as $itemData) {
+                $menuItem  = MenuItem::find($itemData['id']);
+                $qty       = (int) $itemData['quantity'];
+                $linePrice = $menuItem->price * $qty;
+                $totalAmount += $linePrice;
+
+                OrderItem::create([
+                    'order_id'       => $createdOrder->id,
+                    'menu_item_id'   => $menuItem->id,
+                    'quantity'       => $qty,
+                    'price_at_order' => $menuItem->price,
+                ]);
+            }
+
+            $createdOrder->update(['total_amount' => $totalAmount]);
+
+            // Déduction automatique du stock et inscription dans stock_movements
+            foreach ($requiredIngredients as $stockId => $needData) {
+                $stockItem = DB::table('stock_items')->where('id', $stockId)->lockForUpdate()->first();
+                if ($stockItem) {
+                    $newStock = max(0, (float) $stockItem->current_stock - $needData['qty']);
+
+                    DB::table('stock_items')
+                        ->where('id', $stockId)
+                        ->update([
+                            'current_stock' => $newStock,
+                            'updated_at'    => now(),
+                        ]);
+
+                    DB::table('stock_movements')->insert([
+                        'stock_item_id' => $stockId,
+                        'type'          => 'out',
+                        'quantity'      => $needData['qty'],
+                        'department'    => 'Restauration & Bar',
+                        'reason'        => "Commande #{$createdOrder->id} (" . implode(', ', array_unique($needData['dishes'])) . ")",
+                        'user_id'       => Auth::id(),
+                        'created_at'    => now(),
+                        'updated_at'    => now(),
+                    ]);
+                }
+            }
+
+            return $createdOrder;
+        });
+
+        $msg = "Commande enregistrée et stock mis à jour ! Montant Total : " . number_format($order->total_amount, 0, ',', ' ') . " F.";
         if ($order->status === 'charged_to_room') {
             $room = Room::find($request->room_id);
             $msg .= " Le montant a été ajouté à la note de la chambre {$room->number}.";
         }
 
-        // Renvoie le message et l'identifiant pour le bouton d'impression
         return redirect()->route('orders.create')
             ->with('success', $msg)
             ->with('order_id', $order->id);
@@ -109,7 +201,6 @@ class OrderController extends Controller
         $orderItems = OrderItem::where('order_id', $order->id)->with('menuItem')->get();
         $room = $order->room_id ? Room::find($order->room_id) : null;
 
-        // Récupérer l'encaissement associé et son éventuelle facture FNE
         $billing = \App\Models\Billing::with('invoice')
             ->where('order_id', $order->id)
             ->where('status', 'completed')
@@ -119,38 +210,66 @@ class OrderController extends Controller
         return view('orders.receipt', compact('order', 'orderItems', 'room', 'billing'));
     }
 
-
     /**
-     * Affiche le formulaire d'administration du menu et la liste des articles existants.
+     * Affiche le formulaire d'administration du menu, les fiches techniques et les articles existants.
      */
     public function createMenuItem()
     {
-        $menuItems = MenuItem::orderBy('location_type')->orderBy('name')->get();
-        return view('admin.menu.create', compact('menuItems'));
+        $menuItems  = MenuItem::orderBy('location_type')->orderBy('name')->get();
+        $stockItems = DB::table('stock_items')->orderBy('category')->orderBy('name')->get();
+
+        $recipesByMenu = DB::table('menu_item_ingredients')
+            ->join('stock_items', 'menu_item_ingredients.stock_item_id', '=', 'stock_items.id')
+            ->select(
+                'menu_item_ingredients.*',
+                'stock_items.name as ingredient_name',
+                'stock_items.unit',
+                'stock_items.unit_cost',
+                'stock_items.current_stock'
+            )
+            ->get()
+            ->groupBy('menu_item_id');
+
+        return view('admin.menu.create', compact('menuItems', 'stockItems', 'recipesByMenu'));
     }
 
     /**
-     * Enregistre un nouvel article dans le menu (Restaurant ou Bar Piscine).
+     * Enregistre un nouvel article dans le menu (Restaurant ou Bar Piscine) avec sa recette optionnelle.
+     */
+    /**
+     * Enregistre un nouvel article dans le menu (Restaurant ou Bar Piscine) avec sa recette optionnelle.
      */
     public function storeMenuItem(Request $request)
     {
         $validated = $request->validate([
-            'name'          => 'required|string|max:191',
-            'description'   => 'nullable|string',
-            'price'         => 'required|numeric|min:0',
-            'location_type' => 'required|string|in:restaurant,bar_piscine',
+            'name'                    => 'required|string|max:191',
+            'description'             => 'nullable|string',
+            'price'                   => 'required|numeric|min:0',
+            'location_type'           => 'required|string|in:restaurant,bar_piscine',
+            'ingredients'             => 'nullable|array',
+            'ingredients.*.stock_id'  => 'nullable|exists:stock_items,id',
+            'ingredients.*.quantity'  => 'nullable|numeric|min:0.001',
         ]);
 
-        // Par défaut, un nouvel article créé est disponible (1)
-        $validated['is_available'] = $request->has('is_available') ? (bool)$request->is_available : true;
+        $validated['is_available'] = $request->has('is_available') ? (bool) $request->is_available : true;
 
-        MenuItem::create($validated);
+        DB::transaction(function () use ($validated, $request) {
+            $menuItem = MenuItem::create([
+                'name'          => $validated['name'],
+                'description'   => $validated['description'] ?? null,
+                'price'         => $validated['price'],
+                'location_type' => $validated['location_type'],
+                'is_available'  => $validated['is_available'],
+            ]);
+
+            $this->saveRecipeRows($menuItem->id, $request->input('ingredients', []));
+        });
 
         return redirect()->route('admin.menu.create')
-            ->with('success', "L'article \"{$validated['name']}\" a été ajouté au menu avec succès.");
+            ->with('success', "L'article \"{$validated['name']}\" et sa fiche technique ont été ajoutés au menu.");
     }
 
-        public function updateMenuItem(Request $request, MenuItem $menuItem)
+    public function updateMenuItem(Request $request, MenuItem $menuItem)
     {
         $validated = $request->validate([
             'name'          => 'required|string|max:191',
@@ -165,4 +284,45 @@ class OrderController extends Controller
             ->with('success', "L'article \"{$menuItem->name}\" a été mis à jour.");
     }
 
+    /**
+     * Met à jour la fiche technique (ingrédients & quantités) d'un plat existant.
+     */
+    public function syncRecipe(Request $request, MenuItem $menuItem)
+    {
+        $request->validate([
+            'ingredients'            => 'nullable|array',
+            'ingredients.*.stock_id' => 'nullable|exists:stock_items,id',
+            'ingredients.*.quantity' => 'nullable|numeric|min:0.001',
+        ]);
+
+        DB::transaction(function () use ($menuItem, $request) {
+            DB::table('menu_item_ingredients')->where('menu_item_id', $menuItem->id)->delete();
+            $this->saveRecipeRows($menuItem->id, $request->input('ingredients', []));
+        });
+
+        return redirect()->route('admin.menu.create')
+            ->with('success', "Fiche technique enregistrée pour « {$menuItem->name} ».");
+    }
+
+    protected function saveRecipeRows(int $menuItemId, array $rows): void
+    {
+        $merged = [];
+        foreach ($rows as $row) {
+            $stockId = (int) ($row['stock_id'] ?? 0);
+            $qty     = (float) ($row['quantity'] ?? 0);
+            if ($stockId > 0 && $qty > 0) {
+                $merged[$stockId] = ($merged[$stockId] ?? 0) + $qty;
+            }
+        }
+
+        foreach ($merged as $stockId => $totalQty) {
+            DB::table('menu_item_ingredients')->insert([
+                'menu_item_id'      => $menuItemId,
+                'stock_item_id'     => $stockId,
+                'quantity_required' => $totalQty,
+                'created_at'        => now(),
+                'updated_at'        => now(),
+            ]);
+        }
+    }
 }

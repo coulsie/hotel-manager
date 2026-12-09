@@ -21,17 +21,18 @@ class ReservationController extends Controller
      */
     public function index(Request $request)
     {
-       
-
         $reservations = Reservation::with(['customer', 'room'])
             ->where('nights', '>', 0)
             ->latest('check_in_date')
             ->paginate(15);
 
 
-
-        $rooms = Room::orderBy('number')->get();
+        $rooms     = Room::orderBy('number')->get();
         $customers = Customer::orderBy('full_name')->get();
+        $referrers = DB::table('referrers')->where('is_active', true)->orderBy('name')->get();
+        $companies = DB::table('companies')->where('is_active', true)->orderBy('name')->get();
+
+
 
         // Statistiques rapides
         $stats = [
@@ -45,10 +46,8 @@ class ReservationController extends Controller
                 ->sum('deposit_paid'),
         ];
 
-        return view('reservations.index', compact('reservations', 'rooms', 'customers', 'stats'));
+        return view('reservations.index', compact('reservations', 'rooms', 'customers', 'referrers', 'companies', 'stats'));
     }
-
-
 
     /**
      * Supprime définitivement une réservation.
@@ -107,7 +106,7 @@ class ReservationController extends Controller
     /**
      * Enregistre une nouvelle réservation future avec double contrôle de dates et disponibilité.
      */
-       public function store(Request $request)
+    public function store(Request $request)
     {
         $validated = $request->validate([
             'customer_id'      => 'nullable|exists:customers,id',
@@ -118,6 +117,8 @@ class ReservationController extends Controller
             'id_card_number'   => 'nullable|string|max:191',
             'address'          => 'nullable|string|max:255',
             'room_id'          => 'required|exists:rooms,id',
+            'referrer_id'      => 'nullable|exists:referrers,id',
+            'company_id'       => 'nullable|exists:companies,id',
             'check_in_date'    => 'required|date|after_or_equal:today',
             'check_out_date'   => 'required|date|after:check_in_date',
             'deposit_paid'     => 'nullable|numeric|min:0',
@@ -129,8 +130,9 @@ class ReservationController extends Controller
             'check_out_date.after' => 'La date de départ doit être strictement supérieure à la date d\'arrivée (minimum 1 nuit).',
         ]);
 
+
+
         // 1. Vérification complète de disponibilité sur les dates précises
-       
         $availability = $this->checkRoomAvailability(
             (int) $validated['room_id'],
             $validated['check_in_date'],
@@ -143,9 +145,6 @@ class ReservationController extends Controller
                 ->with('info', $availability['info'])
                 ->withInput();
         }
-
-
-        
 
         // 2. Récupération ou création de la fiche client
         if (!empty($validated['customer_id'])) {
@@ -164,26 +163,61 @@ class ReservationController extends Controller
         }
 
         // 3. Calcul des nuitées et du total
-        $room = Room::findOrFail($validated['room_id']);
-        $nights = Carbon::parse($validated['check_in_date'])->diffInDays(Carbon::parse($validated['check_out_date']));
-        $totalAmount = $nights * $room->price_per_night;
+        // 3. Calcul des nuitées, remise corporate éventuelle et contrôle du plafond B2B
+        $room        = Room::findOrFail($validated['room_id']);
+        $nights      = Carbon::parse($validated['check_in_date'])->diffInDays(Carbon::parse($validated['check_out_date']));
+        $grossAmount = $nights * $room->price_per_night;
+        $totalAmount = $grossAmount;
+        $company     = null;
+
+        if (!empty($validated['company_id'])) {
+            $company = DB::table('companies')->where('id', $validated['company_id'])->first();
+            if ($company) {
+                $discountRate = (float) ($company->negotiated_discount ?? 0);
+                if ($discountRate > 0) {
+                    $totalAmount = round($grossAmount * (1 - ($discountRate / 100)), 0);
+                }
+
+                // Vérification du plafond d'encours de l'entreprise
+                $currentUnpaid = (float) DB::table('reservations')
+                    ->where('company_id', $company->id)
+                    ->where('status', '!=', 'cancelled')
+                    ->whereNull('corporate_settled_at')
+                    ->selectRaw('COALESCE(SUM(total_amount - deposit_paid), 0) as due')
+                    ->value('due');
+
+                $depositPaidCheck = (float) ($validated['deposit_paid'] ?? 0);
+                $newExposure      = $currentUnpaid + max(0, $totalAmount - $depositPaidCheck);
+                $creditLimit      = (float) ($company->credit_limit ?? 0);
+
+                if ($creditLimit > 0 && $newExposure > $creditLimit) {
+                    $limitFmt = number_format($creditLimit, 0, ',', ' ');
+                    $expFmt   = number_format($newExposure, 0, ',', ' ');
+                    return back()
+                        ->with('error', "Plafond d'encours dépassé pour {$company->name} : encours projeté ({$expFmt} F) supérieur à la limite autorisée ({$limitFmt} F).")
+                        ->withInput();
+                }
+            }
+        }
+
         $depositPaid = (float) ($validated['deposit_paid'] ?? 0);
 
-        // Sécurité financière : interdire un acompte supérieur au coût total du séjour
-        if ($depositPaid > $totalAmount) {
+       if ($depositPaid > $totalAmount) {
             $maxFormate = number_format($totalAmount, 0, ',', ' ');
             return back()
-                ->withErrors(['deposit_paid' => "Montant invalide : les arrhes ne peuvent pas dépasser le coût total du séjour ({$maxFormate} F CFA)."])
+                ->withErrors(['deposit_paid' => "Montant invalide : les arrhes ne peuvent pas dépasser le coût total net du séjour ({$maxFormate} F CFA)."])
                 ->withInput();
         }
 
         $billing = null;
 
-        // 4. Création de la réservation et enregistrement des arrhes dans le Grand Livre
+        // 4. Création de la réservation, commission apporteur éventuelle et arrhes
         DB::transaction(function () use ($validated, $customer, $room, $nights, $totalAmount, $depositPaid, &$billing) {
-            Reservation::create([
+            $reservation = Reservation::create([
                 'customer_id'      => $customer->id,
                 'room_id'          => $room->id,
+                'referrer_id'      => $validated['referrer_id'] ?? null,
+                'company_id'       => $validated['company_id'] ?? null,
                 'check_in_date'    => $validated['check_in_date'],
                 'check_out_date'   => $validated['check_out_date'],
                 'nights'           => $nights,
@@ -195,8 +229,19 @@ class ReservationController extends Controller
                 'special_requests' => $validated['special_requests'] ?? null,
             ]);
 
+
+            // Calcul et enregistrement automatique de la commission apporteur / OTA
+            if (!empty($validated['referrer_id'])) {
+                \App\Http\Controllers\ReferralController::recordForReservation(
+                    $reservation->id,
+                    (int) $validated['referrer_id'],
+                    (float) $totalAmount,
+                    (string) $room->number,
+                    (string) $customer->full_name
+                );
+            }
+
             if ($depositPaid > 0) {
-                // Normalisation du mode de paiement pour le Rapport Z et le Grand Livre
                 $rawMethod = mb_strtolower(trim((string) ($validated['payment_method'] ?? 'cash')));
                 $normalizedMethod = match (true) {
                     str_contains($rawMethod, 'wave')                       => 'wave',
@@ -218,7 +263,6 @@ class ReservationController extends Controller
             }
         });
 
-        // 5. Si un acompte a été encaissé, redirection vers le Grand Livre avec impression du reçu
         if ($billing) {
             return redirect()->route('billing.payments')
                 ->with('success', "Réservation confirmée pour {$customer->full_name} et arrhes encaissées (Reçu n° {$billing->receipt_number}).")
@@ -228,8 +272,6 @@ class ReservationController extends Controller
         return redirect()->route('reservations.index')
             ->with('success', "Réservation confirmée pour {$customer->full_name} (Chambre {$room->number} - {$nights} nuit(s)).");
     }
-
-
     /**
      * Met à jour une réservation existante avec contrôle des dates et des conflits.
      */

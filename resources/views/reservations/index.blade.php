@@ -43,7 +43,7 @@
     @endif
 
     <div class="row g-4">
-        
+
                @if(session('error') || session('info') || $errors->any())
             <div class="col-12">
                 @if(session('error'))
@@ -128,7 +128,7 @@
                             </div>
                         </div>
 
-                        <!-- Chambre et Dates -->
+                                                <!-- Chambre et Dates -->
                         <div class="mb-3">
                             <label class="form-label fw-bold small text-uppercase text-primary">Chambre souhaitée *</label>
                             <select name="room_id" id="bookingRoomSelect" class="form-select fw-bold border-primary-subtle" required>
@@ -137,6 +137,38 @@
                                             data-price="{{ $room->price_per_night }}"
                                             {{ old('room_id', request('room_id')) == $room->id ? 'selected' : '' }}>
                                         Ch. {{ $room->number }} - {{ $room->type }} ({{ number_format($room->price_per_night, 0, ',', ' ') }} F/nuit)
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <!-- Canal / Apporteur d'Affaires (OTA Booking.com, Agence, Guide...) -->
+                        <div class="mb-3">
+                            <label for="referrer_id" class="form-label fw-bold small text-uppercase text-primary">
+                                Canal / Apporteur d'Affaires (Optionnel)
+                            </label>
+                            <select name="referrer_id" id="referrer_id" class="form-select form-select-sm fw-semibold border-primary-subtle">
+                                <option value="">🏨 Réservation Directe (Sans commission)</option>
+                                @foreach($referrers ?? [] as $ref)
+                                    <option value="{{ $ref->id }}" {{ old('referrer_id') == $ref->id ? 'selected' : '' }}>
+                                        {{ $ref->type === 'ota' ? '🌐' : '🤝' }} {{ $ref->name }} ({{ strtoupper($ref->type) }} — {{ (float)$ref->default_commission_rate }}%)
+                                    </option>
+                                @endforeach
+                            </select>
+
+                        </div>
+                        <!-- Compte Entreprise / Facturation Mensuelle B2B (Optionnel) -->
+                        <div class="mb-3">
+                            <label for="company_id" class="form-label fw-bold small text-uppercase text-success">
+                                Compte Entreprise / Facturation B2B (Optionnel)
+                            </label>
+                            <select name="company_id" id="company_id" class="form-select form-select-sm fw-semibold border-success-subtle">
+                                <option value="" data-discount="0">👤 Client Individuel (Tarif standard)</option>
+                                @foreach($companies ?? [] as $comp)
+                                    <option value="{{ $comp->id }}"
+                                            data-discount="{{ (float) $comp->negotiated_discount }}"
+                                            {{ old('company_id') == $comp->id ? 'selected' : '' }}>
+                                        🏢 {{ $comp->name }} (Remise -{{ (float) $comp->negotiated_discount }}%{{ $comp->tax_id ? ' • NCC: ' . $comp->tax_id : '' }})
                                     </option>
                                 @endforeach
                             </select>
@@ -382,12 +414,13 @@
         document.getElementById('res-edit-' + id).classList.toggle('d-none');
     }
 
-    // 3. Vérification en temps réel des dates, du coût et de la disponibilité des chambres
+    // 3. Vérification en temps réel des dates, du coût (avec remise B2B) et de la disponibilité des chambres
     document.addEventListener('DOMContentLoaded', function () {
         const roomSelect    = document.querySelector('select[name="room_id"]');
         const checkInInput  = document.querySelector('input[name="check_in_date"]');
         const checkOutInput = document.querySelector('input[name="check_out_date"]');
         const depositInput  = document.getElementById('bookingDepositInput');
+        const companySelect = document.getElementById('company_id');
         const estNightsEl   = document.getElementById('estNights');
         const estTotalEl    = document.getElementById('estTotal');
         const alertBox      = document.getElementById('availabilityAlert');
@@ -431,7 +464,7 @@
             if (checkIn) {
                 const nextDay = new Date(checkIn);
                 nextDay.setDate(nextDay.getDate() + 1);
-                const minOut = nextDay.toISOString().split('T');
+                const minOut = nextDay.toISOString().split('T')[0];
                 checkOutInput.min = minOut;
                 if (checkOut && checkOut <= checkIn) {
                     checkOutInput.value = minOut;
@@ -460,10 +493,22 @@
                 const d1 = new Date(checkIn);
                 const d2 = new Date(finalCheckOut);
                 const nights = Math.max(1, Math.round((d2 - d1) / (1000 * 60 * 60 * 24)));
-                const totalStay = nights * parseFloat(selectedRoom.price || 0);
+
+                const discountRate = (companySelect && companySelect.selectedOptions[0])
+                    ? parseFloat(companySelect.selectedOptions[0].getAttribute('data-discount') || '0')
+                    : 0;
+
+                const grossStay = nights * parseFloat(selectedRoom.price || 0);
+                const totalStay = discountRate > 0
+                    ? Math.round(grossStay * (1 - (discountRate / 100)))
+                    : grossStay;
 
                 if (estNightsEl) estNightsEl.textContent = nights;
-                if (estTotalEl) estTotalEl.textContent = new Intl.NumberFormat('fr-FR').format(totalStay);
+                if (estTotalEl) {
+                    estTotalEl.innerHTML = discountRate > 0
+                        ? `${new Intl.NumberFormat('fr-FR').format(totalStay)} <small class="text-success">(-${discountRate}% B2B)</small>`
+                        : new Intl.NumberFormat('fr-FR').format(totalStay);
+                }
                 if (depositInput) depositInput.max = totalStay;
             }
 
@@ -549,7 +594,10 @@
         roomSelect.addEventListener('change', validateDatesAndRoom);
         checkInInput.addEventListener('change', validateDatesAndRoom);
         checkOutInput.addEventListener('change', validateDatesAndRoom);
+        if (companySelect) companySelect.addEventListener('change', validateDatesAndRoom);
         validateDatesAndRoom();
     });
 </script>
+
 @endsection
+

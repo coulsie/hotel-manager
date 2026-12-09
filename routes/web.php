@@ -30,6 +30,7 @@ use App\Http\Controllers\TicketScanController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use SimpleSoftwareIO\QrCode\Generator;
+use App\Http\Controllers\DocumentShareController;
 
 // ==========================================================================
 // 0. AUTHENTIFICATION (Accès public)
@@ -130,8 +131,13 @@ Route::middleware(['auth'])->group(function () {
         // Suppression de reçu réservée à l'administrateur
         Route::middleware('role:admin')->delete('/payments/{id}', 'destroyPayment')->name('payments.destroy');
 
-        // Rapport Z (Clôture de caisse)
-        Route::middleware('permission:voir_rapport_z')->get('/daily-close', 'dailyCloseReport')->name('daily.close');
+        // Rapport Z (Clôture de caisse) & Déclaration Fiscale Mensuelle DGI
+        Route::middleware('permission:voir_rapport_z')->group(function () {
+            Route::get('/daily-close', 'dailyCloseReport')->name('daily.close');
+            Route::get('/tax-report', 'taxReport')->name('tax.report');
+            Route::get('/tax-report/export', 'exportTaxReportCsv')->name('tax.report.export');
+        });
+
 
         // Impression de reçu & PDF Facture Normalisée FNE
         Route::get('/{id}/print', 'printReceipt')->name('print');
@@ -152,13 +158,15 @@ Route::middleware(['auth'])->group(function () {
             Route::delete('/{room}', 'destroy')->name('destroy');
         });
 
-        // Gestion de la Carte / Menu Restauration
+        // Gestion de la Carte / Menu Restauration & Fiches Techniques
         Route::prefix('menu')->name('menu.')->controller(OrderController::class)->group(function () {
             Route::get('/create', 'createMenuItem')->name('create');
             Route::post('/', 'storeMenuItem')->name('store');
             Route::put('/{menuItem}', 'updateMenuItem')->name('update');
+            Route::post('/{menuItem}/recipe', 'syncRecipe')->name('recipe');
             Route::delete('/{menuItem}', 'destroyMenuItem')->name('destroy');
         });
+
 
         // Infrastructures des Salles
         Route::prefix('shows')->name('shows.')->controller(ShowController::class)->group(function () {
@@ -273,6 +281,25 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/companies/{id}/statement', 'companyStatement')->name('companies.statement');
     });
 
+    // 14b. Gestion des Commissions & Apporteurs d'Affaires (Agences, Guides, Chauffeurs, Rabatteurs)
+    // 14b. Gestion des Commissions & Apporteurs d'Affaires (Agences, Guides, Rabatteurs)
+    Route::prefix('referrals')->name('referrals.')->controller(\App\Http\Controllers\ReferralController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/referrers', 'storeReferrer')->name('referrers.store');
+        Route::post('/commissions', 'storeCommission')->name('commissions.store');
+        Route::post('/commissions/{id}/pay', 'payCommission')->name('commissions.pay');
+        Route::post('/referrers/{id}/pay-monthly', 'payMonthlyBatch')->name('referrers.pay_monthly');
+        Route::post('/commissions/{id}/cancel', 'cancelCommission')->name('commissions.cancel');
+    });
+
+    // 14c. Facturation Mensuelle Entreprises / Corporates (B2B)
+    Route::prefix('companies')->name('companies.')->controller(\App\Http\Controllers\CompanyController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::post('/{id}/settle-monthly', 'settleMonthlyStatement')->name('settle_monthly');
+        Route::get('/{id}/statement', 'printStatement')->name('statement');
+    });
+
     // 15. Ressources Humaines : Planning des Quarts, Pointage & Avances
     Route::middleware('permission:gerer_rh')->prefix('hr')->name('hr.')->controller(HrController::class)->group(function () {
         Route::get('/', 'index')->name('index');
@@ -322,6 +349,10 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/ebanking/initiate', [ElectronicPaymentController::class, 'initiate'])->name('ebanking.initiate');
     Route::get('/ebanking/status/{transactionId}', [ElectronicPaymentController::class, 'checkStatus'])->name('ebanking.status');
 
+
+    // Envoi direct par Email (PDF Facture FNE & Reçu)
+    Route::post('/documents/send-email', [\App\Http\Controllers\DocumentShareController::class, 'sendBillingEmail'])
+        ->name('documents.send_email');
 });
 
 
