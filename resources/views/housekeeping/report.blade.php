@@ -18,7 +18,7 @@
              style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 60%, #0284c7 100%);">
             <div>
                 <h3 class="fw-bold mb-1">
-                    <i class="bi bi-shield-check text-warning me-2"></i>Rapport & Audit des Entretiens de Chambres
+                    <i class="bi bi-shield-check text-warning me-2"></i>Rapport & Audit des Entretiens & Maintenance
                 </h3>
                 <p class="small mb-0 text-white-50 print-dark">
                     Période du <strong class="text-white print-dark">{{ \Carbon\Carbon::parse($dateFrom)->format('d/m/Y') }}</strong> au <strong class="text-white print-dark">{{ \Carbon\Carbon::parse($dateTo)->format('d/m/Y') }}</strong> • Traçabilité complète des interventions
@@ -84,7 +84,7 @@
         </div>
     </div>
 
-    <!-- Bilan par Agent sur la période (Cartes colorées dynamiques) -->
+    <!-- Bilan par Agent sur la période (Cartes colorées dynamiques + Temps moyen) -->
     @if($agentSummary->isNotEmpty())
         @php
             $cardGradients = [
@@ -102,13 +102,20 @@
                 <div class="col-sm-6 col-md-4 col-lg-3">
                     <div class="card border-0 shadow rounded-4 h-100 text-white print-dark" style="background: {{ $gradient }};">
                         <div class="card-body p-3">
-                            <div class="fw-bold text-uppercase small opacity-90 mb-1">
-                                <i class="bi bi-person-badge-fill text-warning me-1"></i>{{ $sum['name'] }}
+                            <div class="d-flex justify-content-between align-items-start mb-1">
+                                <div class="fw-bold text-uppercase small opacity-90">
+                                    <i class="bi bi-person-badge-fill text-warning me-1"></i>{{ $sum['name'] }}
+                                </div>
+                                @if(!empty($sum['avg_minutes']))
+                                    <span class="badge bg-dark bg-opacity-50 text-warning rounded-pill px-2" style="font-size: 0.70rem;" title="Durée moyenne d'entretien">
+                                        ⏱️ ~{{ $sum['avg_minutes'] }} min/ch
+                                    </span>
+                                @endif
                             </div>
                             <h3 class="fw-bold mb-2">
-                                {{ $sum['total'] }} <small class="fs-6 fw-normal opacity-75">intervention(s)</small>
+                                {{ $sum['total'] }} <small class="fs-6 fw-normal opacity-75">chambre(s)</small>
                             </h3>
-                            <div class="d-flex gap-2 small">
+                            <div class="d-flex flex-wrap gap-2 small">
                                 <span class="badge bg-white text-dark rounded-pill px-2">
                                     Départs : <strong>{{ $sum['checkout_clean'] }}</strong>
                                 </span>
@@ -120,6 +127,56 @@
                     </div>
                 </div>
             @endforeach
+        </div>
+    @endif
+
+    <!-- Synthèse Technique : Historique Consolidé des Pannes par Chambre -->
+    @if(isset($maintenanceSummary) && $maintenanceSummary->isNotEmpty())
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+            <div class="card-header text-white py-3 px-4 d-flex justify-content-between align-items-center print-dark"
+                 style="background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);">
+                <h6 class="fw-bold mb-0 text-uppercase">
+                    <i class="bi bi-tools text-warning me-2"></i>Bilan Technique & Historique des Pannes par Chambre
+                </h6>
+                <span class="badge bg-white text-danger rounded-pill px-3 fw-bold">
+                    {{ $maintenanceSummary->count() }} chambre(s) concernée(s)
+                </span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="table-light text-uppercase text-muted">
+                            <tr>
+                                <th class="ps-4">Chambre</th>
+                                <th class="text-center">Pannes Signalées</th>
+                                <th class="text-center">Interventions Clôturées</th>
+                                <th>Dernier Diagnostic / Réparation</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($maintenanceSummary as $m)
+                                <tr>
+                                    <td class="ps-4 fw-bold text-dark">
+                                        Ch. {{ $m['room_number'] }}
+                                        <span class="text-muted fw-normal ms-1">({{ $m['room_type'] }})</span>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-3 fw-bold">
+                                            {{ $m['incidents_count'] }} incident(s)
+                                        </span>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 fw-bold">
+                                            {{ $m['resolved_count'] }} résolu(s)
+                                        </span>
+                                    </td>
+                                    <td class="text-dark">{{ $m['last_note'] }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     @endif
 
@@ -147,7 +204,7 @@
                             <th class="pe-4 py-3">Validé par (Réception)</th>
                         </tr>
                     </thead>
-                                       <tbody>
+                    <tbody>
                         @forelse($logs as $log)
                             @php
                                 $rowBg = match($log->action_type) {

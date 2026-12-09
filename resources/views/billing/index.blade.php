@@ -176,12 +176,17 @@
                                         <a href="{{ route('billing.room', $pRoom['id']) }}" class="btn btn-sm btn-outline-success rounded-pill fw-bold px-2" title="Voir la facture">
                                             <i class="bi bi-eye-fill"></i>
                                         </a>
-                                        <form action="{{ route('billing.room.checkout', $pRoom['id']) }}" method="POST" class="d-inline" onsubmit="return confirm('Confirmer le départ du client, clôturer la réservation et désactiver le badge de la Chambre {{ $pRoom['room_number'] }} ?');">
+
+                                        <form id="checkout-form-{{ $pRoom['id'] }}" action="{{ route('billing.room.checkout', $pRoom['id']) }}" method="POST" class="d-inline">
                                             @csrf
+                                            <input type="hidden" name="confirm_early_checkout" value="0">
                                             <button type="submit" class="btn btn-sm btn-dark rounded-pill fw-bold px-3 shadow-sm" title="Libérer la chambre maintenant">
                                                 <i class="bi bi-door-open-fill text-warning me-1"></i> Check-out
                                             </button>
                                         </form>
+
+
+
                                     @endif
 
                                     <!-- Bouton d'ajustement de durée (± Nuit ou ± Heure) -->
@@ -1087,9 +1092,9 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 @endif
 
-
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    // 1. Modale Changement de chambre
     const moveModal = document.getElementById('moveRoomModal');
     if (moveModal) {
         moveModal.addEventListener('show.bs.modal', function (event) {
@@ -1101,56 +1106,83 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('moveRoomForm').action           = `/rooms/${roomId}/move`;
         });
     }
+
+    // 2. Modale Prolongation / Réduction de séjour
+    const extendModal = document.getElementById('extendStayModal');
+    const dirSelect   = document.getElementById('stayDirection');
+    const countInput  = document.getElementById('stayDaysCount');
+    const hiddenInput = document.getElementById('finalExtraDays');
+    const hourlyInput = document.getElementById('modalIsHourly');
+    const previewLbl  = document.getElementById('previewNewDaysLabel');
+    let baseDuration  = 1;
+
+    function syncExtraDays() {
+        const dir   = parseInt(dirSelect.value || '1', 10);
+        const cnt   = Math.max(1, parseInt(countInput.value || '1', 10));
+        const delta = dir * cnt;
+        hiddenInput.value = delta;
+        previewLbl.textContent = Math.max(1, baseDuration + delta);
+    }
+
+    if (extendModal) {
+        extendModal.addEventListener('show.bs.modal', function (event) {
+            const btn      = event.relatedTarget;
+            const roomId   = btn.getAttribute('data-room-id');
+            const roomNum  = btn.getAttribute('data-room-number');
+            const isHourly = btn.getAttribute('data-is-hourly') === '1';
+            baseDuration   = parseInt(btn.getAttribute('data-current-days') || '1', 10);
+
+            document.getElementById('extendRoomNumber').textContent     = roomNum;
+            document.getElementById('currentStayDaysLabel').textContent = baseDuration;
+            document.getElementById('extendStayForm').action            = `/rooms/${roomId}/extend`;
+            if (hourlyInput) hourlyInput.value = isHourly ? '1' : '0';
+
+            document.querySelectorAll('.unit-label').forEach(el => {
+                el.textContent = isHourly ? 'heure(s)' : 'nuit(s)';
+            });
+            document.getElementById('optExtendPlus').textContent  = isHourly ? '➕ Prolonger (+ Heures)' : '➕ Prolonger (+ Nuits)';
+            document.getElementById('optExtendMinus').textContent = isHourly ? '➖ Réduire (- Heures)' : '➖ Réduire (- Nuits)';
+
+            dirSelect.value  = '1';
+            countInput.value = '1';
+            syncExtraDays();
+        });
+
+        dirSelect.addEventListener('change', syncExtraDays);
+        countInput.addEventListener('input', syncExtraDays);
+    }
 });
 </script>
 
+@if(session('confirm_early_checkout_data'))
+    @php
+        $earlyData = session('confirm_early_checkout_data');
+    @endphp
 
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const extendModal = document.getElementById('extendStayModal');
-        const dirSelect   = document.getElementById('stayDirection');
-        const countInput  = document.getElementById('stayDaysCount');
-        const hiddenInput = document.getElementById('finalExtraDays');
-        const hourlyInput = document.getElementById('modalIsHourly');
-        const previewLbl  = document.getElementById('previewNewDaysLabel');
-        let baseDuration  = 1;
+    <form id="force-checkout-form"
+          action="{{ route('billing.room.checkout', $earlyData['room_id']) }}"
+          method="POST" style="display: none;">
+        @csrf
+        <input type="hidden" name="confirm_early_checkout" value="1">
+    </form>
 
-        function syncExtraDays() {
-            const dir   = parseInt(dirSelect.value || '1', 10);
-            const cnt   = Math.max(1, parseInt(countInput.value || '1', 10));
-            const delta = dir * cnt;
-            hiddenInput.value = delta;
-            previewLbl.textContent = Math.max(1, baseDuration + delta);
-        }
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            setTimeout(function() {
+                const roomNum = @json($earlyData['room_number']);
+                const expectedDate = @json($earlyData['expected_date']);
 
-        if (extendModal) {
-            extendModal.addEventListener('show.bs.modal', function (event) {
-                const btn      = event.relatedTarget;
-                const roomId   = btn.getAttribute('data-room-id');
-                const roomNum  = btn.getAttribute('data-room-number');
-                const isHourly = btn.getAttribute('data-is-hourly') === '1';
-                baseDuration   = parseInt(btn.getAttribute('data-current-days') || '1', 10);
+                const msg = "⚠️ DÉPART ANTICIPÉ — Chambre " + roomNum + "\n\n" +
+                            "La date de libération prévue est le " + expectedDate + ".\n" +
+                            "Le solde est à 0 F, mais le séjour n'est pas encore terminé.\n\n" +
+                            "Voulez-vous vraiment libérer la chambre et éditer la facture FNE maintenant ?";
 
-                document.getElementById('extendRoomNumber').textContent     = roomNum;
-                document.getElementById('currentStayDaysLabel').textContent = baseDuration;
-                document.getElementById('extendStayForm').action            = `/rooms/${roomId}/extend`;
-                if (hourlyInput) hourlyInput.value = isHourly ? '1' : '0';
-
-                document.querySelectorAll('.unit-label').forEach(el => {
-                    el.textContent = isHourly ? 'heure(s)' : 'nuit(s)';
-                });
-                document.getElementById('optExtendPlus').textContent  = isHourly ? '➕ Prolonger (+ Heures)' : '➕ Prolonger (+ Nuits)';
-                document.getElementById('optExtendMinus').textContent = isHourly ? '➖ Réduire (- Heures)' : '➖ Réduire (- Nuits)';
-
-                dirSelect.value  = '1';
-                countInput.value = '1';
-                syncExtraDays();
-            });
-
-            dirSelect.addEventListener('change', syncExtraDays);
-            countInput.addEventListener('input', syncExtraDays);
-        }
-    });
-</script>
+                if (confirm(msg)) {
+                    document.getElementById('force-checkout-form').submit();
+                }
+            }, 150);
+        });
+    </script>
+@endif
 
 @endsection

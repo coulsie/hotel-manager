@@ -1114,197 +1114,225 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
     /**
      * Libération officielle de la chambre (Check-out) avec verrouillage des impayés et passage en ménage
      */
-    public function checkoutRoom(int $roomId, FneService $fneService): RedirectResponse
-    {
-        $room = Room::findOrFail($roomId);
+    public function checkoutRoom(Request $request, int $roomId, FneService $fneService): RedirectResponse
+{
+    $room = Room::findOrFail($roomId);
 
-        if ($room->status !== 'occupied') {
-            return back()->with('error', "La Chambre {$room->number} n'est pas actuellement occupée.");
-        }
+    if ($room->status !== 'occupied') {
+        return back()->with('error', "La Chambre {$room->number} n'est pas actuellement occupée.");
+    }
 
-        // 1. Récupérer la réservation active et la carte magnétique
-        $checkedInReservation = Reservation::with('customer')
-            ->where('room_id', $room->id)
-            ->where('status', 'checked_in')
-            ->latest('id')
-            ->first();
+    // 1. Récupérer la réservation active et la carte magnétique
+    $checkedInReservation = Reservation::with('customer')
+        ->where('room_id', $room->id)
+        ->where('status', 'checked_in')
+        ->latest('id')
+        ->first();
 
-        $activeCard = DB::table('magnetic_cards')
+    $activeCard = DB::table('magnetic_cards')
+        ->where('room_id', $room->id)
+        ->where('is_active', 1)
+        ->latest('id')
+        ->first();
+
+    $isHourlyStay = ($activeCard && ($activeCard->stay_type ?? 'nightly') === 'hourly')
+        || ($checkedInReservation && ((int) $checkedInReservation->nights === 0 || str_contains((string) $checkedInReservation->special_requests, 'Passage Day-Use')));
+
+    if ($isHourlyStay) {
+        $hours         = $activeCard ? max(1, (int) ($activeCard->duration_hours ?? 2)) : 2;
+        $days          = 0;
+        $stayStartDate = $activeCard ? Carbon::parse($activeCard->created_at) : Carbon::parse($checkedInReservation->created_at);
+        $roomCost      = $checkedInReservation && (float) $checkedInReservation->total_amount > 0
+            ? (float) $checkedInReservation->total_amount
+            : (float) ($room->hourly_rate ?? 5000) * $hours;
+
+        // Date/heure prévue de libération (Passage / Horaire)
+        $expectedCheckoutDate = $stayStartDate->copy()->addHours($hours);
+    } elseif ($checkedInReservation) {
+        $hours         = 0;
+        $days          = max(1, (int) $checkedInReservation->nights);
+        $stayStartDate = Carbon::parse($checkedInReservation->check_in_date)->setTime(14, 0, 0);
+        $roomCost      = $room->price_per_night * $days;
+
+        // Date/heure prévue de libération (Réservation : 12h00 le jour du départ)
+        $expectedCheckoutDate = $checkedInReservation->check_out_date
+            ? Carbon::parse($checkedInReservation->check_out_date)->setTime(12, 0, 0)
+            : Carbon::parse($checkedInReservation->check_in_date)->addDays($days)->setTime(12, 0, 0);
+    } else {
+        $hours         = 0;
+        $days          = $activeCard ? max(1, (int) ($activeCard->duration_days ?? 1)) : 1;
+        $stayStartDate = $activeCard ? Carbon::parse($activeCard->created_at) : now()->startOfDay();
+        $roomCost      = $room->price_per_night * $days;
+
+        // Date/heure prévue de libération (Carte magnétique seule)
+        $expectedCheckoutDate = $stayStartDate->copy()->addDays($days)->setTime(12, 0, 0);
+    }
+
+    // 2. Cumul de toutes les prestations rattachées à la chambre
+    $restoCost = Order::where('room_id', $room->id)
+        ->where(function ($q) {
+            $q->whereNotIn('status', ['paid', 'completed'])
+              ->orWhereNull('status');
+        })
+        ->sum('total_amount');
+
+    $extraServicesCost = \App\Models\ExtraService::where('room_id', $room->id)
+        ->where('payment_status', 'unpaid')
+        ->sum('total_amount');
+
+    $activitiesCost = DB::table('activity_bookings')
+        ->where('room_id', $room->id)
+        ->where('payment_status', 'unpaid')
+        ->sum('total_amount');
+
+    $spacesCost = DB::table('space_bookings')
+        ->where('room_id', $room->id)
+        ->where('status', '!=', 'cancelled')
+        ->where('payment_status', '!=', 'paid')
+        ->selectRaw('COALESCE(SUM(total_amount - amount_paid), 0) as due')
+        ->value('due');
+
+    $totalCost = $roomCost + $restoCost + $extraServicesCost + $activitiesCost + (float) $spacesCost;
+
+    // 3. Vérification des règlements effectués
+    $reservationDeposit = $checkedInReservation ? (float) $checkedInReservation->deposit_paid : 0;
+
+    $cutoffDate = $checkedInReservation
+        ? Carbon::parse($checkedInReservation->created_at)->addSeconds(5)
+        : $stayStartDate->copy()->subMinutes(5);
+
+    $stayBillings = Billing::where('room_id', $room->id)
+        ->where('service_type', 'room_booking')
+        ->where('status', 'completed')
+        ->where('created_at', '>', $cutoffDate)
+        ->get();
+
+    $stayPayments = $stayBillings->sum('amount_paid');
+    $totalPaid    = $reservationDeposit + $stayPayments;
+    $remaining    = max(0, $totalCost - $totalPaid);
+
+    // 4. Verrouillage de sécurité si impayé
+    if ($remaining > 0) {
+        $resteFormate = number_format($remaining, 0, ',', ' ');
+        return back()->with('error', "Check-out bloqué : il reste un solde impayé de {$resteFormate} F sur la Chambre {$room->number}. Veuillez d'abord encaisser le règlement.");
+    }
+
+    // 4 bis. Demande de confirmation si la date/heure de libération n'est pas atteinte (même si solde = 0)
+    if (now()->lt($expectedCheckoutDate) && !$request->boolean('confirm_early_checkout')) {
+        $dateFormatee = $isHourlyStay
+            ? $expectedCheckoutDate->format('d/m/Y à H:i')
+            : $expectedCheckoutDate->format('d/m/Y à 12:00');
+
+        return back()->with('confirm_early_checkout_data', [
+            'room_id'       => $room->id,
+            'room_number'   => $room->number,
+            'expected_date' => $dateFormatee,
+        ]);
+    }
+
+    $lastPaymentMethod = $stayBillings->last()?->payment_method ?? 'cash';
+
+    // 5. Exécution atomique : libération chambre + génération facture FNE (avec TVA & Taxe de séjour configurées)
+    $invoice = DB::transaction(function () use (
+        $room,
+        $checkedInReservation,
+        $isHourlyStay,
+        $hours,
+        $days,
+        $roomCost,
+        $restoCost,
+        $extraServicesCost,
+        $activitiesCost,
+        $spacesCost,
+        $totalCost,
+        $lastPaymentMethod
+    ) {
+        DB::table('magnetic_cards')
             ->where('room_id', $room->id)
             ->where('is_active', 1)
-            ->latest('id')
-            ->first();
+            ->update(['is_active' => 0, 'updated_at' => now()]);
 
-        $isHourlyStay = ($activeCard && ($activeCard->stay_type ?? 'nightly') === 'hourly')
-            || ($checkedInReservation && ((int) $checkedInReservation->nights === 0 || str_contains((string) $checkedInReservation->special_requests, 'Passage Day-Use')));
-
-        if ($isHourlyStay) {
-            $hours         = $activeCard ? max(1, (int) ($activeCard->duration_hours ?? 2)) : 2;
-            $days          = 0;
-            $stayStartDate = $activeCard ? Carbon::parse($activeCard->created_at) : Carbon::parse($checkedInReservation->created_at);
-            $roomCost      = $checkedInReservation && (float) $checkedInReservation->total_amount > 0
-                ? (float) $checkedInReservation->total_amount
-                : (float) ($room->hourly_rate ?? 5000) * $hours;
-        } elseif ($checkedInReservation) {
-            $hours         = 0;
-            $days          = max(1, (int) $checkedInReservation->nights);
-            $stayStartDate = Carbon::parse($checkedInReservation->check_in_date)->setTime(14, 0, 0);
-            $roomCost      = $room->price_per_night * $days;
-        } else {
-            $hours         = 0;
-            $days          = $activeCard ? max(1, (int) ($activeCard->duration_days ?? 1)) : 1;
-            $stayStartDate = $activeCard ? Carbon::parse($activeCard->created_at) : now()->startOfDay();
-            $roomCost      = $room->price_per_night * $days;
-        }
-
-        // 2. Cumul de toutes les prestations rattachées à la chambre
-        $restoCost = Order::where('room_id', $room->id)
-            ->where(function ($q) {
-                $q->whereNotIn('status', ['paid', 'completed'])
-                  ->orWhereNull('status');
-            })
-            ->sum('total_amount');
-
-        $extraServicesCost = \App\Models\ExtraService::where('room_id', $room->id)
-            ->where('payment_status', 'unpaid')
-            ->sum('total_amount');
-
-        $activitiesCost = DB::table('activity_bookings')
-            ->where('room_id', $room->id)
-            ->where('payment_status', 'unpaid')
-            ->sum('total_amount');
-
-        $spacesCost = DB::table('space_bookings')
-            ->where('room_id', $room->id)
-            ->where('status', '!=', 'cancelled')
-            ->where('payment_status', '!=', 'paid')
-            ->selectRaw('COALESCE(SUM(total_amount - amount_paid), 0) as due')
-            ->value('due');
-
-        $totalCost = $roomCost + $restoCost + $extraServicesCost + $activitiesCost + (float) $spacesCost;
-
-        // 3. Vérification des règlements effectués
-        $reservationDeposit = $checkedInReservation ? (float) $checkedInReservation->deposit_paid : 0;
-
-        $cutoffDate = $checkedInReservation
-            ? Carbon::parse($checkedInReservation->created_at)->addSeconds(5)
-            : $stayStartDate->copy()->subMinutes(5);
-
-        $stayBillings = Billing::where('room_id', $room->id)
-            ->where('service_type', 'room_booking')
-            ->where('status', 'completed')
-            ->where('created_at', '>', $cutoffDate)
-            ->get();
-
-        $stayPayments = $stayBillings->sum('amount_paid');
-        $totalPaid    = $reservationDeposit + $stayPayments;
-        $remaining    = max(0, $totalCost - $totalPaid);
-
-        // 4. Verrouillage de sécurité si impayé
-        if ($remaining > 0) {
-            $resteFormate = number_format($remaining, 0, ',', ' ');
-            return back()->with('error', "Check-out bloqué : il reste un solde impayé de {$resteFormate} F sur la Chambre {$room->number}. Veuillez d'abord encaisser le règlement.");
-        }
-
-        $lastPaymentMethod = $stayBillings->last()?->payment_method ?? 'cash';
-
-        // 5. Exécution atomique : libération chambre + génération facture FNE (avec TVA & Taxe de séjour configurées)
-        $invoice = DB::transaction(function () use (
-            $room,
-            $checkedInReservation,
-            $isHourlyStay,
-            $hours,
-            $days,
-            $roomCost,
-            $restoCost,
-            $extraServicesCost,
-            $activitiesCost,
-            $spacesCost,
-            $totalCost,
-            $lastPaymentMethod
-        ) {
-            DB::table('magnetic_cards')
-                ->where('room_id', $room->id)
-                ->where('is_active', 1)
-                ->update(['is_active' => 0, 'updated_at' => now()]);
-
-            if ($checkedInReservation) {
-                $checkedInReservation->update(['status' => 'completed']);
-            }
-
-            $room->update(['status' => 'cleaning']);
-
-            // Paramètres fiscaux depuis /settings
-            $settings    = \App\Models\HotelSetting::current();
-            $vatRate     = (float) ($settings->vat_rate ?? 18);
-            $vatDivider  = 1 + ($vatRate / 100);
-            $taxCodes    = $vatRate > 0 ? ['TVA'] : ['EXO'];
-
-            // Taxe touristique par nuitée (exonérée de TVA)
-            $nightsCount = $isHourlyStay ? 0 : max(1, $days);
-            $touristTax  = round($nightsCount * (float) ($settings->tourist_tax_per_night ?? 0), 2);
-
-            // Montant HT et TVA calculés hors taxe touristique
-            $taxableTtc  = max(0, $totalCost - $touristTax);
-            $subtotalHt  = round($taxableTtc / $vatDivider, 2);
-            $taxAmount   = round($taxableTtc - $subtotalHt, 2);
-
-            $clientName  = $checkedInReservation?->customer?->full_name ?? "Client Chambre {$room->number}";
-            $clientPhone = $checkedInReservation?->customer?->phone ?? null;
-            $clientEmail = $checkedInReservation?->customer?->email ?? null;
-            $clientNcc   = $checkedInReservation?->customer?->ncc ?? null;
-
-            $invoice = Invoice::create([
-                'invoice_number' => 'FAC-' . now()->format('Ymd') . '-' . str_pad((string) random_int(1, 9999), 4, '0', STR_PAD_LEFT),
-                'reservation_id' => $checkedInReservation?->id,
-                'user_id'        => auth::id(),
-                'cashier_name'   => auth::user()?->name ?? 'Réception',
-                'client_name'    => $clientName,
-                'client_ncc'     => $clientNcc,
-                'client_phone'   => $clientPhone,
-                'client_email'   => $clientEmail,
-                'invoice_type'   => !empty($clientNcc) ? 'B2B' : 'B2C',
-                'subtotal_ht'    => $subtotalHt,
-                'tax_amount'     => $taxAmount,
-                'tourist_tax'    => $touristTax,
-                'total_ttc'      => $totalCost,
-                'payment_method' => $lastPaymentMethod,
-                'fne_status'     => 'pending',
+        if ($checkedInReservation) {
+            $checkedInReservation->update([
+                'status' => 'completed',
+                // Optionnel : si vous avez une colonne pour tracer la vraie date de départ :
+                // 'actual_check_out' => now(),
             ]);
+        }
 
-            // Ligne 1 : Hébergement
-            $roomTaxableTtc = max(0, $roomCost - $touristTax);
-            if ($roomTaxableTtc > 0) {
-                $qty         = $isHourlyStay ? $hours : $days;
-                $lineTotalHt = round($roomTaxableTtc / $vatDivider, 2);
-                $unitHt      = round($lineTotalHt / max(1, $qty), 2);
-                $label       = $isHourlyStay
-                    ? "Passage Chambre {$room->number} ({$hours}h)"
-                    : "Hébergement Chambre {$room->number} - " . strtoupper($room->type) . " ({$days} nuit(s))";
+        $room->update(['status' => 'cleaning']);
 
-                $invoice->items()->create([
-                    'code'          => 'CH-' . $room->number,
-                    'description'   => $label,
-                    'quantity'      => $qty,
-                    'unit_price_ht' => $unitHt,
-                    'discount'      => 0,
-                    'tax_codes'     => $taxCodes,
-                    'total_ht'      => $lineTotalHt,
-                ]);
-            }
+        // Paramètres fiscaux depuis /settings
+        $settings    = \App\Models\HotelSetting::current();
+        $vatRate     = (float) ($settings->vat_rate ?? 18);
+        $vatDivider  = 1 + ($vatRate / 100);
+        $taxCodes    = $vatRate > 0 ? ['TVA'] : ['EXO'];
 
-            // Ligne 2 : Taxe touristique / de séjour (si > 0)
-            if ($touristTax > 0) {
-                $invoice->items()->create([
-                    'code'          => 'TAX-SEJOUR',
-                    'description'   => "Taxe touristique / de séjour ({$nightsCount} nuit(s))",
-                    'quantity'      => $nightsCount,
-                    'unit_price_ht' => (float) $settings->tourist_tax_per_night,
-                    'discount'      => 0,
-                    'tax_codes'     => ['EXO'],
-                    'total_ht'      => $touristTax,
-                ]);
-            }
+        // Taxe touristique par nuitée (exonérée de TVA)
+        $nightsCount = $isHourlyStay ? 0 : max(1, $days);
+        $touristTax  = round($nightsCount * (float) ($settings->tourist_tax_per_night ?? 0), 2);
+
+        // Montant HT et TVA calculés hors taxe touristique
+        $taxableTtc  = max(0, $totalCost - $touristTax);
+        $subtotalHt  = round($taxableTtc / $vatDivider, 2);
+        $taxAmount   = round($taxableTtc - $subtotalHt, 2);
+
+        $clientName  = $checkedInReservation?->customer?->full_name ?? "Client Chambre {$room->number}";
+        $clientPhone = $checkedInReservation?->customer?->phone ?? null;
+        $clientEmail = $checkedInReservation?->customer?->email ?? null;
+        $clientNcc   = $checkedInReservation?->customer?->ncc ?? null;
+
+        $invoice = Invoice::create([
+            'invoice_number' => 'FAC-' . now()->format('Ymd') . '-' . str_pad((string) random_int(1, 9999), 4, '0', STR_PAD_LEFT),
+            'reservation_id' => $checkedInReservation?->id,
+            'user_id'        => auth::id(),
+            'cashier_name'   => auth::user()?->name ?? 'Réception',
+            'client_name'    => $clientName,
+            'client_ncc'     => $clientNcc,
+            'client_phone'   => $clientPhone,
+            'client_email'   => $clientEmail,
+            'invoice_type'   => !empty($clientNcc) ? 'B2B' : 'B2C',
+            'subtotal_ht'    => $subtotalHt,
+            'tax_amount'     => $taxAmount,
+            'tourist_tax'    => $touristTax,
+            'total_ttc'      => $totalCost,
+            'payment_method' => $lastPaymentMethod,
+            'fne_status'     => 'pending',
+        ]);
+
+        // Ligne 1 : Hébergement
+        $roomTaxableTtc = max(0, $roomCost - $touristTax);
+        if ($roomTaxableTtc > 0) {
+            $qty         = $isHourlyStay ? $hours : $days;
+            $lineTotalHt = round($roomTaxableTtc / $vatDivider, 2);
+            $unitHt      = round($lineTotalHt / max(1, $qty), 2);
+            $label       = $isHourlyStay
+                ? "Passage Chambre {$room->number} ({$hours}h)"
+                : "Hébergement Chambre {$room->number} - " . strtoupper($room->type) . " ({$days} nuit(s))";
+
+            $invoice->items()->create([
+                'code'          => 'CH-' . $room->number,
+                'description'   => $label,
+                'quantity'      => $qty,
+                'unit_price_ht' => $unitHt,
+                'discount'      => 0,
+                'tax_codes'     => $taxCodes,
+                'total_ht'      => $lineTotalHt,
+            ]);
+        }
+
+        // Ligne 2 : Taxe touristique / de séjour (si > 0)
+        if ($touristTax > 0) {
+            $invoice->items()->create([
+                'code'          => 'TAX-SEJOUR',
+                'description'   => "Taxe touristique / de séjour ({$nightsCount} nuit(s))",
+                'quantity'      => $nightsCount,
+                'unit_price_ht' => (float) $settings->tourist_tax_per_night,
+                'discount'      => 0,
+                'tax_codes'     => ['EXO'],
+                'total_ht'      => $touristTax,
+            ]);
+        }
 
             // Ligne 3 : Restauration & Bar
             if ($restoCost > 0) {
@@ -1320,7 +1348,6 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
                 ]);
             }
 
-            // Ligne 4 : Prestations annexes (Pressing, Loisirs, Salles)
             // Ligne 4 : Prestations annexes (Pressing, Loisirs, Salles)
             $otherExtrasTotal = $extraServicesCost + $activitiesCost + (float) $spacesCost;
             if ($otherExtrasTotal > 0) {
@@ -1346,7 +1373,7 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
             if ($certified->fne_status === 'certified') {
                 $fneMessage = " • Facture normalisée DGI émise : {$certified->fne_reference}.";
             }
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             CertifyInvoiceFneJob::dispatch($invoice);
             $fneMessage = " • Facture créée (certification DGI mise en file d'attente).";
         }

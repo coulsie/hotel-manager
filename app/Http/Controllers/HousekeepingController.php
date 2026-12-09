@@ -346,33 +346,29 @@ public function assignWeek(Request $request)
                 'updated_at'       => now(),
             ]);
 
-            // Imputation automatique dans le registre des dépenses si coût > 0
-            // Imputation automatique dans le registre des dépenses si coût > 0
+            // Imputation automatique dans le registre des dépenses (catégorie normalisée 'maintenance')
             if ($repairCost > 0 && \Illuminate\Support\Facades\Schema::hasTable('expenses')) {
-                $expenseData = [
-                    'description' => "Maintenance Chambre {$room->number} ({$techName}) : {$resNotes}",
-                    'amount'      => $repairCost,
-                    'created_at'  => now(),
-                    'updated_at'  => now(),
-                ];
-                if (\Illuminate\Support\Facades\Schema::hasColumn('expenses', 'voucher_number')) {
-                    $expenseData['voucher_number'] = 'DEP-' . now()->format('Ymd-His') . '-' . strtoupper(\Illuminate\Support\Str::random(4));
-                }
-                if (\Illuminate\Support\Facades\Schema::hasColumn('expenses', 'payment_method')) {
-                    $expenseData['payment_method'] = 'cash';
-                }
-                if (\Illuminate\Support\Facades\Schema::hasColumn('expenses', 'category')) {
-                    $expenseData['category'] = 'Maintenance & Réparations';
-                }
-                if (\Illuminate\Support\Facades\Schema::hasColumn('expenses', 'expense_date')) {
-                    $expenseData['expense_date'] = today()->toDateString();
-                }
-                if (\Illuminate\Support\Facades\Schema::hasColumn('expenses', 'user_id')) {
-                    $expenseData['user_id'] = Auth::id();
-                }
-                DB::table('expenses')->insert($expenseData);
-            }
+                $today      = today()->toDateString();
+                $countToday = DB::table('expenses')->whereDate('expense_date', $today)->count() + 1;
+                $voucher    = 'DEP-' . now()->format('Ymd') . '-' . str_pad((string) $countToday, 3, '0', STR_PAD_LEFT);
 
+                DB::table('expenses')->insert([
+                    'voucher_number' => $voucher,
+                    'category'       => 'maintenance',
+                    'description'    => "Maintenance Chambre {$room->number} ({$techName}) : {$resNotes}",
+                    'amount'         => $repairCost,
+                    'amount_ht'      => $repairCost,
+                    'vat_rate'       => 0,
+                    'vat_amount'     => 0,
+                    'payment_method' => 'Espèces',
+                    'beneficiary'    => $techName,
+                    'reference'      => "MAINT-CH{$room->number}",
+                    'user_id'        => Auth::id(),
+                    'expense_date'   => $today,
+                    'created_at'     => now(),
+                    'updated_at'     => now(),
+                ]);
+            }
         });
 
         $statusText = $nextStatus === 'available' ? 'remise Disponible immédiatement' : 'placée en attente de nettoyage';
@@ -380,8 +376,9 @@ public function assignWeek(Request $request)
     }
 
 
-    
-public function undoDailyClean(Room $room)
+
+
+    public function undoDailyClean(Room $room)
 {
     DB::transaction(function () use ($room) {
         // Supprimer l'enregistrement de recouche d'aujourd'hui pour cette chambre
@@ -408,68 +405,105 @@ public function undoDailyClean(Room $room)
 /**
  * Rapport & Audit des entretiens sur une période donnée (Enquête, qualité, performance)
  */
-public function report(Request $request)
-{
-    $dateFrom = $request->input('date_from', now()->startOfMonth()->toDateString());
-    $dateTo   = $request->input('date_to', now()->toDateString());
-    $roomId   = $request->input('room_id');
-    $agent    = $request->input('housekeeper_name');
-    $type     = $request->input('action_type');
+    public function report(Request $request)
+    {
+        $dateFrom = $request->input('date_from', now()->startOfMonth()->toDateString());
+        $dateTo   = $request->input('date_to', now()->toDateString());
+        $roomId   = $request->input('room_id');
+        $agent    = $request->input('housekeeper_name');
+        $type     = $request->input('action_type');
 
-    $rooms  = Room::orderBy('number')->get();
-    $agents = DB::table('housekeepers')->orderBy('full_name')->get();
+        $rooms  = Room::orderBy('number')->get();
+        $agents = DB::table('housekeepers')->orderBy('full_name')->get();
 
-    $query = DB::table('housekeeping_logs')
-        ->join('rooms', 'housekeeping_logs.room_id', '=', 'rooms.id')
-        ->leftJoin('users', 'housekeeping_logs.user_id', '=', 'users.id')
-        ->whereDate('housekeeping_logs.created_at', '>=', $dateFrom)
-        ->whereDate('housekeeping_logs.created_at', '<=', $dateTo)
-        ->select(
-            'housekeeping_logs.*',
-            'rooms.number as room_number',
-            'rooms.type as room_type',
-            'users.name as supervisor_name'
-        );
+        $query = DB::table('housekeeping_logs')
+            ->join('rooms', 'housekeeping_logs.room_id', '=', 'rooms.id')
+            ->leftJoin('users', 'housekeeping_logs.user_id', '=', 'users.id')
+            ->whereDate('housekeeping_logs.created_at', '>=', $dateFrom)
+            ->whereDate('housekeeping_logs.created_at', '<=', $dateTo)
+            ->select(
+                'housekeeping_logs.*',
+                'rooms.number as room_number',
+                'rooms.type as room_type',
+                'users.name as supervisor_name'
+            );
 
-    if (!empty($roomId)) {
-        $query->where('housekeeping_logs.room_id', $roomId);
+        if (!empty($roomId)) {
+            $query->where('housekeeping_logs.room_id', $roomId);
+        }
+        if (!empty($agent)) {
+            $query->where('housekeeping_logs.housekeeper_name', $agent);
+        }
+        if (!empty($type)) {
+            $query->where('housekeeping_logs.action_type', $type);
+        }
+
+        $logs = $query->orderByDesc('housekeeping_logs.created_at')->get();
+
+        // 1. Temps moyen de nettoyage par femme de chambre sur la période (en minutes)
+        $completedSchedules = DB::table('housekeeping_schedules')
+            ->join('housekeepers', 'housekeeping_schedules.housekeeper_id', '=', 'housekeepers.id')
+            ->where('housekeeping_schedules.status', 'done')
+            ->whereNotNull('housekeeping_schedules.completed_at')
+            ->whereBetween('housekeeping_schedules.work_date', [$dateFrom, $dateTo])
+            ->select('housekeepers.full_name', 'housekeeping_schedules.created_at', 'housekeeping_schedules.completed_at')
+            ->get()
+            ->groupBy('full_name');
+
+        // 2. Synthèse de performance par femme de chambre (nettoyages uniquement, hors techniciens)
+        $agentSummary = $logs->whereIn('action_type', ['checkout_clean', 'daily_stay_clean'])
+            ->whereNotNull('housekeeper_name')
+            ->groupBy('housekeeper_name')
+            ->map(function ($items, $name) use ($completedSchedules) {
+                $avgMinutes = null;
+                if (isset($completedSchedules[$name]) && $completedSchedules[$name]->isNotEmpty()) {
+                    $durations = $completedSchedules[$name]->map(function ($s) {
+                        $mins = Carbon::parse($s->created_at)->diffInMinutes(Carbon::parse($s->completed_at));
+                        return ($mins > 0 && $mins <= 480) ? $mins : null;
+                    })->filter();
+
+                    if ($durations->isNotEmpty()) {
+                        $avgMinutes = (int) round($durations->avg());
+                    }
+                }
+
+                return [
+                    'name'           => $name,
+                    'total'          => $items->count(),
+                    'checkout_clean' => $items->where('action_type', 'checkout_clean')->count(),
+                    'daily_clean'    => $items->where('action_type', 'daily_stay_clean')->count(),
+                    'avg_minutes'    => $avgMinutes,
+                ];
+            })
+            ->sortByDesc('total');
+
+        // 3. Historique consolidé des pannes et maintenances par chambre sur la période
+        $maintenanceSummary = $logs->whereIn('action_type', ['maintenance_report', 'maintenance_resolved'])
+            ->groupBy('room_number')
+            ->map(function ($items, $roomNumber) {
+                return [
+                    'room_number'    => $roomNumber,
+                    'room_type'      => $items->first()->room_type ?? '',
+                    'incidents_count' => $items->where('action_type', 'maintenance_report')->count(),
+                    'resolved_count' => $items->where('action_type', 'maintenance_resolved')->count(),
+                    'last_note'      => $items->first()->notes ?? '',
+                ];
+            })
+            ->sortByDesc('incidents_count');
+
+        return view('housekeeping.report', compact(
+            'logs',
+            'rooms',
+            'agents',
+            'agentSummary',
+            'maintenanceSummary',
+            'dateFrom',
+            'dateTo',
+            'roomId',
+            'agent',
+            'type'
+        ));
     }
-
-    if (!empty($agent)) {
-        $query->where('housekeeping_logs.housekeeper_name', $agent);
-    }
-
-    if (!empty($type)) {
-        $query->where('housekeeping_logs.action_type', $type);
-    }
-
-    $logs = $query->orderByDesc('housekeeping_logs.created_at')->get();
-
-    // Synthèse de performance par agent sur la période
-    $agentSummary = $logs->whereNotNull('housekeeper_name')
-        ->groupBy('housekeeper_name')
-        ->map(function ($items, $name) {
-            return [
-                'name'           => $name,
-                'total'          => $items->count(),
-                'checkout_clean' => $items->where('action_type', 'checkout_clean')->count(),
-                'daily_clean'    => $items->where('action_type', 'daily_stay_clean')->count(),
-            ];
-        })
-        ->sortByDesc('total');
-
-    return view('housekeeping.report', compact(
-        'logs',
-        'rooms',
-        'agents',
-        'agentSummary',
-        'dateFrom',
-        'dateTo',
-        'roomId',
-        'agent',
-        'type'
-    ));
-}
 
 
 
