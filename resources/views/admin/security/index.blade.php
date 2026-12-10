@@ -92,9 +92,11 @@
                             <td class="ps-4 fw-bold text-dark">{{ $u->name }}</td>
                             <td class="small text-muted">{{ $u->email }}</td>
                             <td>
-                                <span class="badge {{ $currentRole === 'admin' ? 'bg-danger' : 'bg-primary' }} rounded-pill px-3 py-1">
+                                
+                                <span class="badge {{ match($currentRole) { 'admin' => 'bg-danger', 'controleur' => 'bg-dark text-warning', default => 'bg-primary' } }} rounded-pill px-3 py-1">
                                     {{ strtoupper($currentRole ?: 'AUCUN') }}
                                 </span>
+
                             </td>
                             <td class="text-end pe-4">
                                 <form action="{{ route('admin.security.user.role', $u->id) }}" method="POST" class="d-inline-flex gap-2 align-items-center">

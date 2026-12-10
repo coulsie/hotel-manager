@@ -452,25 +452,29 @@
                     @endcanany
 
                     <!-- 5. CULTURE & BILLETTERIE -->
-                    @can('gerer_billetterie')
+                    @canany(['gerer_billetterie', 'scanner_billets'])
                     <div class="sidebar-section-badge" style="background: linear-gradient(135deg, #db2777 0%, #9333ea 100%);">
                         <i class="bi bi-music-note-beamed me-2 text-warning"></i><span>Culture & Billetterie</span>
                     </div>
 
+                    @can('gerer_billetterie')
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('bookings.shows.form') ? 'active' : '' }}" href="{{ route('bookings.shows.form') }}">
                             <span class="icon-pill bg-danger-subtle text-danger"><i class="bi bi-ticket-perforated-fill"></i></span>
                             <span>Émettre un Billet</span>
                         </a>
                     </li>
+                    @endcan
 
+                    @canany(['gerer_billetterie', 'scanner_billets'])
                     <li class="nav-item">
                         <a class="nav-link {{ Request::routeIs('tickets.scanner') ? 'active' : '' }}" href="{{ route('tickets.scanner') }}">
                             <span class="icon-pill" style="background:#f3e8ff; color:#7e22ce;"><i class="bi bi-qr-code-scan"></i></span>
                             <span>Contrôle d'Accès (Scan)</span>
                         </a>
                     </li>
-                    @endcan
+                    @endcanany
+                    @endcanany
 
                     <!-- 6. FINANCE, FNE & COMPTABILITÉ -->
                     @canany(['gerer_encours', 'voir_grand_livre', 'gerer_depenses', 'voir_rapport_z'])

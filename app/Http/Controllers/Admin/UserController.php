@@ -38,6 +38,7 @@ class UserController extends Controller
             'gerer_depenses'     => '💸 Dépenses & Petite Caisse',
             'voir_rapport_z'     => '🔐 Clôture Caisse (Rapport Z)',
             'gerer_billetterie'  => '🎟️ Émettre un Billet (Spectacles)',
+            'scanner_billets'    => '📷 Contrôle d\'Accès & Scan QR (Entrée Spectacle)',
             'gerer_rh'           => '👥 Planning RH, Pointage & Avances',
             'configurer_salles'  => '⚙️ Configuration (Salles, Concerts, Utilisateurs)',
         ];

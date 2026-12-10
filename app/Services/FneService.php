@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
+use Illuminate\Support\Facades\Auth;
+
 class FneService
 {
     protected HotelSetting $settings;
@@ -103,8 +105,8 @@ class FneService
         ]);
 
         $creditNote->invoice_number    = 'AV-' . now()->format('Ymd') . '-' . strtoupper(Str::random(5));
-        $creditNote->user_id           = auth()->id();
-        $creditNote->cashier_name      = auth()->user()?->name ?? 'Réception';
+        $creditNote->user_id           = auth::id();
+        $creditNote->cashier_name      = auth::user()?->name ?? 'Réception';
         $creditNote->is_credit_note    = true;
         $creditNote->parent_invoice_id = $originalInvoice->id;
         $creditNote->fne_status        = 'pending';
@@ -314,10 +316,10 @@ class FneService
             $description,
             $taxCodes
         ) {
-            $invoice = Invoice::create([
+                        $invoice = Invoice::create([
                 'invoice_number' => 'FAC-' . now()->format('Ymd') . '-' . str_pad((string) random_int(1, 9999), 4, '0', STR_PAD_LEFT),
-                'user_id'        => auth()->id(),
-                'cashier_name'   => auth()->user()?->name ?? 'Caisse',
+                'user_id'        => Auth::id(),
+                'cashier_name'   => Auth::user()?->name ?? 'Caisse',
                 'client_name'    => $clientName ?: 'Client Comptoir',
                 'client_ncc'     => $clientNcc,
                 'client_phone'   => $clientPhone,
@@ -349,5 +351,5 @@ class FneService
         return $this->certifyInvoice($invoice);
     }
 
-    
+
 }

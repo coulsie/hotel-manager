@@ -51,6 +51,8 @@ Route::middleware(['auth'])->group(function () {
     Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
     Route::post('/settings/test-fne', [SettingController::class, 'testFne'])->name('settings.test-fne');
     Route::get('/settings/backup/download', [SettingController::class, 'downloadBackup'])->name('settings.backup.download');
+    
+    Route::get('/settings/wifi-assistant', [SettingController::class, 'downloadWifiAssistant'])->name('settings.wifi-assistant');
 
     // Accueil / Tableau de bord
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');

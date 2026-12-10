@@ -53,23 +53,30 @@ class AuthController extends Controller
     /**
      * Déterminer la page d'accueil selon le rôle de l'employé.
      */
-    protected function redirectByRole($user)
+       /**
+     * Déterminer la page d'accueil selon l'URL demandée (QR Code) ou le rôle de l'employé.
+     */
+       /**
+     * Déterminer la page d'accueil selon l'URL demandée (QR Code) ou le rôle de l'employé.
+     */
+        protected function redirectByRole($user)
     {
-        if ($user->hasRole('gouvernante')) {
-            return redirect()->route('housekeeping.index');
+        $defaultUrl = route('dashboard');
+
+        if ($user->hasRole('controleur')) {
+            $defaultUrl = route('tickets.scanner');
+        } elseif ($user->hasRole('gouvernante')) {
+            $defaultUrl = route('housekeeping.index');
+        } elseif ($user->hasRole('restauration')) {
+            $defaultUrl = route('orders.create');
+        } elseif ($user->hasRole('receptionniste')) {
+            $defaultUrl = route('reservations.rack');
         }
 
-        if ($user->hasRole('restauration')) {
-            return redirect()->route('orders.create');
-        }
-
-        if ($user->hasRole('receptionniste')) {
-            return redirect()->route('reservations.rack');
-        }
-
-        // Par défaut (admin / direction) : Tableau de bord KPIs
-        return redirect()->route('dashboard');
+        return redirect()->intended($defaultUrl);
     }
+
+
 
     /**
      * Déconnecter l'utilisateur.

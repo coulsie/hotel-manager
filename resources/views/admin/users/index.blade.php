@@ -117,9 +117,11 @@
                     $roleBadge = match($role->name) {
                         'admin'          => 'bg-danger',
                         'receptionniste' => 'bg-primary',
+                        'controleur'     => 'bg-dark text-warning',
                         default          => 'bg-success',
                     };
                 @endphp
+
                 <div class="col-md-4">
                     <form action="{{ route('admin.users.roles.permissions', $role->id) }}" method="POST" class="card border-0 shadow-sm rounded-4 h-100">
                         @csrf
@@ -179,12 +181,13 @@
                     @php
                         $roleName = $employee->roles->first()->name ?? 'Aucun';
                         $roleLower = strtolower($roleName);
-                        $avatarBg = 'linear-gradient(135deg, #10b981 0%, #059669 100%)';
-                        if ($roleLower === 'admin') {
-                            $avatarBg = 'linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)';
-                        } elseif ($roleLower === 'receptionniste') {
-                            $avatarBg = 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)';
-                        }
+                        $avatarBg = match($roleLower) {
+                            'admin'          => 'linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)',
+                            'receptionniste' => 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                            'gouvernante'    => 'linear-gradient(135deg, #0d9488 0%, #0f766e 100%)',
+                            'controleur'     => 'linear-gradient(135deg, #7c3aed 0%, #4c1d95 100%)',
+                            default          => 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                        };
                     @endphp
                     <tr>
                         <td class="ps-4">
@@ -207,12 +210,21 @@
                                 <span class="badge bg-primary px-3 py-2 rounded-pill fw-bold text-uppercase shadow-sm">
                                     <i class="bi bi-door-open-fill me-1"></i> Réception
                                 </span>
+                            @elseif($roleLower === 'gouvernante')
+                                <span class="badge bg-info text-dark px-3 py-2 rounded-pill fw-bold text-uppercase shadow-sm">
+                                    <i class="bi bi-stars me-1"></i> Gouvernante
+                                </span>
+                            @elseif($roleLower === 'controleur')
+                                <span class="badge bg-dark text-warning px-3 py-2 rounded-pill fw-bold text-uppercase shadow-sm">
+                                    <i class="bi bi-qr-code-scan me-1"></i> Contrôleur Billets
+                                </span>
                             @else
                                 <span class="badge bg-success px-3 py-2 rounded-pill fw-bold text-uppercase shadow-sm">
                                     <i class="bi bi-cup-hot-fill me-1"></i> Restauration
                                 </span>
                             @endif
                         </td>
+
                         <td class="text-end pe-4 text-nowrap">
                             <button type="button" class="btn btn-sm btn-warning text-dark rounded-pill px-3 fw-bold shadow-sm"
                                     data-bs-toggle="modal"
@@ -306,8 +318,46 @@
         </div>
     </div>
 </div>
+                    <!-- Saisie Mot de passe (Conditionnel) -->
+                    <div class="mb-3">
+                        <label for="modal_password" class="form-label fw-bold text-dark small text-uppercase" id="pass-label">Mot de Passe</label>
+                        <input type="password" class="form-control border-primary-subtle" id="modal_password" name="password" placeholder="Minimum 6 caractères" required>
+                    </div>
 
-<!-- Modale de Réinitialisation de Mot de Passe -->
+                    <!-- Sélection du Rôle / Service (Dynamique depuis $roles) -->
+                    <div class="mb-2">
+                        <label for="modal_role" class="form-label fw-bold text-dark small text-uppercase">Rôle / Affectation</label>
+                        <select class="form-select fw-semibold border-primary-subtle" id="modal_role" name="role" required>
+                            <option value="" disabled selected>-- Choisir un rôle --</option>
+                            @foreach($roles as $role)
+                                @php
+                                    $roleLabel = match(strtolower($role->name)) {
+                                        'admin'          => 'Administrateur (Accès Total)',
+                                        'receptionniste' => 'Réceptionniste (Chambres & Facturation)',
+                                        'restauration'   => 'Restauration & Bar',
+                                        'gouvernante'    => 'Gouvernante / Ménage',
+                                        'controleur'     => 'Contrôleur Billets (Scan QR)',
+                                        default          => ucfirst($role->name),
+                                    };
+                                @endphp
+                                <option value="{{ $role->name }}">{{ $roleLabel }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-0 bg-white px-4 py-3">
+                    <button type="button" class="btn btn-light rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" id="btn-submit-text" class="btn btn-success px-4 rounded-pill fw-bold">Créer le compte</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ===================================================================== -->
+<!-- 4. MODALE DE RÉINITIALISATION DE MOT DE PASSE                          -->
+<!-- ===================================================================== -->
 <div class="modal fade" id="resetPasswordModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <form id="resetPasswordForm" method="POST" class="modal-content rounded-4 border-0 shadow">
@@ -340,96 +390,81 @@
 </div>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const resetModal = document.getElementById('resetPasswordModal');
-        if (resetModal) {
-            resetModal.addEventListener('show.bs.modal', function (event) {
-                const button = event.relatedTarget;
-                const userId = button.getAttribute('data-user-id');
-                const userName = button.getAttribute('data-user-name');
-
-                document.getElementById('resetUserName').textContent = userName;
-                document.getElementById('resetPasswordForm').action = `/admin/users/${userId}/reset-password`;
-            });
-        }
-    });
-</script>
-
-
-{{-- CONSERVEZ VOTRE BLOC <script> ... </script>@endsection EXISTANT CI-DESSOUS --}}
-
-<!-- INJECTION DU SCRIPT VISUEL SANS INTERFÉRENCE AVEC LE COMPILATEUR BLADE -->
-
-<!-- LOGIQUE JAVASCRIPT DE COMMUTATION DES HABILITATIONS CORRIGÉE -->
-<!-- LOGIQUE DE CONFIGURATION AUTOMATIQUE COMPATIBLE VITE & BOOTSTRAP 5 -->
-<script>
 document.addEventListener('DOMContentLoaded', function () {
-    var modalElement = document.getElementById('employeeModal');
-    if (!modalElement) return;
+    // 1. Gestion de la modale Création / Modification d'employé
+    const modalElement = document.getElementById('employeeModal');
+    if (modalElement) {
+        modalElement.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            if (!button) return;
 
-    // Cet événement se déclenche AUTOMATIQUEMENT dès que la modale commence à s'ouvrir
-    modalElement.addEventListener('show.bs.modal', function (event) {
-        // Le bouton qui a déclenché l'ouverture
-        var button = event.relatedTarget;
-        if (!button) return;
+            const mode          = button.getAttribute('data-mode');
+            const form          = document.getElementById('employeeForm');
+            const label         = document.getElementById('employeeModalLabel');
+            const method        = document.getElementById('method-container');
+            const submitBtn     = document.getElementById('btn-submit-text');
+            const passLabel     = document.getElementById('pass-label');
+            const inputName     = document.getElementById('modal_name');
+            const inputEmail    = document.getElementById('modal_email');
+            const inputPassword = document.getElementById('modal_password');
+            const inputRole     = document.getElementById('modal_role');
 
-        // Extraction des attributs de données du bouton
-        var mode = button.getAttribute('data-mode');
+            if (mode === 'edit') {
+                const employeeData = JSON.parse(button.getAttribute('data-employee'));
+                const currentRole  = button.getAttribute('data-role') || '';
 
-        var form = document.getElementById('employeeForm');
-        var label = document.getElementById('employeeModalLabel');
-        var method = document.getElementById('method-container');
-        var submitBtn = document.getElementById('btn-submit-text');
-        var passLabel = document.getElementById('pass-label');
+                if (label) label.innerHTML = '<i class="bi bi-shield-exclamation text-warning me-2"></i>Modifier les droits de : ' + employeeData.name;
+                if (submitBtn) {
+                    submitBtn.textContent = "Mettre à jour les droits";
+                    submitBtn.className   = "btn btn-warning px-4 rounded-pill fw-bold text-dark";
+                }
+                if (passLabel) passLabel.textContent = "Changer le Mot de Passe (Laissez vide pour conserver)";
+                if (form) form.action = "{{ url('admin/users') }}/" + employeeData.id;
+                if (method) method.innerHTML = '<input type="hidden" name="_method" value="PUT">';
 
-        var inputName = document.getElementById('modal_name');
-        var inputEmail = document.getElementById('modal_email');
-        var inputPassword = document.getElementById('modal_password');
-        var inputRole = document.getElementById('modal_role');
+                if (inputName) inputName.value   = employeeData.name;
+                if (inputEmail) inputEmail.value = employeeData.email;
+                if (inputPassword) {
+                    inputPassword.value    = '';
+                    inputPassword.required = false;
+                }
+                if (inputRole) inputRole.value = currentRole;
+            } else {
+                if (label) label.innerHTML = '<i class="bi bi-person-plus text-success me-2"></i>Créer un nouveau compte personnel';
+                if (submitBtn) {
+                    submitBtn.textContent = "Créer le compte";
+                    submitBtn.className   = "btn btn-success px-4 rounded-pill fw-bold";
+                }
+                if (passLabel) passLabel.textContent = "Mot de Passe";
+                if (form) form.action = "{{ route('admin.users.store') }}";
+                if (method) method.innerHTML = '';
 
-        if (mode === 'edit') {
-            // --- MODE MODIFICATION ---
-            var employeeData = JSON.parse(button.getAttribute('data-employee'));
-            var currentRole = button.getAttribute('data-role') || '';
-
-            if (label) label.innerHTML = '<i class="bi bi-shield-exclamation text-warning me-2"></i>Modifier les droits de : ' + employeeData.name;
-            if (submitBtn) {
-                submitBtn.textContent = "Mettre à jour les droits";
-                submitBtn.className = "btn btn-warning px-4 rounded-pill fw-bold text-dark";
+                if (inputName) inputName.value   = '';
+                if (inputEmail) inputEmail.value = '';
+                if (inputPassword) {
+                    inputPassword.value    = '';
+                    inputPassword.required = true;
+                }
+                if (inputRole) inputRole.selectedIndex = 0;
             }
-            if (passLabel) passLabel.textContent = "Changer le Mot de Passe (Laissez vide pour conserver)";
-            if (form) form.action = "{{ url('admin/users') }}/" + employeeData.id;
-            if (method) method.innerHTML = '<input type="hidden" name="_method" value="PUT">';
+        });
+    }
 
-            if (inputName) inputName.value = employeeData.name;
-            if (inputEmail) inputEmail.value = employeeData.email;
-            if (inputPassword) {
-                inputPassword.value = '';
-                inputPassword.required = false;
-            }
-            if (inputRole) inputRole.value = currentRole;
-        } else {
-            // --- MODE CRÉATION ---
-            if (label) label.innerHTML = '<i class="bi bi-person-plus text-success me-2"></i>Créer un nouveau compte personnel';
-            if (submitBtn) {
-                submitBtn.textContent = "Créer le compte";
-                submitBtn.className = "btn btn-success px-4 rounded-pill fw-bold";
-            }
-            if (passLabel) passLabel.textContent = "Mot de Passe";
-            if (form) form.action = "{{ route('admin.users.store') }}";
-            if (method) method.innerHTML = '';
+    // 2. Gestion de la modale Réinitialisation de mot de passe
+    const resetModal = document.getElementById('resetPasswordModal');
+    if (resetModal) {
+        resetModal.addEventListener('show.bs.modal', function (event) {
+            const button   = event.relatedTarget;
+            const userId   = button.getAttribute('data-user-id');
+            const userName = button.getAttribute('data-user-name');
 
-            if (inputName) inputName.value = '';
-            if (inputEmail) inputEmail.value = '';
-            if (inputPassword) {
-                inputPassword.value = '';
-                inputPassword.required = true;
-            }
-            if (inputRole) inputRole.selectedIndex = 0;
-        }
-    });
+            document.getElementById('resetUserName').textContent  = userName;
+            document.getElementById('resetPasswordForm').action = "{{ url('admin/users') }}/" + userId + "/reset-password";
+        });
+    }
 });
 </script>
 @endsection
+
 
 

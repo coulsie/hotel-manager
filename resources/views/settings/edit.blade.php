@@ -421,6 +421,77 @@
         </div>
     </div>
 
+  <!-- 5. Accès Smartphones & Tablettes (Wi-Fi de l'Hôtel) -->
+<div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
+    <div class="card-header bg-primary text-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0">
+            <i class="bi bi-wifi me-2"></i>5. Accès Smartphones & Tablettes (Wi-Fi de l'Hôtel)
+        </h6>
+        <span class="badge bg-white text-primary rounded-pill px-3 fw-bold">
+            IP Serveur : {{ $localIp }}
+        </span>
+    </div>
+    <div class="card-body">
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-7">
+                <p class="small text-muted mb-3">
+                    Permet aux réceptionnistes, serveurs, gouvernantes et contrôleurs de billets d'accéder à <strong>{{ $setting->hotel_name }}</strong> depuis leur smartphone ou tablette connecté au même Wi-Fi.
+                    <br><span class="text-dark fw-semibold"><i class="bi bi-shield-lock text-success me-1"></i>Chaque appareil devra saisir son identifiant et son mot de passe.</span>
+                </p>
+
+                <div class="mb-2">
+                    <label class="form-label small fw-bold mb-1">1. Lien Général (Réception, Restaurant, Ménage)</label>
+                    <div class="input-group input-group-sm">
+                        <input type="text" id="wifiMobileUrl" class="form-control font-monospace bg-light" value="{{ $mobileUrl }}" readonly>
+                        <button class="btn btn-outline-primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('wifiMobileUrl').value); alert('Lien général copié !');">
+                            <i class="bi bi-clipboard"></i> Copier
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold mb-1">2. Lien Direct Contrôle des Billets (Spectacles)</label>
+                    <div class="input-group input-group-sm">
+                        <input type="text" id="wifiScannerUrl" class="form-control font-monospace bg-light" value="{{ $scannerUrl }}" readonly>
+                        <button class="btn btn-outline-primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('wifiScannerUrl').value); alert('Lien scanner copié !');">
+                            <i class="bi bi-clipboard"></i> Copier
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-2 px-3 rounded-3 bg-light border d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="small text-muted">
+                        <i class="bi bi-info-circle text-primary me-1"></i> Première installation sur ce PC Windows ?
+                    </div>
+                    <a href="{{ route('settings.wifi-assistant') }}" class="btn btn-sm btn-dark rounded-pill fw-semibold">
+                        <i class="bi bi-download text-warning me-1"></i> Télécharger l'assistant Wi-Fi (.bat)
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="row g-2 text-center">
+                    <div class="col-6">
+                        <div class="p-2 border rounded-3 bg-white shadow-sm">
+                            <img src="{{ route('qr.generate', ['text' => $mobileUrl]) }}" alt="QR Connexion Générale" class="img-fluid mb-1" style="max-height: 120px;">
+                            <div class="fw-bold small">Application Complète</div>
+                            <div class="text-muted" style="font-size: 0.72rem;">Tous services</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 border rounded-3 bg-white shadow-sm">
+                            <img src="{{ route('qr.generate', ['text' => $scannerUrl]) }}" alt="QR Scanner Billets" class="img-fluid mb-1" style="max-height: 120px;">
+                            <div class="fw-bold small">Scanner Billets</div>
+                            <div class="text-muted" style="font-size: 0.72rem;">Entrée spectacle</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
 
     {{-- Section Archivage & Sauvegarde + Enregistrement --}}
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-5">

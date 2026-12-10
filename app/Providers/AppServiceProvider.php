@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\HotelSetting;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -17,6 +18,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // 0. Adaptation dynamique de l'URL (localhost sur PC / IP Wi-Fi sur smartphones & tablettes)
+        if (!app()->runningInConsole() && request()->getHost()) {
+            URL::forceRootUrl(request()->getSchemeAndHttpHost());
+        }
+
         // 1. Partage global des paramètres de l'établissement ($hotelSetting) dans toutes les vues Blade
         View::composer('*', function ($view) {
             static $sharedSetting = null;

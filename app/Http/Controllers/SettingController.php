@@ -13,18 +13,14 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class SettingController extends Controller
 {
     /**
      * Affiche la page des paramètres de l'hôtel.
      */
-    public function edit(): View
-    {
-        $setting = HotelSetting::current();
 
-        return view('settings.edit', compact('setting'));
-    }
 
     /**
      * Met à jour les paramètres de l'hôtel.
@@ -142,4 +138,65 @@ class SettingController extends Controller
 
         return response()->download($latestZip->getRealPath(), $latestZip->getFilename());
     }
+
+
+
+
+public function edit()
+{
+    $setting = \App\Models\HotelSetting::current();
+
+    // Détection automatique de l'IP locale du serveur sur le Wi-Fi de l'hôtel
+    $localIp = gethostbyname(gethostname());
+    if ($localIp === '127.0.0.1' || !filter_var($localIp, FILTER_VALIDATE_IP)) {
+        $localIp = request()->server('SERVER_ADDR') ?? '127.0.0.1';
+    }
+
+    $port       = request()->getPort();
+    $scheme     = request()->isSecure() ? 'https' : 'http';
+    $portSuffix = ($port && !in_array((int) $port, [80, 443], true)) ? ":{$port}" : '';
+
+    $mobileUrl  = "{$scheme}://{$localIp}{$portSuffix}";
+    $scannerUrl = "{$mobileUrl}/tickets/scanner";
+
+    return view('settings.edit', compact('setting', 'localIp', 'mobileUrl', 'scannerUrl'));
+}
+
+
+public function downloadWifiAssistant(): Response
+{
+    $projectPath = base_path();
+    $port = request()->getPort() ?: 8000;
+    if (in_array((int) $port, [80, 443], true)) {
+        $port = 8000;
+    }
+
+        $batContent = "\r\n@echo off\r\n"
+        . "title Activation Wi-Fi Local - Hotel Manager\r\n"
+        . "color 0B\r\n"
+        . "echo ========================================================\r\n"
+        . "echo   CONFIGURATION RESEAU WI-FI HOTEL (SMARTPHONES/TABLETTES)\r\n"
+        . "echo ========================================================\r\n"
+        . "echo.\r\n"
+        . "echo 1. Ouverture des ports 80, 443 et {$port} dans le Pare-feu Windows...\r\n"
+        . "netsh advfirewall firewall add rule name=\"HotelManager HTTP 80\" dir=in action=allow protocol=TCP localport=80 >nul 2>&1\r\n"
+        . "netsh advfirewall firewall add rule name=\"HotelManager HTTPS 443\" dir=in action=allow protocol=TCP localport=443 >nul 2>&1\r\n"
+        . "netsh advfirewall firewall add rule name=\"HotelManager Laravel {$port}\" dir=in action=allow protocol=TCP localport={$port} >nul 2>&1\r\n"
+        . "echo    [OK] Pare-feu configure.\r\n"
+        . "echo.\r\n"
+        . "echo 2. Demarrage du serveur accessible sur le Wi-Fi de l'hotel...\r\n"
+        . "cd /d \"{$projectPath}\"\r\n"
+        . "php artisan serve --host=0.0.0.0 --port={$port}\r\n"
+        . "pause\r\n";
+
+    // Nettoyage de sécurité contre tout caractère BOM UTF-8
+    $batContent = ltrim($batContent, "\xEF\xBB\xBF");
+
+    return response($batContent, 200, [
+        'Content-Type'        => 'application/octet-stream',
+        'Content-Disposition' => 'attachment; filename="activer_acces_wifi_hotel.bat"',
+    ]);
+
+}
+
 }
