@@ -163,6 +163,7 @@ namespace App\Models{
  * @property string $title
  * @property string|null $description
  * @property string $performance_date
+ * @property int $is_archived
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ShowBooking> $bookings
@@ -176,6 +177,7 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Event whereCreatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Event whereDescription($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Event whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Event whereIsArchived($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Event wherePerformanceDate($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Event whereShowId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Event whereTitle($value)
@@ -257,6 +259,7 @@ namespace App\Models{
  * @property string|null $rccm
  * @property numeric $vat_rate
  * @property numeric $tourist_tax_per_night
+ * @property int $ticket_retention_days
  * @property array<array-key, mixed>|null $bank_accounts
  * @property bool $fne_enabled
  * @property string $fne_mode
@@ -296,6 +299,7 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting wherePaymentSiteId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting wherePhones($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereRccm($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereTicketRetentionDays($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereTouristTaxPerNight($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereVatRate($value)
@@ -547,12 +551,16 @@ namespace App\Models{
  * @property int $id
  * @property int $customer_id
  * @property int $room_id
+ * @property int|null $company_id
+ * @property int|null $referrer_id
  * @property \Illuminate\Support\Carbon $check_in_date
  * @property \Illuminate\Support\Carbon $check_out_date
  * @property int $nights
  * @property numeric $total_amount
  * @property numeric $deposit_paid
  * @property string $status
+ * @property string|null $corporate_settled_at
+ * @property int|null $corporate_billing_id
  * @property string|null $reminder_sent_at
  * @property string|null $provenance
  * @property string|null $destination
@@ -566,6 +574,9 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation query()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereCheckInDate($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereCheckOutDate($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereCompanyId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereCorporateBillingId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereCorporateSettledAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereCreatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereCustomerId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereDepositPaid($value)
@@ -573,6 +584,7 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereNights($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereProvenance($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereReferrerId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereReminderSentAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereRoomId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Reservation whereSpecialRequests($value)
@@ -793,10 +805,12 @@ namespace App\Models{
 namespace App\Models{
 /**
  * @property int $id
+ * @property string|null $matricule
  * @property string $name
  * @property string $email
  * @property \Illuminate\Support\Carbon|null $email_verified_at
  * @property string $password
+ * @property int $must_change_password
  * @property string|null $remember_token
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
@@ -821,6 +835,8 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereEmail($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereEmailVerifiedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereMatricule($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereMustChangePassword($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereName($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|User wherePassword($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereRememberToken($value)

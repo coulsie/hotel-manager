@@ -3,7 +3,7 @@
 @section('title', 'Gestion des Habilitations - ' . ($hotelSetting?->hotel_name ?? 'Hotel Manager'))
 
 @section('content')
-<!-- En-tête de la page -->
+  <!-- En-tête de la page -->
 <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-2 pb-3 mb-4 border-bottom">
     <div>
         <h1 class="h2 fw-bold text-dark mb-0">
@@ -16,10 +16,35 @@
     </button>
 </div>
 
+@php
+    $resetRequests = $employees->where('password_reset_requested', true);
+@endphp
+
+@if($resetRequests->count() > 0)
+    <div class="alert alert-danger border-0 shadow-sm rounded-4 mb-4 p-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="d-flex align-items-center">
+            <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
+            <div>
+                <strong class="d-block">Demande(s) de réinitialisation de mot de passe en attente ({{ $resetRequests->count() }})</strong>
+                <span class="small">
+                    Agent(s) concerné(s) : <strong>{{ $resetRequests->pluck('name')->implode(', ') }}</strong> — Cliquez sur le bouton rouge <strong>Réinitialiser (Matricule)</strong> dans le tableau ci-dessous.
+                </span>
+            </div>
+        </div>
+    </div>
+@endif
+
 @if(session('success'))
     <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm rounded-4 mb-4 p-3" role="alert" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white;">
         <i class="bi bi-check-circle-fill me-2 fs-5"></i><strong>{{ session('success') }}</strong>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+@endif
+
+@if(session('error'))
+    <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-4 mb-4 p-3" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i><strong>{{ session('error') }}</strong>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 @endif
 
@@ -38,6 +63,10 @@
     $countReception = $employees->filter(fn($e) => strtolower($e->roles->first()->name ?? '') === 'receptionniste')->count();
     $countResto     = $employees->filter(fn($e) => !in_array(strtolower($e->roles->first()->name ?? ''), ['admin', 'receptionniste', '']))->count();
 @endphp
+
+<!-- ===================================================================== -->
+<!-- 1. CARTES DE SYNTHÈSE DES EFFECTIFS (DÉGRADÉS ÉCLATANTS)              -->
+<!-- ===================================================================== -->
 
 <!-- ===================================================================== -->
 <!-- 1. CARTES DE SYNTHÈSE DES EFFECTIFS (DÉGRADÉS ÉCLATANTS)              -->
@@ -195,7 +224,11 @@
                                 <div class="rounded-circle text-white fw-bold d-flex align-items-center justify-content-center shadow-sm flex-shrink-0" style="width: 40px; height: 40px; background: {{ $avatarBg }};">
                                     {{ strtoupper(substr($employee->name, 0, 1)) }}
                                 </div>
-                                <div class="fw-bold text-dark fs-6">{{ $employee->name }}</div>
+                                <div>
+                                    <div class="fw-bold text-dark fs-6">{{ $employee->name }}</div>
+                                    <span class="badge bg-light text-dark border font-monospace small">{{ $employee->matricule ?? 'Sans matricule' }}</span>
+                                </div>
+
                             </div>
                         </td>
                         <td class="text-secondary fw-medium">
@@ -235,15 +268,15 @@
                                 <i class="bi bi-gear-fill me-1"></i> Habilitations
                             </button>
 
-                            <button type="button"
-                                    class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold ms-1"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#resetPasswordModal"
-                                    data-user-id="{{ $employee->id }}"
-                                    data-user-name="{{ $employee->name }}"
-                                    title="Réinitialiser le mot de passe">
-                                <i class="bi bi-key-fill me-1"></i> Mot de passe
-                            </button>
+                           <form action="{{ route('admin.users.reset.password', $employee->id) }}" method="POST" class="d-inline"
+                                onsubmit="return confirm('Réinitialiser le mot de passe de {{ $employee->name }} à son matricule ({{ $employee->matricule }}) ?');">
+                                @csrf
+                                <button type="submit" class="btn btn-sm {{ $employee->password_reset_requested ? 'btn-danger fw-bold' : 'btn-outline-warning text-dark fw-semibold' }} rounded-pill px-3 ms-1">
+                                    <i class="bi bi-arrow-counterclockwise me-1"></i> Réinitialiser (Matricule)
+                                </button>
+                            </form>
+
+
                         </td>
 
                     </tr>
@@ -279,30 +312,43 @@
                 <div id="method-container"></div>
 
                 <div class="modal-body p-4" style="background-color: #f8fafc;">
+                    <!-- Saisie Matricule -->
+                    <div class="mb-3">
+                        <label for="modal_matricule" class="form-label fw-bold text-dark small text-uppercase">Matricule Agent *</label>
+                        <input type="text" class="form-control fw-bold font-monospace border-primary-subtle" id="modal_matricule" name="matricule" placeholder="Ex: MAT-001" required>
+                        <div class="form-text text-primary small mt-1" id="matricule-help">
+                            <i class="bi bi-info-circle-fill me-1"></i>Le matricule servira automatiquement de <strong>1er mot de passe</strong> (modification obligatoire à la 1ère connexion).
+                        </div>
+                    </div>
+
                     <!-- Saisie Nom -->
                     <div class="mb-3">
-                        <label for="modal_name" class="form-label fw-bold text-dark small text-uppercase">Nom Complet</label>
+                        <label for="modal_name" class="form-label fw-bold text-dark small text-uppercase">Nom Complet *</label>
                         <input type="text" class="form-control fw-semibold border-primary-subtle" id="modal_name" name="name" placeholder="Ex: Koffi Emmanuel" required>
                     </div>
 
                     <!-- Saisie Email -->
                     <div class="mb-3">
-                        <label for="modal_email" class="form-label fw-bold text-dark small text-uppercase">Adresse Email</label>
+                        <label for="modal_email" class="form-label fw-bold text-dark small text-uppercase">Adresse Email *</label>
                         <input type="email" class="form-control border-primary-subtle" id="modal_email" name="email" placeholder="Ex: e.koffi@hotel.com" required>
                     </div>
 
-                    <!-- Saisie Mot de passe (Conditionnel) -->
-                    <div class="mb-3">
-                        <label for="modal_password" class="form-label fw-bold text-dark small text-uppercase" id="pass-label">Mot de Passe</label>
-                        <input type="password" class="form-control border-primary-subtle" id="modal_password" name="password" placeholder="Minimum 6 caractères">
-                    </div>
-
-                    <!-- Choix du Rôle (Table: roles via Spatie) -->
+                    <!-- Sélection du Rôle / Service -->
                     <div class="mb-0">
-                        <label for="modal_role" class="form-label fw-bold text-dark small text-uppercase">Rôle & Droits Applicatifs</label>
+                        <label for="modal_role" class="form-label fw-bold text-dark small text-uppercase">Rôle & Droits Applicatifs *</label>
                         <select class="form-select fw-bold text-primary border-primary-subtle" id="modal_role" name="role" required>
                             @foreach($roles as $role)
-                                <option value="{{ $role->name }}">{{ strtoupper($role->name) }}</option>
+                                @php
+                                    $roleLabel = match(strtolower($role->name)) {
+                                        'admin'          => 'Administrateur (Accès Total)',
+                                        'receptionniste' => 'Réceptionniste (Chambres & Facturation)',
+                                        'restauration'   => 'Restauration & Bar',
+                                        'gouvernante'    => 'Gouvernante / Ménage',
+                                        'controleur'     => 'Contrôleur Billets (Scan QR)',
+                                        default          => strtoupper($role->name),
+                                    };
+                                @endphp
+                                <option value="{{ $role->name }}">{{ $roleLabel }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -313,42 +359,6 @@
                     <button type="submit" class="btn text-white px-4 rounded-pill fw-bold shadow-sm" id="btn-submit-text" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border: none;">
                         <i class="bi bi-check-lg me-1"></i>Enregistrer
                     </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-                    <!-- Saisie Mot de passe (Conditionnel) -->
-                    <div class="mb-3">
-                        <label for="modal_password" class="form-label fw-bold text-dark small text-uppercase" id="pass-label">Mot de Passe</label>
-                        <input type="password" class="form-control border-primary-subtle" id="modal_password" name="password" placeholder="Minimum 6 caractères" required>
-                    </div>
-
-                    <!-- Sélection du Rôle / Service (Dynamique depuis $roles) -->
-                    <div class="mb-2">
-                        <label for="modal_role" class="form-label fw-bold text-dark small text-uppercase">Rôle / Affectation</label>
-                        <select class="form-select fw-semibold border-primary-subtle" id="modal_role" name="role" required>
-                            <option value="" disabled selected>-- Choisir un rôle --</option>
-                            @foreach($roles as $role)
-                                @php
-                                    $roleLabel = match(strtolower($role->name)) {
-                                        'admin'          => 'Administrateur (Accès Total)',
-                                        'receptionniste' => 'Réceptionniste (Chambres & Facturation)',
-                                        'restauration'   => 'Restauration & Bar',
-                                        'gouvernante'    => 'Gouvernante / Ménage',
-                                        'controleur'     => 'Contrôleur Billets (Scan QR)',
-                                        default          => ucfirst($role->name),
-                                    };
-                                @endphp
-                                <option value="{{ $role->name }}">{{ $roleLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="modal-footer border-0 bg-white px-4 py-3">
-                    <button type="button" class="btn btn-light rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">Annuler</button>
-                    <button type="submit" id="btn-submit-text" class="btn btn-success px-4 rounded-pill fw-bold">Créer le compte</button>
                 </div>
             </form>
         </div>
@@ -370,7 +380,7 @@
             </div>
             <div class="modal-body p-4">
                 <p class="small text-muted mb-3">
-                    Définir un nouveau mot de passe pour : <strong id="resetUserName" class="text-dark"></strong>
+                    Définir un nouveau mot de passe provisoire pour : <strong id="resetUserName" class="text-dark"></strong>
                 </p>
                 <div class="mb-3">
                     <label class="form-label fw-bold small">Nouveau mot de passe (min. 6 caractères) *</label>

@@ -93,10 +93,11 @@
                     <div class="mb-3">
                         <div class="d-flex justify-content-between align-items-center">
                             <label for="password" class="form-label fw-bold text-secondary small text-uppercase mb-1">Mot de passe</label>
-                            <a href="#" class="text-decoration-none small fw-semibold text-primary" data-bs-toggle="modal" data-bs-target="#forgotPasswordModal">
+                            <a href="{{ route('password.forgot.form') }}" class="text-decoration-none small fw-semibold text-primary">
                                 Mot de passe oublié ?
                             </a>
                         </div>
+
                         <div class="input-group">
                             <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-lock"></i></span>
                             <input type="password" class="form-control border-start-0 border-end-0 ps-0 text-dark" id="password" name="password" placeholder="••••••••" required>

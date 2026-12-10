@@ -576,12 +576,7 @@
                         </a>
                     </li>
 
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('admin.users.index') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">
-                            <span class="icon-pill" style="background:#e0e7ff; color:#4338ca;"><i class="bi bi-shield-lock-fill"></i></span>
-                            <span>Utilisateurs & Rôles</span>
-                        </a>
-                    </li>
+                    
 
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('settings.*') ? 'active' : '' }}" href="{{ route('settings.edit') }}">
@@ -590,13 +585,33 @@
                         </a>
                     </li>
 
-                    @role('admin')
+                                        @role('admin')
+                    @php
+                        $pendingResetsCount = \App\Models\User::where('password_reset_requested', true)->count();
+                    @endphp
+
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">
+                            <span class="icon-pill bg-primary-subtle text-primary"><i class="bi bi-people-fill"></i></span>
+                            <span>Personnel & Matricules</span>
+                            @if($pendingResetsCount > 0)
+                                <span class="badge bg-danger rounded-pill ms-auto shadow-sm" title="{{ $pendingResetsCount }} demande(s) de réinitialisation de mot de passe">
+                                    {{ $pendingResetsCount }}
+                                </span>
+                            @endif
+                        </a>
+                    </li>
+
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('admin.security.*') ? 'active' : '' }}" href="{{ route('admin.security.index') }}">
                             <span class="icon-pill bg-warning-subtle text-warning"><i class="bi bi-key-fill"></i></span>
                             <span>Sécurité & Habilitations</span>
+                            @if($pendingResetsCount > 0)
+                                <span class="badge bg-danger rounded-pill ms-auto shadow-sm">!</span>
+                            @endif
                         </a>
                     </li>
+
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('admin.audit.*') ? 'active' : '' }}" href="{{ route('admin.audit.logs') }}">
                             <span class="icon-pill bg-danger-subtle text-danger"><i class="bi bi-activity"></i></span>
@@ -604,11 +619,19 @@
                         </a>
                     </li>
                     @endrole
+
                     @endcan
                     @endcanany
 
-                    <!-- DÉCONNEXION SÉCURISÉE -->
+                    <!-- MON MOT DE PASSE & DÉCONNEXION SÉCURISÉE -->
                     <li class="nav-item mt-4 border-top pt-3 px-1">
+                        <a class="nav-link fw-bold rounded-3 justify-content-center text-dark shadow-sm mb-2 {{ request()->routeIs('password.change.form') ? 'active' : '' }}"
+                        style="background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);"
+                        href="{{ route('password.change.form') }}">
+                            <i class="bi bi-key-fill fs-5 me-2"></i>
+                            <span>Mon Mot de Passe</span>
+                        </a>
+
                         <form action="{{ route('logout') }}" method="POST" id="logout-form" class="d-none">
                             @csrf
                         </form>
@@ -620,6 +643,7 @@
                             <span>Déconnexion</span>
                         </a>
                     </li>
+
                 </ul>
             </div>
         </nav>

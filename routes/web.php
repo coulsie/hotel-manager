@@ -31,6 +31,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use SimpleSoftwareIO\QrCode\Generator;
 use App\Http\Controllers\DocumentShareController;
+use App\Http\Controllers\PasswordSecurityController;
 
 // ==========================================================================
 // 0. AUTHENTIFICATION (Accès public)
@@ -41,20 +42,29 @@ Route::controller(AuthController::class)->group(function () {
     Route::post('/logout', 'logout')->name('logout');
 });
 
+// 2. Mot de passe oublié (accessible sans être connecté, juste après le groupe AuthController)
+Route::get('/mot-de-passe-oublie', [PasswordSecurityController::class, 'showForgotForm'])->name('password.forgot.form');
+Route::post('/mot-de-passe-oublie', [PasswordSecurityController::class, 'resetForgottenPassword'])->name('password.forgot.update');
+
 // ==========================================================================
-// 1. SECTEUR SÉCURISÉ (Authentification requise)
+// 1. SECTEUR SÉCURISÉ (Authentification requise + Changement 1er mot de passe)
 // ==========================================================================
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'force.password'])->group(function () {
+
+    // Modification du mot de passe (1ère connexion ou profil agent)
+    Route::get('/mon-mot-de-passe', [PasswordSecurityController::class, 'showChangeForm'])->name('password.change.form');
+    Route::post('/mon-mot-de-passe', [PasswordSecurityController::class, 'updateOwnPassword'])->name('password.change.update');
 
     // Paramètres de l'établissement, FNE (DGI) & Sauvegardes
     Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit');
     Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
     Route::post('/settings/test-fne', [SettingController::class, 'testFne'])->name('settings.test-fne');
     Route::get('/settings/backup/download', [SettingController::class, 'downloadBackup'])->name('settings.backup.download');
-    
     Route::get('/settings/wifi-assistant', [SettingController::class, 'downloadWifiAssistant'])->name('settings.wifi-assistant');
 
     // Accueil / Tableau de bord
+    // ... (tout le reste de vos routes existantes reste intact jusqu'au }); final)
+
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
     // Réception : Arrivées, Chambres & IoT

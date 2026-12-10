@@ -18,11 +18,17 @@ class User extends Authenticatable
      *
      * @var array<int, string>
      */
+
+
     protected $fillable = [
+        'matricule',
         'name',
         'email',
         'password',
+        'must_change_password',
+        'password_reset_requested',
     ];
+
 
     /**
      * Les attributs qui doivent être masqués pour les tableaux ou exports JSON.
