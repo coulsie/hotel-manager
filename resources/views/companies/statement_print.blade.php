@@ -15,14 +15,60 @@
             <button onclick="window.print()" class="btn btn-dark rounded-pill px-4 fw-bold">Imprimer / Enregistrer PDF</button>
         </div>
 
-        <div class="d-flex justify-content-between border-bottom pb-3 mb-4">
-            <div>
-                <h4 class="fw-bold mb-1">{{ $setting->hotel_name }}</h4>
-                <div class="small text-muted">
-                    {{ $setting->address ?? 'Abidjan, Côte d\'Ivoire' }}<br>
-                    Tél : {{ $setting->phone }} | NCC : {{ $setting->ncc ?? 'N/A' }} | RCCM : {{ $setting->rccm ?? 'N/A' }}
+        <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-4">
+                <div class="d-flex align-items-center">
+                        @php
+                        $logoBase64 = null;
+                        if (!empty($setting->logo)) {
+                            $relPath = ltrim($setting->logo, '/');
+                            $candidates = [
+                                storage_path('app/public/' . $relPath),
+                                storage_path('app/private/' . $relPath),
+                                storage_path('app/' . $relPath),
+                                public_path('storage/' . $relPath),
+                            ];
+
+                            foreach ($candidates as $filePath) {
+                                if (is_file($filePath)) {
+                                    $mime = mime_content_type($filePath) ?: 'image/jpeg';
+                                    $logoBase64 = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($filePath));
+                                    break;
+                                }
+                            }
+                        }
+                    @endphp
+
+                    @if($logoBase64)
+                        <img src="{{ $logoBase64 }}"
+                            alt="Logo {{ $setting->hotel_name }}"
+                            style="max-height: 75px; max-width: 170px; object-fit: contain;"
+                            class="me-3">
+                    @endif
+
+
+                <div>
+
+                    <div class="small text-muted">
+                      
+                        @php
+                            $phonesList = collect($setting->phones ?? [])
+                                ->map(fn ($p) => trim(ltrim((string) $p, "•- \t\n\r\0\x0B")))
+                                ->filter()
+                                ->implode(' / ');
+                        @endphp
+
+                    <div>
+                        <h4 class="fw-bold mb-1">{{ $setting->hotel_name }}</h4>
+                        <div class="small text-muted">
+                            {{ $setting->address ?? 'Abidjan, Côte d\'Ivoire' }}<br>
+                            Tél : {{ $phonesList ?: ($setting->phone ?? 'N/A') }} | NCC : {{ $setting->ncc ?? 'N/A' }} | RCCM : {{ $setting->rccm ?? 'N/A' }}
+                        </div>
+                    </div>
+
+                    </div>
                 </div>
             </div>
+
             <div class="text-end">
                 <span class="badge bg-primary text-uppercase px-3 py-2 mb-2">RELEVÉ MENSUEL ENTREPRISE (B2B)</span>
                 <div class="fw-bold text-capitalize">Période : {{ $monthStart->translatedFormat('F Y') }}</div>

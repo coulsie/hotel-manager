@@ -12,7 +12,23 @@
     </div>
 
     <!-- Zone Caméra Smartphone / Webcam -->
-    <div id="reader" class="border rounded-4 overflow-hidden shadow-sm mb-3 bg-light" style="min-height: 260px;"></div>
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-3 bg-dark text-white">
+        <div id="reader" style="width: 100%; min-height: 260px;"></div>
+        <div id="camera-controls" class="p-2 bg-light text-dark d-flex justify-content-between align-items-center border-top">
+            <span id="camera-status" class="small text-muted fw-semibold">
+                <i class="bi bi-camera-video me-1"></i> Initialisation de la caméra...
+            </span>
+            <div class="d-flex gap-2">
+                <button type="button" id="btn-start-camera" class="btn btn-sm btn-primary rounded-pill px-3 d-none">
+                    <i class="bi bi-camera-fill me-1"></i> Activer la caméra
+                </button>
+                <label for="qr-input-file" class="btn btn-sm btn-outline-secondary rounded-pill px-3 mb-0" style="cursor: pointer;">
+                    <i class="bi bi-image me-1"></i> Scanner une photo
+                </label>
+                <input type="file" id="qr-input-file" accept="image/*" capture="environment" class="d-none">
+            </div>
+        </div>
+    </div>
 
     <!-- Saisie manuelle ou Douchette USB -->
     <form id="manual-scan-form" class="input-group mb-4 shadow-sm">
@@ -29,11 +45,12 @@
     </div>
 </div>
 
-<!-- Bibliothèque JS officielle html5-qrcode -->
+<!-- Bibliothèque JS locale html5-qrcode -->
 <script src="{{ asset('js/html5-qrcode.min.js') }}"></script>
 
 <script>
     let isProcessing = false;
+    let html5QrCode = null;
 
     function playBeep(isSuccess) {
         try {
@@ -95,7 +112,6 @@
             alert("Erreur réseau lors de la vérification du billet.");
         })
         .finally(() => {
-            // Pause de 2,5 secondes avant le prochain scan pour éviter les doubles lectures
             setTimeout(() => {
                 isProcessing = false;
                 const input = document.getElementById('ticket_code_input');
@@ -105,20 +121,72 @@
         });
     }
 
-    // Initialisation du lecteur caméra QR Code
-    document.addEventListener('DOMContentLoaded', function() {
-        if (typeof Html5QrcodeScanner !== 'undefined') {
-            const html5QrcodeScanner = new Html5QrcodeScanner(
-                "reader",
-                { fps: 10, qrbox: { width: 240, height: 240 } },
-                false
+    function startCamera() {
+        const statusEl = document.getElementById('camera-status');
+        const startBtn = document.getElementById('btn-start-camera');
+
+        statusEl.innerHTML = '<i class="bi bi-hourglass-split me-1"></i> Recherche de caméra...';
+        startBtn.classList.add('d-none');
+
+        Html5Qrcode.getCameras().then(devices => {
+            if (!devices || devices.length === 0) {
+                throw new Error("Aucune webcam détectée sur cet appareil.");
+            }
+
+            // Réinitialise la zone reader avant de démarrer
+            document.getElementById('reader').innerHTML = '';
+            html5QrCode = new Html5Qrcode("reader");
+
+            const cameraId = devices[devices.length - 1].id;
+
+            return html5QrCode.start(
+                cameraId,
+                { fps: 10, qrbox: { width: 230, height: 230 } },
+                (decodedText) => {
+                    verifyTicket(decodedText);
+                }
             );
-            html5QrcodeScanner.render((decodedText) => {
-                verifyTicket(decodedText);
+        }).then(() => {
+            statusEl.innerHTML = '<i class="bi bi-record-circle text-danger me-1"></i> Caméra active — Présentez le QR Code';
+        }).catch(err => {
+            const msg = String(err.message || err);
+            const isNoCamera = msg.includes('not found') || msg.includes('Aucune webcam');
+
+            statusEl.innerHTML = isNoCamera
+                ? '<i class="bi bi-usb-symbol text-info me-1"></i> Mode Douchette USB / Photo prêt'
+                : '<i class="bi bi-exclamation-triangle-fill text-warning me-1"></i> Caméra bloquée';
+
+            startBtn.classList.remove('d-none');
+            document.getElementById('reader').innerHTML =
+                `<div class="p-4 text-center text-white-50 small">
+                    ${isNoCamera
+                        ? 'Aucune webcam détectée sur ce poste.<br>Scannez directement avec votre <strong>douchette USB</strong>, cliquez sur <strong>Scanner une photo</strong> ou saisissez le code ci-dessous.'
+                        : 'Autorisez l\'accès à la caméra dans votre navigateur, ou utilisez la douchette USB / saisie manuelle.'}
+                </div>`;
+        });
+
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        if (typeof Html5Qrcode !== 'undefined') {
+            startCamera();
+
+            document.getElementById('btn-start-camera').addEventListener('click', startCamera);
+
+            // Lecture depuis une photo / appareil photo mobile (utile en HTTP sans SSL)
+            document.getElementById('qr-input-file').addEventListener('change', function(e) {
+                if (e.target.files.length === 0) return;
+                const imageFile = e.target.files[0];
+                if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
+
+                html5QrCode.scanFile(imageFile, true)
+                    .then(decodedText => verifyTicket(decodedText))
+                    .catch(() => alert("Aucun QR Code détecté sur cette image."))
+                    .finally(() => { e.target.value = ''; });
             });
         } else {
             document.getElementById('reader').innerHTML =
-                '<div class="p-4 text-center text-muted small">Lecteur caméra indisponible hors-ligne : utilisez la douchette USB ou la saisie manuelle ci-dessous.</div>';
+                '<div class="p-4 text-center text-white-50 small">Fichier <code>public/js/html5-qrcode.min.js</code> introuvable : utilisez la douchette USB ou la saisie manuelle.</div>';
         }
     });
 
@@ -129,3 +197,4 @@
     });
 </script>
 @endsection
+
