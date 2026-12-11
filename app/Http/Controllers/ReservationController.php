@@ -46,7 +46,23 @@ class ReservationController extends Controller
                 ->sum('deposit_paid'),
         ];
 
-        return view('reservations.index', compact('reservations', 'rooms', 'customers', 'referrers', 'companies', 'stats'));
+       
+
+        $activePricingRules = \Illuminate\Support\Facades\DB::table('pricing_rules')
+            ->where('is_active', true)
+            ->orderByDesc('priority')
+            ->get();
+
+        return view('reservations.index', compact(
+            'reservations',
+            'rooms',
+            'customers',
+            'referrers',
+            'companies',
+            'stats',
+            'activePricingRules'
+        ));
+
     }
 
     /**
@@ -108,7 +124,7 @@ class ReservationController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
+               $validated = $request->validate([
             'customer_id'      => 'nullable|exists:customers,id',
             'full_name'        => 'required_without:customer_id|nullable|string|max:191',
             'phone'            => 'required_without:customer_id|nullable|string|max:191',
@@ -130,8 +146,6 @@ class ReservationController extends Controller
             'check_out_date.after' => 'La date de départ doit être strictement supérieure à la date d\'arrivée (minimum 1 nuit).',
         ]);
 
-
-
         // 1. Vérification complète de disponibilité sur les dates précises
         $availability = $this->checkRoomAvailability(
             (int) $validated['room_id'],
@@ -146,7 +160,7 @@ class ReservationController extends Controller
                 ->withInput();
         }
 
-        // 2. Récupération ou création de la fiche client
+        // 2. Récupération ou création de la fiche client & chargement de la chambre
         if (!empty($validated['customer_id'])) {
             $customer = Customer::findOrFail($validated['customer_id']);
         } else {
@@ -162,14 +176,22 @@ class ReservationController extends Controller
             );
         }
 
-        // 3. Calcul des nuitées et du total
-        // 3. Calcul des nuitées, remise corporate éventuelle et contrôle du plafond B2B
-        $room        = Room::findOrFail($validated['room_id']);
-        $nights      = Carbon::parse($validated['check_in_date'])->diffInDays(Carbon::parse($validated['check_out_date']));
-        $grossAmount = $nights * $room->price_per_night;
+        $room = Room::findOrFail($validated['room_id']);
+
+        // 3. Calcul du tarif dynamique (Yield Management : week-end, saison, événements)
+        $pricing = \App\Http\Controllers\YieldPricingController::computeStayPricing(
+            (float) $room->price_per_night,
+            $room->type,
+            $validated['check_in_date'],
+            $validated['check_out_date']
+        );
+
+        $nights      = $pricing['nights'];
+        $grossAmount = $pricing['dynamic_total'];
         $totalAmount = $grossAmount;
         $company     = null;
 
+        // 4. Application de la remise B2B (Entreprise) ou Fidélité VIP + contrôle du plafond B2B
         if (!empty($validated['company_id'])) {
             $company = DB::table('companies')->where('id', $validated['company_id'])->first();
             if ($company) {
@@ -198,11 +220,14 @@ class ReservationController extends Controller
                         ->withInput();
                 }
             }
+        } elseif (!empty($customer->loyalty_discount) && (float) $customer->loyalty_discount > 0) {
+            $loyaltyRate = (float) $customer->loyalty_discount;
+            $totalAmount = round($grossAmount * (1 - ($loyaltyRate / 100)), 0);
         }
 
         $depositPaid = (float) ($validated['deposit_paid'] ?? 0);
 
-       if ($depositPaid > $totalAmount) {
+        if ($depositPaid > $totalAmount) {
             $maxFormate = number_format($totalAmount, 0, ',', ' ');
             return back()
                 ->withErrors(['deposit_paid' => "Montant invalide : les arrhes ne peuvent pas dépasser le coût total net du séjour ({$maxFormate} F CFA)."])

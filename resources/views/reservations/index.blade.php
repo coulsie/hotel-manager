@@ -85,61 +85,86 @@
                     <form action="{{ route('reservations.store') }}" method="POST">
                         @csrf
 
-                        <!-- Sélection client existant ou nouveau -->
-                        <div class="mb-3">
-                            <label class="form-label fw-bold small text-uppercase text-primary">Client existant (Optionnel)</label>
-                            <select name="customer_id" id="existingCustomer" class="form-select border-primary-subtle">
-                                <option value="">-- Nouveau client (saisir ci-dessous) --</option>
-                                @foreach($customers as $cust)
-                                    <option value="{{ $cust->id }}">{{ $cust->full_name }} ({{ $cust->phone }})</option>
-                                @endforeach
-                            </select>
-                        </div>
+                    <!-- Sélection client existant ou nouveau -->
+                       <div class="mb-3">
+                                <label class="form-label fw-bold small text-uppercase text-primary">Client existant (Optionnel)</label>
+                                <select name="customer_id" id="existingCustomer" class="form-select border-primary-subtle">
+                                    <option value="" data-vip="" data-discount="0" data-prefs="">-- Nouveau client (saisir ci-dessous) --</option>
+                                    @foreach($customers as $cust)
+                                        <option value="{{ $cust->id }}"
+                                                data-vip="{{ $cust->vip_level ?? 'standard' }}"
+                                                data-discount="{{ (float) ($cust->loyalty_discount ?? 0) }}"
+                                                data-prefs="{{ $cust->preferences ?? '' }}"
+                                                {{ old('customer_id') == $cust->id ? 'selected' : '' }}>
+                                            {{ $cust->full_name }} ({{ $cust->phone }})
+                                            @if(in_array($cust->vip_level, ['silver', 'gold', 'platinum', 'vip']))
+                                                — ★ {{ strtoupper($cust->vip_level) }}
+                                            @endif
+                                        </option>
+                                    @endforeach
+                                </select>
 
-                        <div id="newCustomerFields" class="p-3 rounded-4 border border-primary-subtle mb-3" style="background-color: #f8fafc;">
-                            <div class="mb-2">
-                                <label class="form-label fw-bold small">Nom & Prénoms *</label>
-                                <input type="text" name="full_name" value="{{ old('full_name') }}" class="form-control form-control-sm" placeholder="Ex: Kouassi Jean-Marc">
-                            </div>
-                            <div class="row g-2 mb-2">
-                                <div class="col-6">
-                                    <label class="form-label fw-bold small">Téléphone *</label>
-                                    <input type="text" name="phone" value="{{ old('phone') }}" class="form-control form-control-sm" placeholder="07 00 00 00 00">
-                                </div>
-                                <div class="col-6">
-                                    <label class="form-label fw-bold small">Nationalité</label>
-                                    <input type="text" name="nationality" value="{{ old('nationality', 'Ivoirienne') }}" class="form-control form-control-sm">
+                                <!-- Encart doré VIP & Préférences en chambre (masqué par défaut) -->
+                                <div id="vipPreferencesBanner" class="alert alert-warning border-warning shadow-sm rounded-3 p-2 px-3 mt-2 mb-0 d-none small"
+                                    style="background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <strong id="vipTierBadge" class="text-dark"></strong>
+                                        <span id="vipDiscountBadge" class="badge bg-dark text-warning rounded-pill"></span>
+                                    </div>
+                                    <div id="vipPrefsText" class="text-dark mt-1" style="font-size: 0.78rem;"></div>
                                 </div>
                             </div>
-                            <div class="row g-2">
-                                <div class="col-5">
-                                    <label class="form-label fw-bold small">Type Pièce</label>
-                                    <select name="id_type" class="form-select form-select-sm">
-                                        <option value="CNI">CNI</option>
-                                        <option value="Passeport">Passeport</option>
-                                        <option value="Permis">Permis</option>
-                                        <option value="Attestation">Attestation</option>
-                                    </select>
+
+                            <!-- Champs Nouveau Client (affichés par défaut quand "-- Nouveau client --" est sélectionné) -->
+                            <div id="newCustomerFields" class="p-3 rounded-4 border border-primary-subtle mb-3" style="background-color: #f8fafc;">
+                                <div class="mb-2">
+                                    <label class="form-label fw-bold small">Nom & Prénoms *</label>
+                                    <input type="text" name="full_name" value="{{ old('full_name') }}" class="form-control form-control-sm" placeholder="Ex: Kouassi Jean-Marc">
                                 </div>
-                                <div class="col-7">
-                                    <label class="form-label fw-bold small">N° Pièce d'identité</label>
-                                    <input type="text" name="id_card_number" value="{{ old('id_card_number') }}" class="form-control form-control-sm" placeholder="CI00123456">
+                                <div class="row g-2 mb-2">
+                                    <div class="col-6">
+                                        <label class="form-label fw-bold small">Téléphone *</label>
+                                        <input type="text" name="phone" value="{{ old('phone') }}" class="form-control form-control-sm" placeholder="07 00 00 00 00">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label fw-bold small">Nationalité</label>
+                                        <input type="text" name="nationality" value="{{ old('nationality', 'Ivoirienne') }}" class="form-control form-control-sm">
+                                    </div>
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-5">
+                                        <label class="form-label fw-bold small">Type Pièce</label>
+                                        <select name="id_type" class="form-select form-select-sm">
+                                            <option value="CNI">CNI</option>
+                                            <option value="Passeport">Passeport</option>
+                                            <option value="Permis">Permis</option>
+                                            <option value="Attestation">Attestation</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-7">
+                                        <label class="form-label fw-bold small">N° Pièce d'identité</label>
+                                        <input type="text" name="id_card_number" value="{{ old('id_card_number') }}" class="form-control form-control-sm" placeholder="CI00123456">
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+
+
 
                                                 <!-- Chambre et Dates -->
                         <div class="mb-3">
                             <label class="form-label fw-bold small text-uppercase text-primary">Chambre souhaitée *</label>
-                            <select name="room_id" id="bookingRoomSelect" class="form-select fw-bold border-primary-subtle" required>
+                            
+                            <select name="room_id" id="roomSelect" class="form-select border-primary-subtle fw-semibold" required>
                                 @foreach($rooms as $room)
                                     <option value="{{ $room->id }}"
                                             data-price="{{ $room->price_per_night }}"
-                                            {{ old('room_id', request('room_id')) == $room->id ? 'selected' : '' }}>
+                                            data-type="{{ $room->type }}"
+                                            {{ old('room_id') == $room->id ? 'selected' : '' }}>
                                         Ch. {{ $room->number }} - {{ $room->type }} ({{ number_format($room->price_per_night, 0, ',', ' ') }} F/nuit)
                                     </option>
                                 @endforeach
                             </select>
+
                         </div>
 
                         <!-- Canal / Apporteur d'Affaires (OTA Booking.com, Agence, Guide...) -->
@@ -269,9 +294,24 @@
                                     <!-- 1. LIGNE D'AFFICHAGE STANDARD -->
                                     <tr id="res-view-{{ $res->id }}">
                                         <td class="ps-4">
-                                            <div class="fw-bold text-dark">{{ $res->customer->full_name }}</div>
+                                            <div class="fw-bold text-dark">
+                                                {{ $res->customer->full_name }}
+                                                @if(in_array($res->customer->vip_level, ['platinum', 'vip']))
+                                                    <span class="badge bg-dark text-warning rounded-pill ms-1" style="font-size: 0.65rem;">💎 PLATINUM</span>
+                                                @elseif($res->customer->vip_level === 'gold')
+                                                    <span class="badge bg-warning text-dark rounded-pill ms-1" style="font-size: 0.65rem;">🥇 GOLD</span>
+                                                @elseif(in_array($res->customer->vip_level, ['silver', 'regular']))
+                                                    <span class="badge bg-secondary text-white rounded-pill ms-1" style="font-size: 0.65rem;">🥈 SILVER</span>
+                                                @endif
+                                            </div>
                                             <div class="small text-muted">{{ $res->customer->phone }} • {{ $res->customer->id_type }}: {{ $res->customer->id_card_number ?? 'N/A' }}</div>
+                                            @if(!empty($res->customer->preferences))
+                                                <div class="small text-warning-emphasis fw-semibold mt-1" style="font-size: 0.72rem;">
+                                                    <i class="bi bi-stars me-1"></i>{{ $res->customer->preferences }}
+                                                </div>
+                                            @endif
                                         </td>
+
                                         <td>
                                             <span class="badge bg-primary rounded-pill px-3">Ch. {{ $res->room->number }}</span>
                                             <div class="small text-muted mt-1">{{ $res->room->type }}</div>
@@ -402,6 +442,8 @@
 </div>
 
 <script>
+        
+ 
     // 1. Masquer/afficher les champs nouveau client
     document.getElementById('existingCustomer').addEventListener('change', function () {
         const box = document.getElementById('newCustomerFields');
@@ -451,6 +493,36 @@
             validateDatesAndRoom();
         };
 
+        const YIELD_RULES = @json($activePricingRules ?? []);
+
+        function computeDynamicStayTotal(basePrice, roomType, checkInStr, checkOutStr) {
+            const start   = new Date(checkInStr + 'T00:00:00');
+            const end     = new Date(checkOutStr + 'T00:00:00');
+            const nights  = Math.max(1, Math.round((end - start) / 86400000));
+            let total     = 0;
+            const applied = new Set();
+
+            for (let i = 0; i < nights; i++) {
+                const cur     = new Date(start.getTime() + i * 86400000);
+                const dateStr = cur.toISOString().slice(0, 10);
+                const dow     = String(cur.getDay());
+                let rate      = basePrice;
+
+                for (const r of YIELD_RULES) {
+                    if (r.room_type && r.room_type.toLowerCase() !== (roomType || '').toLowerCase()) continue;
+                    if (r.start_date && dateStr < r.start_date) continue;
+                    if (r.end_date && dateStr > r.end_date) continue;
+                    if (r.days_of_week && !r.days_of_week.split(',').includes(dow)) continue;
+
+                    const val = parseFloat(r.adjustment_value || 0);
+                    rate += (r.adjustment_type === 'percent') ? (rate * (val / 100)) : val;
+                    applied.add(r.name);
+                }
+                total += Math.max(0, Math.round(rate));
+            }
+            return { nights, total, applied: Array.from(applied) };
+        }
+
         function validateDatesAndRoom() {
             const checkIn = checkInInput.value;
             const checkOut = checkOutInput.value;
@@ -490,24 +562,41 @@
             }
 
             if (checkIn && finalCheckOut && selectedRoom) {
-                const d1 = new Date(checkIn);
-                const d2 = new Date(finalCheckOut);
-                const nights = Math.max(1, Math.round((d2 - d1) / (1000 * 60 * 60 * 24)));
+                const dynamic = computeDynamicStayTotal(
+                    parseFloat(selectedRoom.price || 0),
+                    selectedRoom.type || '',
+                    checkIn,
+                    finalCheckOut
+                );
+                const nights    = dynamic.nights;
+                const grossStay = dynamic.total;
 
-                const discountRate = (companySelect && companySelect.selectedOptions[0])
+                const existingCustEl  = document.getElementById('existingCustomer');
+                const companyDiscount = (companySelect && companySelect.selectedOptions[0])
                     ? parseFloat(companySelect.selectedOptions[0].getAttribute('data-discount') || '0')
                     : 0;
+                const loyaltyDiscount = (existingCustEl && existingCustEl.selectedOptions[0])
+                    ? parseFloat(existingCustEl.selectedOptions[0].getAttribute('data-discount') || '0')
+                    : 0;
 
-                const grossStay = nights * parseFloat(selectedRoom.price || 0);
+                const discountRate  = companyDiscount > 0 ? companyDiscount : loyaltyDiscount;
+                const discountLabel = companyDiscount > 0 ? 'B2B' : 'VIP';
+
                 const totalStay = discountRate > 0
                     ? Math.round(grossStay * (1 - (discountRate / 100)))
                     : grossStay;
 
                 if (estNightsEl) estNightsEl.textContent = nights;
                 if (estTotalEl) {
-                    estTotalEl.innerHTML = discountRate > 0
-                        ? `${new Intl.NumberFormat('fr-FR').format(totalStay)} <small class="text-success">(-${discountRate}% B2B)</small>`
-                        : new Intl.NumberFormat('fr-FR').format(totalStay);
+                    const formattedTotal = new Intl.NumberFormat('fr-FR').format(totalStay);
+                    const yieldBadge     = dynamic.applied.length > 0
+                        ? ` <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1">${dynamic.applied.join(', ')}</span>`
+                        : '';
+                    const discBadge      = discountRate > 0
+                        ? ` <small class="text-success">(-${discountRate}% ${discountLabel})</small>`
+                        : '';
+
+                    estTotalEl.innerHTML = `${formattedTotal}${discBadge}${yieldBadge}`;
                 }
                 if (depositInput) depositInput.max = totalStay;
             }

@@ -10,11 +10,48 @@ use Illuminate\Support\Facades\Schema;
 
 class CrmController extends Controller
 {
-        public function index(Request $request)
+       public function index(Request $request)
     {
         $search    = $request->input('search');
         $vipFilter = $request->input('vip_level');
         $companyId = $request->input('company_id');
+
+        // 0. Synchronisation automatique des points de fidélité et paliers VIP (Standard / Silver / Gold / Platinum)
+        $statsPerCustomer = DB::table('reservations')
+            ->whereIn('status', ['confirmed', 'checked_in', 'checked_out', 'completed'])
+            ->select(
+                'customer_id',
+                DB::raw('COALESCE(SUM(nights), 0) as nights'),
+                DB::raw('COALESCE(SUM(total_amount), 0) as spent')
+            )
+            ->groupBy('customer_id')
+            ->get()
+            ->keyBy('customer_id');
+
+        foreach (DB::table('customers')->get() as $c) {
+            $st     = $statsPerCustomer->get($c->id);
+            $nights = (int) ($st->nights ?? 0);
+            $spent  = (float) ($st->spent ?? 0);
+            $points = (int) floor($spent / 1000); // 1 point par tranche de 1 000 F CFA
+
+            $autoTier = match (true) {
+                $nights >= 30 || $spent >= 2500000 || in_array($c->vip_level, ['platinum', 'vip']) => ['platinum', 15],
+                $nights >= 15 || $spent >= 1000000 || $c->vip_level === 'gold'                    => ['gold', 10],
+                $nights >= 5  || $spent >= 300000  || in_array($c->vip_level, ['silver', 'regular']) => ['silver', 5],
+                default                                                                            => ['standard', 0],
+            };
+
+            $newPoints   = max((int) ($c->loyalty_points ?? 0), $points);
+            $newDiscount = (float) ($c->loyalty_discount ?? 0) > 0 ? (float) $c->loyalty_discount : $autoTier[1];
+
+            if ($c->vip_level !== $autoTier[0] || (int) ($c->loyalty_points ?? 0) !== $newPoints || (float) ($c->loyalty_discount ?? 0) !== $newDiscount) {
+                DB::table('customers')->where('id', $c->id)->update([
+                    'vip_level'        => $autoTier[0],
+                    'loyalty_points'   => $newPoints,
+                    'loyalty_discount' => $newDiscount,
+                ]);
+            }
+        }
 
         // 1. Liste des entreprises partenaires
         $companies = DB::table('companies')->orderBy('name')->get();
@@ -30,7 +67,7 @@ class CrmController extends Controller
             ->leftJoin('companies', 'customers.company_id', '=', 'companies.id')
             ->leftJoin('reservations', function ($join) {
                 $join->on('customers.id', '=', 'reservations.customer_id')
-                     ->whereIn('reservations.status', ['confirmed', 'checked_in', 'completed']);
+                     ->whereIn('reservations.status', ['confirmed', 'checked_in', 'checked_out', 'completed']);
             })
             ->select(
                 'customers.*',
@@ -61,7 +98,7 @@ class CrmController extends Controller
 
         // 4. Indicateurs globaux CRM
         $totalCustomers = DB::table('customers')->count();
-        $vipCount       = DB::table('customers')->where('vip_level', 'vip')->count();
+        $vipCount       = DB::table('customers')->whereIn('vip_level', ['silver', 'gold', 'platinum', 'vip'])->count();
         $companiesCount = $companies->count();
 
         return view('crm.index', compact(
@@ -75,6 +112,7 @@ class CrmController extends Controller
             'companiesCount'
         ));
     }
+
 
     /**
      * Enregistrer une nouvelle Entreprise / Société Partenaire
@@ -109,15 +147,18 @@ class CrmController extends Controller
      */
     public function updateCustomer(Request $request, int $id)
     {
+        
         $validated = $request->validate([
-            'full_name'      => 'required|string|max:191',
-            'phone'          => 'required|string|max:50',
-            'email'          => 'nullable|email|max:191',
-            'id_card_number' => 'nullable|string|max:100',
-            'nationality'    => 'nullable|string|max:100',
-            'company_id'     => 'nullable|exists:companies,id',
-            'vip_level'      => 'required|in:standard,regular,vip',
-            'preferences'    => 'nullable|string|max:1000',
+            'full_name'        => 'required|string|max:191',
+            'phone'            => 'required|string|max:50',
+            'email'            => 'nullable|email|max:191',
+            'id_card_number'   => 'nullable|string|max:100',
+            'nationality'      => 'nullable|string|max:100',
+            'vip_level'        => 'required|in:standard,silver,gold,platinum,regular,vip',
+            'loyalty_points'   => 'nullable|integer|min:0',
+            'loyalty_discount' => 'nullable|numeric|min:0|max:100',
+            'company_id'       => 'nullable|exists:companies,id',
+            'preferences'      => 'nullable|string|max:1000',
         ]);
 
         DB::table('customers')->where('id', $id)->update([

@@ -74,6 +74,7 @@ class PublicBookingController extends Controller
     /**
      * Enregistrer une réservation en ligne depuis le site web.
      */
+       
        public function store(Request $request)
     {
         $validated = $request->validate([
@@ -108,16 +109,25 @@ class PublicBookingController extends Controller
             return back()->withInput()->with('error', 'Désolé, cette chambre vient d\'être réservée sur ces dates. Veuillez en choisir une autre.');
         }
 
-        $room        = Room::findOrFail($validated['room_id']);
-        $nights      = max(1, Carbon::parse($validated['check_in_date'])->diffInDays(Carbon::parse($validated['check_out_date'])));
-        $totalAmount = (float) $room->price_per_night * $nights;
+        $room = Room::findOrFail($validated['room_id']);
 
-        // Calcul de l'acompte Mobile Money (1ère nuit) ou paiement à l'arrivée
+        // 2. Calcul du tarif dynamique (Yield Management : week-end, haute saison, événements)
+        $pricing = \App\Http\Controllers\YieldPricingController::computeStayPricing(
+            (float) $room->price_per_night,
+            $room->type,
+            $validated['check_in_date'],
+            $validated['check_out_date']
+        );
+
+        $nights      = $pricing['nights'];
+        $totalAmount = $pricing['dynamic_total'];
+
+        // 3. Calcul de l'acompte Mobile Money (1ère nuit dynamique) ou paiement à l'arrivée
         $depositPaid = 0.00;
         $paymentNote = 'Règlement prévu à l\'arrivée (Site Web)';
 
         if ($validated['payment_option'] === 'mobile_money') {
-            $depositPaid = (float) $room->price_per_night;
+            $depositPaid = round($totalAmount / $nights, 0);
             $paymentNote = sprintf(
                 'Acompte Mobile Money (%s) : %s F CFA • Réf Tx : %s',
                 $validated['momo_operator'],
@@ -127,7 +137,7 @@ class PublicBookingController extends Controller
         }
 
         $reservation = DB::transaction(function () use ($validated, $room, $nights, $totalAmount, $depositPaid, $paymentNote) {
-            // 2. Retrouver le client uniquement si le téléphone ET le nom correspondent (sinon créer une nouvelle fiche)
+            // 4. Retrouver le client ou créer une nouvelle fiche
             $cleanPhone = preg_replace('/\s+/', '', trim($validated['phone']));
             $cleanName  = trim($validated['full_name']);
 
@@ -137,6 +147,8 @@ class PublicBookingController extends Controller
                       ->orWhereRaw("REPLACE(phone, ' ', '') = ?", [$cleanPhone]);
                 })
                 ->first();
+
+            $finalTotal = $totalAmount;
 
             if (!$customer) {
                 $customerId = DB::table('customers')->insertGetId([
@@ -154,55 +166,52 @@ class PublicBookingController extends Controller
             } else {
                 $customerId = $customer->id;
 
-                // Mise à niveau automatique de la fidélité selon l'historique des séjours non annulés
-                $pastStays = Reservation::where('customer_id', $customerId)
-                    ->where('status', '!=', 'cancelled')
-                    ->count();
-
-                $newVipLevel = $pastStays >= 4 ? 'vip' : ($pastStays >= 1 ? 'regular' : $customer->vip_level);
-                if ($newVipLevel !== $customer->vip_level) {
-                    DB::table('customers')->where('id', $customerId)->update([
-                        'vip_level'  => $newVipLevel,
-                        'updated_at' => now(),
-                    ]);
+                // Appliquer la remise fidélité éventuelle du client
+                if (!empty($customer->loyalty_discount) && (float) $customer->loyalty_discount > 0) {
+                    $finalTotal = round($totalAmount * (1 - ((float) $customer->loyalty_discount / 100)), 0);
                 }
+
+                // Mise à niveau automatique de la fidélité (Silver / Gold / Platinum)
+                $stats = Reservation::where('customer_id', $customerId)
+                    ->where('status', '!=', 'cancelled')
+                    ->selectRaw('COALESCE(SUM(nights), 0) as nights, COALESCE(SUM(total_amount), 0) as spent')
+                    ->first();
+
+                $cumNights = (int) ($stats->nights ?? 0) + $nights;
+                $cumSpent  = (float) ($stats->spent ?? 0) + $finalTotal;
+
+                $tier = match (true) {
+                    $cumNights >= 30 || $cumSpent >= 2500000 || in_array($customer->vip_level, ['platinum', 'vip']) => ['platinum', 15],
+                    $cumNights >= 15 || $cumSpent >= 1000000 || $customer->vip_level === 'gold'                    => ['gold', 10],
+                    $cumNights >= 5  || $cumSpent >= 300000  || in_array($customer->vip_level, ['silver', 'regular']) => ['silver', 5],
+                    default                                                                                        => ['standard', 0],
+                };
+
+                DB::table('customers')->where('id', $customerId)->update([
+                    'vip_level'        => $tier[0],
+                    'loyalty_discount' => max((float) ($customer->loyalty_discount ?? 0), $tier[1]),
+                    'updated_at'       => now(),
+                ]);
             }
 
-            $fullRequests = $paymentNote;
-            if (!empty($validated['special_requests'])) {
-                $fullRequests .= ' | Note client : ' . trim($validated['special_requests']);
-            }
+            $notes = trim(($validated['special_requests'] ?? '') . "\n" . $paymentNote);
 
-            // 3. Créer la réservation dans `reservations`
             return Reservation::create([
                 'customer_id'      => $customerId,
                 'room_id'          => $room->id,
                 'check_in_date'    => $validated['check_in_date'],
                 'check_out_date'   => $validated['check_out_date'],
                 'nights'           => $nights,
-                'total_amount'     => $totalAmount,
+                'total_amount'     => $finalTotal,
                 'deposit_paid'     => $depositPaid,
                 'status'           => 'confirmed',
                 'provenance'       => $validated['provenance'] ?? null,
                 'destination'      => $validated['destination'] ?? null,
-                'special_requests' => $fullRequests,
+                'special_requests' => $notes,
             ]);
         });
 
-        $balanceDue = max(0, $totalAmount - $depositPaid);
-
-        return redirect()->route('public.booking.index')
-            ->with('booking_confirmed', [
-                'reference' => 'RES-' . str_pad($reservation->id, 5, '0', STR_PAD_LEFT),
-                'client'    => $validated['full_name'],
-                'room'      => $room->number . ' (' . strtoupper($room->type) . ')',
-                'check_in'  => Carbon::parse($validated['check_in_date'])->format('d/m/Y'),
-                'check_out' => Carbon::parse($validated['check_out_date'])->format('d/m/Y'),
-                'nights'    => $nights,
-                'total'     => number_format($totalAmount, 0, ',', ' ') . ' F CFA',
-                'deposit'   => number_format($depositPaid, 0, ',', ' ') . ' F CFA',
-                'balance'   => number_format($balanceDue, 0, ',', ' ') . ' F CFA',
-            ]);
+        return back()->with('success', "Votre demande de réservation (Dossier #{$reservation->id} • Chambre {$room->number}, {$nights} nuit(s)) a bien été enregistrée !");
     }
 
     /**

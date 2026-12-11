@@ -93,7 +93,7 @@
         </div>
     @endif
 
-    <!-- BLOC 2 : FICHIER CLIENTS & FIDÉLITÉ -->
+   <!-- BLOC 2 : FICHIER CLIENTS & FIDÉLITÉ -->
     <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
         <div class="card-header bg-white py-3 px-4 border-bottom">
             <form action="{{ route('crm.index') }}" method="GET" class="row g-2 align-items-center">
@@ -103,9 +103,10 @@
                 <div class="col-md-3">
                     <select name="vip_level" class="form-select form-select-sm" onchange="this.form.submit()">
                         <option value="">Tous les statuts</option>
-                        <option value="vip" {{ $vipFilter == 'vip' ? 'selected' : '' }}>⭐ Clients VIP</option>
-                        <option value="regular" {{ $vipFilter == 'regular' ? 'selected' : '' }}>🔹 Clients Réguliers</option>
-                        <option value="standard" {{ $vipFilter == 'standard' ? 'selected' : '' }}>⚪ Clients Standard</option>
+                        <option value="platinum" {{ in_array($vipFilter, ['platinum', 'vip']) ? 'selected' : '' }}>💎 Platinum VIP (-15%)</option>
+                        <option value="gold" {{ $vipFilter == 'gold' ? 'selected' : '' }}>🥇 Gold (-10%)</option>
+                        <option value="silver" {{ in_array($vipFilter, ['silver', 'regular']) ? 'selected' : '' }}>🥈 Silver (-5%)</option>
+                        <option value="standard" {{ $vipFilter == 'standard' ? 'selected' : '' }}>⚪ Standard (0%)</option>
                     </select>
                 </div>
                 <div class="col-md-3">
@@ -131,7 +132,7 @@
                     <thead class="table-light text-uppercase text-muted">
                         <tr>
                             <th class="ps-4">Client & Coordonnées</th>
-                            <th>Statut & Société</th>
+                            <th>Statut Fidélité & Société</th>
                             <th class="text-center">Séjours / Nuits</th>
                             <th class="text-end">CA Cumulé</th>
                             <th>Préférences</th>
@@ -149,19 +150,31 @@
                                     </div>
                                 </td>
                                 <td>
-                                    @if($cust->vip_level === 'vip')
-                                        <span class="badge bg-warning text-dark rounded-pill px-2 fw-bold">⭐ VIP</span>
-                                    @elseif($cust->vip_level === 'regular')
-                                        <span class="badge bg-info-subtle text-primary rounded-pill px-2">Régulier</span>
+                                    @if(in_array($cust->vip_level, ['platinum', 'vip']))
+                                        <span class="badge bg-dark text-warning border border-warning rounded-pill px-2 fw-bold">
+                                            💎 PLATINUM VIP (-{{ (float)($cust->loyalty_discount ?? 15) }}%)
+                                        </span>
+                                    @elseif($cust->vip_level === 'gold')
+                                        <span class="badge bg-warning text-dark rounded-pill px-2 fw-bold">
+                                            🥇 GOLD (-{{ (float)($cust->loyalty_discount ?? 10) }}%)
+                                        </span>
+                                    @elseif(in_array($cust->vip_level, ['silver', 'regular']))
+                                        <span class="badge bg-secondary text-white rounded-pill px-2 fw-bold">
+                                            🥈 SILVER (-{{ (float)($cust->loyalty_discount ?? 5) }}%)
+                                        </span>
                                     @else
-                                        <span class="badge bg-light text-muted border rounded-pill px-2">Standard</span>
+                                        <span class="badge bg-light text-muted border rounded-pill px-2">⚪ Standard</span>
                                     @endif
+
+                                    <div class="small text-primary fw-semibold mt-1">
+                                        🎁 {{ number_format($cust->loyalty_points ?? 0, 0, ',', ' ') }} pts fidélité
+                                    </div>
 
                                     @if($cust->company_name)
                                         <div class="mt-1"><span class="badge bg-primary-subtle text-primary">{{ $cust->company_name }}</span></div>
                                     @endif
                                 </td>
-                                <                                <td class="text-center">
+                                <td class="text-center">
                                     <strong>{{ $cust->total_stays }}</strong> séjour(s) • <span class="text-muted">{{ $cust->total_nights }} nuit(s)</span>
                                 </td>
                                 <td class="text-end fw-bold text-success">{{ number_format($cust->total_spent, 0, ',', ' ') }} F</td>
@@ -187,6 +200,7 @@
         </div>
     </div>
 </div>
+
 
 <!-- MODALE 1 : NOUVELLE ENTREPRISE PARTENAIRE -->
 <div class="modal fade" id="newCompanyModal" tabindex="-1" aria-hidden="true">

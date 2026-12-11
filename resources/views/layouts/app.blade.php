@@ -319,10 +319,11 @@
                             <span>Fichier Clients & VIP</span>
                         </a>
                     </li>
+                    
                     <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('referrals.*') ? 'active' : '' }}" href="{{ route('referrals.index') }}">
-                            <span class="icon-pill bg-warning-subtle text-warning"><i class="bi bi-award-fill"></i></span>
-                            <span>Apporteurs & Commissions</span>
+                        <a class="nav-link {{ request()->routeIs('police.register') ? 'active' : '' }}" href="{{ route('police.register') }}">
+                            <span class="icon-pill bg-danger-subtle text-danger"><i class="bi bi-shield-slash"></i></span>
+                            <span>Livre de Police</span>
                         </a>
                     </li>
                     <li class="nav-item">
@@ -553,6 +554,13 @@
                             <span>Paramétrage Chambres</span>
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('pricing.yield.*') ? 'active' : '' }}" href="{{ route('pricing.yield.index') }}">
+                            <span class="icon-pill bg-primary-subtle text-primary"><i class="bi bi-graph-up-arrow"></i></span>
+                            <span>Tarification Dynamique</span>
+                        </a>
+                    </li>
+
 
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('admin.gallery.*') ? 'active' : '' }}" href="{{ route('admin.gallery.index') }}">

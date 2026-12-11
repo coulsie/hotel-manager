@@ -324,6 +324,20 @@ Route::middleware(['auth', 'force.password'])->group(function () {
         Route::get('/payslip/{id}', 'printPayslip')->name('payslip');
     });
 
+        // 14e. Livre de Police Réglementaire & Fiches Voyageurs
+    Route::get('/police-register', [\App\Http\Controllers\PoliceRegisterController::class, 'index'])
+        ->name('police.register');
+
+    // 14f. Tarification Dynamique (Yield Management)
+       // Tarification Dynamique & Yield Management
+    Route::prefix('pricing/yield')->name('pricing.yield.')->controller(\App\Http\Controllers\YieldPricingController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::patch('/{id}/toggle', 'toggle')->name('toggle');
+        Route::delete('/{id}', 'destroy')->name('destroy');
+    });
+
+
     // 15. Ressources Humaines : Planning des Quarts, Pointage & Avances
     Route::middleware('permission:gerer_rh')->prefix('hr')->name('hr.')->controller(HrController::class)->group(function () {
         Route::get('/', 'index')->name('index');

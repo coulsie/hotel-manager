@@ -241,7 +241,7 @@ class PayrollController extends Controller
     /**
      * Octroyer une avance sur salaire à N'IMPORTE QUEL employé (avec bon de sortie automatique en caisse).
      */
-    public function storeAdvance(Request $request)
+       public function storeAdvance(Request $request)
     {
         $validated = $request->validate([
             'employee_id'    => 'required|exists:employees,id',
@@ -253,33 +253,46 @@ class PayrollController extends Controller
 
         $employee = DB::table('employees')->where('id', $validated['employee_id'])->first();
 
-        $employee = DB::table('employees')->where('id', $validated['employee_id'])->first();
-
         DB::transaction(function () use ($validated, $employee) {
-            DB::table('salary_advances')->insert([
-                'employee_id'    => $validated['employee_id'],
+            // 1. Enregistrement de l'avance dans staff_advances
+            DB::table('staff_advances')->insert([
+                'employee_id'    => $employee->id,
+                'user_id'        => $employee->user_id ?? null,
                 'amount'         => $validated['amount'],
                 'advance_date'   => $validated['advance_date'],
                 'payment_method' => $validated['payment_method'],
-                'reason'         => $validated['reason'] ?? 'Avance sur salaire',
-                'is_deducted'    => false,
+                'reason'         => $validated['reason'] ?? 'Acompte sur salaire',
+                'approved_by'    => \Illuminate\Support\Facades\Auth::id(),
                 'created_at'     => now(),
                 'updated_at'     => now(),
             ]);
 
-            // Imputation automatique en sortie de Petite Caisse (Dépenses RH)
-            \App\Models\Expense::create([
-                'category'       => 'Salaires & Avances RH',
-                'description'    => "Avance sur salaire — {$employee->full_name}" . (!empty($validated['reason']) ? " ({$validated['reason']})" : ''),
+            // 2. Bon de sortie automatique dans expenses
+            $datePrefix    = \Carbon\Carbon::parse($validated['advance_date'])->format('Ymd');
+            $countToday    = DB::table('expenses')->whereDate('expense_date', $validated['advance_date'])->count() + 1;
+            $voucherNumber = 'DEP-' . $datePrefix . '-' . str_pad((string) $countToday, 3, '0', STR_PAD_LEFT);
+
+            DB::table('expenses')->insert([
+                'voucher_number' => $voucherNumber,
+                'category'       => 'autre',
+                'description'    => "Avance sur salaire : {$employee->full_name} ({$employee->matricule})" . (!empty($validated['reason']) ? " — {$validated['reason']}" : ''),
                 'amount'         => $validated['amount'],
-                'expense_date'   => $validated['advance_date'],
+                'amount_ht'      => $validated['amount'],
+                'vat_rate'       => 0,
+                'vat_amount'     => 0,
                 'payment_method' => $validated['payment_method'],
+                'beneficiary'    => $employee->full_name,
+                'reference'      => 'RH-AVANCE',
                 'user_id'        => \Illuminate\Support\Facades\Auth::id(),
+                'expense_date'   => $validated['advance_date'],
+                'created_at'     => now(),
+                'updated_at'     => now(),
             ]);
         });
 
-        return back()->with('success', "Avance de " . number_format($validated['amount'], 0, ',', ' ') . " F CFA accordée à {$employee->full_name} et enregistrée en petite caisse.");
+        return back()->with('success', "Avance de " . number_format($validated['amount'], 0, ',', ' ') . " F CFA accordée à {$employee->full_name} et déduite de la caisse.");
     }
+
 
         /**
      * Valider et payer le bulletin de paie mensuel (avec déduction automatique des avances du mois).
