@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Hôte : 127.0.0.1:3307
--- Généré le : ven. 11 déc. 2026 à 11:18
+-- Généré le : ven. 11 déc. 2026 à 11:45
 -- Version du serveur : 11.4.9-MariaDB
 -- Version de PHP : 8.3.28
 
@@ -1487,7 +1487,7 @@ CREATE TABLE IF NOT EXISTS `migrations` (
   `migration` varchar(191) NOT NULL,
   `batch` int(11) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=64 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=65 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `migrations`
@@ -1555,7 +1555,8 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES
 (60, '2026_12_10_141941_add_matricule_and_password_flag_to_users_table', 41),
 (61, '2026_12_10_153732_add_password_reset_requested_to_users_table', 42),
 (62, '2026_12_11_091410_create_employees_and_payrolls_tables', 43),
-(63, '2026_12_11_095221_add_configurable_ivorian_payroll_settings', 44);
+(63, '2026_12_11_095221_add_configurable_ivorian_payroll_settings', 44),
+(64, '2026_12_11_112650_link_hr_shifts_and_attendances_to_employees', 45);
 
 -- --------------------------------------------------------
 
@@ -2281,7 +2282,7 @@ CREATE TABLE IF NOT EXISTS `sessions` (
 --
 
 INSERT INTO `sessions` (`id`, `user_id`, `ip_address`, `user_agent`, `payload`, `last_activity`) VALUES
-('1INRIadByv72HvhQaY0VApU3qOpoG8NVnB4btsJX', 5, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiJhSGxrOHpGcHd0aVJVY3NrU3p3blFFcFZTM1JBcWhGT2J6bERDeWxXIiwiX2ZsYXNoIjp7Im5ldyI6W10sIm9sZCI6W119LCJfcHJldmlvdXMiOnsidXJsIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDBcL2JpbGxpbmdcL3RheC1yZXBvcnQiLCJyb3V0ZSI6ImJpbGxpbmcudGF4LnJlcG9ydCJ9LCJ1cmwiOltdLCJsb2dpbl93ZWJfNTliYTM2YWRkYzJiMmY5NDAxNTgwZjAxNGM3ZjU4ZWE0ZTMwOTg5ZCI6NSwicGFzc3dvcmRfaGFzaF93ZWIiOiIwNTczMTAwODAxMGY0OGY1OTgyZWVhNjY0MjNlMDdmNzA5ZmM3N2E0ZWQwOGEzN2Y5ZTQ5MzM0NmQ2NTgxOTgzIn0=', 1796987822);
+('1INRIadByv72HvhQaY0VApU3qOpoG8NVnB4btsJX', 5, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiJhSGxrOHpGcHd0aVJVY3NrU3p3blFFcFZTM1JBcWhGT2J6bERDeWxXIiwiX2ZsYXNoIjp7Im5ldyI6W10sIm9sZCI6W119LCJfcHJldmlvdXMiOnsidXJsIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDBcL2hyXC9wYXlyb2xsIiwicm91dGUiOiJoci5wYXlyb2xsLmluZGV4In0sInVybCI6W10sImxvZ2luX3dlYl81OWJhMzZhZGRjMmIyZjk0MDE1ODBmMDE0YzdmNThlYTRlMzA5ODlkIjo1LCJwYXNzd29yZF9oYXNoX3dlYiI6IjA1NzMxMDA4MDEwZjQ4ZjU5ODJlZWE2NjQyM2UwN2Y3MDlmYzc3YTRlZDA4YTM3ZjllNDkzMzQ2ZDY1ODE5ODMifQ==', 1796989493);
 
 -- --------------------------------------------------------
 
@@ -3072,7 +3073,8 @@ INSERT INTO `staff_advances` (`id`, `user_id`, `employee_id`, `amount`, `advance
 DROP TABLE IF EXISTS `staff_attendances`;
 CREATE TABLE IF NOT EXISTS `staff_attendances` (
   `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `user_id` bigint(20) UNSIGNED NOT NULL,
+  `employee_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `user_id` bigint(20) UNSIGNED DEFAULT NULL,
   `work_date` date NOT NULL,
   `clock_in` time DEFAULT NULL,
   `clock_out` time DEFAULT NULL,
@@ -3081,7 +3083,8 @@ CREATE TABLE IF NOT EXISTS `staff_attendances` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
-  KEY `staff_attendances_user_id_foreign` (`user_id`)
+  KEY `staff_attendances_user_id_foreign` (`user_id`),
+  KEY `staff_attendances_employee_id_index` (`employee_id`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -3093,7 +3096,8 @@ CREATE TABLE IF NOT EXISTS `staff_attendances` (
 DROP TABLE IF EXISTS `staff_shifts`;
 CREATE TABLE IF NOT EXISTS `staff_shifts` (
   `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `user_id` bigint(20) UNSIGNED NOT NULL,
+  `employee_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `user_id` bigint(20) UNSIGNED DEFAULT NULL,
   `department` varchar(255) NOT NULL,
   `shift_date` date NOT NULL,
   `shift_type` enum('matin','soir','nuit','journee') NOT NULL DEFAULT 'journee',
@@ -3101,7 +3105,8 @@ CREATE TABLE IF NOT EXISTS `staff_shifts` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
-  KEY `staff_shifts_user_id_foreign` (`user_id`)
+  KEY `staff_shifts_user_id_foreign` (`user_id`),
+  KEY `staff_shifts_employee_id_index` (`employee_id`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------

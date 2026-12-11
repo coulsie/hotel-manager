@@ -535,7 +535,13 @@
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('hr.*') ? 'active' : '' }}" href="{{ route('hr.index') }}">
                             <span class="icon-pill bg-primary-subtle text-primary"><i class="bi bi-people-fill"></i></span>
-                            <span>Planning RH & Pointage</span>
+                            <span>Planning & Pointage</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('hr.payroll.*') ? 'active' : '' }}" href="{{ route('hr.payroll.index') }}">
+                            <span class="icon-pill bg-success-subtle text-success"><i class="bi bi-cash-coin"></i></span>
+                            <span>RH, Avances & Paie</span>
                         </a>
                     </li>
                     @endcan
@@ -601,12 +607,7 @@
                             @endif
                         </a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('hr.payroll.*') ? 'active' : '' }}" href="{{ route('hr.payroll.index') }}">
-                            <span class="icon-pill bg-success-subtle text-success"><i class="bi bi-cash-coin"></i></span>
-                            <span>RH, Avances & Paie</span>
-                        </a>
-                    </li>
+                    
 
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('admin.security.*') ? 'active' : '' }}" href="{{ route('admin.security.index') }}">

@@ -13,9 +13,14 @@
             <p class="text-muted small mb-0">Organisation hebdomadaire des équipes, contrôle des présences du jour et suivi des acomptes.</p>
         </div>
         <div class="d-flex gap-2">
+            <a href="{{ route('hr.payroll.index') }}" class="btn btn-sm btn-success rounded-pill px-3 fw-bold shadow-sm">
+                <i class="bi bi-file-earmark-spreadsheet-fill me-1"></i> Paie & Bulletins
+            </a>
+
             <a href="{{ route('hr.index', ['week_start' => $weekStart->copy()->subWeek()->toDateString()]) }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
                 <i class="bi bi-chevron-left"></i> Semaine préc.
             </a>
+
             <a href="{{ route('hr.index') }}" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">
                 Semaine actuelle
             </a>
@@ -78,10 +83,10 @@
                 <table class="table table-bordered align-middle mb-0 small text-center">
                     <thead class="table-light text-uppercase text-muted">
                         <tr>
-                            <th class="text-start ps-4" style="min-width: 180px;">Employé</th>
+                            <th class="text-start ps-4" style="min-width: 190px;">Employé</th>
                             @foreach($days as $day)
                                 <th class="{{ $day->isToday() ? 'bg-primary-subtle text-primary' : '' }}">
-                                    <div>{{ $day->translatedFormat('D') }}</div>
+                                    <div>{{ $day->locale('fr')->translatedFormat('D') }}</div>
                                     <div class="fw-bold">{{ $day->format('d/m') }}</div>
                                 </th>
                             @endforeach
@@ -91,9 +96,9 @@
                         @foreach($staff as $emp)
                             <tr>
                                 <td class="text-start ps-4">
-                                    <div class="fw-bold text-dark">{{ $emp->name }}</div>
+                                    <div class="fw-bold text-dark">{{ $emp->full_name }}</div>
                                     <span class="badge bg-secondary-subtle text-dark text-uppercase" style="font-size: 0.65rem;">
-                                        {{ $emp->roles->first()->name ?? 'Agent' }}
+                                        {{ $emp->position }} • {{ $emp->matricule }}
                                     </span>
                                 </td>
                                 @foreach($days as $day)
@@ -123,6 +128,7 @@
                         @endforeach
                     </tbody>
                 </table>
+
             </div>
         </div>
     </div>
@@ -154,7 +160,10 @@
                                         $att = $todayAttendances->get($emp->id);
                                     @endphp
                                     <tr>
-                                        <td class="ps-4 fw-bold text-dark">{{ $emp->name }}</td>
+                                        <td class="ps-4">
+                                            <div class="fw-bold text-dark">{{ $emp->full_name }}</div>
+                                            <div class="text-muted" style="font-size: 0.7rem;">{{ $emp->position }}</div>
+                                        </td>
                                         <td>{{ $att && $att->clock_in ? \Carbon\Carbon::parse($att->clock_in)->format('H:i') : '--:--' }}</td>
                                         <td>
                                             @if(!$att)
@@ -165,14 +174,14 @@
                                                 <span class="badge bg-warning text-dark">En retard</span>
                                             @elseif($att->status === 'absent')
                                                 <span class="badge bg-danger">Absent</span>
-                                                                                        @else
+                                            @else
                                                 <span class="badge bg-secondary">Repos</span>
                                             @endif
                                         </td>
                                         <td class="text-end pe-4">
                                             <form action="{{ route('hr.attendance.store') }}" method="POST" class="d-inline-flex gap-1">
                                                 @csrf
-                                                <input type="hidden" name="user_id" value="{{ $emp->id }}">
+                                                <input type="hidden" name="employee_id" value="{{ $emp->id }}">
                                                 <button type="submit" name="status" value="present" class="btn btn-sm btn-outline-success py-0 px-2" title="Présent">P</button>
                                                 <button type="submit" name="status" value="late" class="btn btn-sm btn-outline-warning py-0 px-2" title="Retard">R</button>
                                                 <button type="submit" name="status" value="absent" class="btn btn-sm btn-outline-danger py-0 px-2" title="Absent">A</button>
@@ -183,6 +192,7 @@
                                 @endforeach
                             </tbody>
                         </table>
+
                     </div>
                 </div>
             </div>
@@ -195,13 +205,13 @@
                     <i class="bi bi-cash-coin text-warning me-2"></i>Accorder une Avance / Acompte
                 </div>
                 <div class="card-body p-4">
-                    <form action="{{ route('hr.advances.store') }}" method="POST" class="mb-4">
+                                       <form action="{{ route('hr.advances.store') }}" method="POST" class="mb-4">
                         @csrf
                         <div class="mb-2">
                             <label class="form-label fw-bold small">Employé bénéficiaire *</label>
-                            <select name="user_id" class="form-select form-select-sm fw-bold" required>
+                            <select name="employee_id" class="form-select form-select-sm fw-bold" required>
                                 @foreach($staff as $emp)
-                                    <option value="{{ $emp->id }}">{{ $emp->name }}</option>
+                                    <option value="{{ $emp->id }}">{{ $emp->full_name }} ({{ $emp->position }})</option>
                                 @endforeach
                             </select>
                         </div>
@@ -264,14 +274,18 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-4">
+                
                 <div class="mb-3">
                     <label class="form-label fw-bold small">Employé *</label>
-                    <select name="user_id" class="form-select" required>
+                    <select name="employee_id" class="form-select" required>
                         @foreach($staff as $emp)
-                            <option value="{{ $emp->id }}">{{ $emp->name }}</option>
+                            <option value="{{ $emp->id }}">{{ $emp->full_name }} ({{ $emp->position }})</option>
                         @endforeach
                     </select>
                 </div>
+
+
+
                 <div class="row g-2 mb-3">
                     <div class="col-6">
                         <label class="form-label fw-bold small">Service / Pôle *</label>

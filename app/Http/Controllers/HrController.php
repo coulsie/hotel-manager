@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,6 +11,9 @@ class HrController extends Controller
 {
     public function index(Request $request)
     {
+        // Assurer que les comptes users et housekeepers sont synchronisés dans `employees`
+        app(PayrollController::class)->index($request);
+
         $weekStart = $request->filled('week_start')
             ? Carbon::parse($request->input('week_start'))->startOfWeek()
             : Carbon::now()->startOfWeek();
@@ -22,32 +24,54 @@ class HrController extends Controller
         }
         $weekEnd = $weekStart->copy()->addDays(6);
 
-        // 1. Liste du personnel (comptes utilisateurs)
-        $staff = User::with('roles')->orderBy('name')->get();
+        // 1. Liste complète du personnel actif (`employees`)
+        $staff = DB::table('employees')
+            ->where('is_active', true)
+            ->orderBy('department')
+            ->orderBy('full_name')
+            ->get();
+
+        $userToEmpMap = $staff->whereNotNull('user_id')->pluck('id', 'user_id');
 
         // 2. Quarts de travail planifiés sur la semaine affichée
-        $shifts = DB::table('staff_shifts')
+        $shiftsRaw = DB::table('staff_shifts')
             ->whereBetween('shift_date', [$weekStart->toDateString(), $weekEnd->toDateString()])
             ->get()
-            ->groupBy(fn($s) => $s->user_id . '_' . $s->shift_date);
+            ->map(function ($s) use ($userToEmpMap) {
+                $s->resolved_emp_id = $s->employee_id ?? ($userToEmpMap[$s->user_id] ?? null);
+                return $s;
+            })
+            ->filter(fn ($s) => !empty($s->resolved_emp_id));
+
+        $shifts = $shiftsRaw->groupBy(fn ($s) => $s->resolved_emp_id . '_' . $s->shift_date);
 
         // 3. Pointages d'aujourd'hui
         $today = Carbon::today()->toDateString();
         $todayAttendances = DB::table('staff_attendances')
             ->whereDate('work_date', $today)
             ->get()
-            ->keyBy('user_id');
+            ->map(function ($a) use ($userToEmpMap) {
+                $a->resolved_emp_id = $a->employee_id ?? ($userToEmpMap[$a->user_id] ?? null);
+                return $a;
+            })
+            ->filter(fn ($a) => !empty($a->resolved_emp_id))
+            ->keyBy('resolved_emp_id');
 
-        // 4. Avances sur salaire du mois en cours
+        // 4. Avances sur salaire du mois en cours (tous employés confondus)
         $monthAdvances = DB::table('staff_advances')
-            ->join('users', 'staff_advances.user_id', '=', 'users.id')
+            ->leftJoin('employees', 'staff_advances.employee_id', '=', 'employees.id')
+            ->leftJoin('users', 'staff_advances.user_id', '=', 'users.id')
             ->whereMonth('staff_advances.advance_date', Carbon::now()->month)
             ->whereYear('staff_advances.advance_date', Carbon::now()->year)
-            ->select('staff_advances.*', 'users.name as employee_name')
+            ->select(
+                'staff_advances.*',
+                DB::raw('COALESCE(employees.full_name, users.name) as employee_name')
+            )
             ->orderByDesc('staff_advances.advance_date')
+            ->orderByDesc('staff_advances.id')
             ->get();
 
-        $totalMonthAdvances = $monthAdvances->sum('amount');
+        $totalMonthAdvances = (float) $monthAdvances->sum('amount');
 
         return view('hr.index', compact(
             'staff',
@@ -61,16 +85,18 @@ class HrController extends Controller
     }
 
     /**
-     * Planifier un quart de travail (Shift) pour un employé
+     * Planifier un quart de travail (Shift) pour n'importe quel salarié (`employees`).
      */
     public function storeShift(Request $request)
     {
         $validated = $request->validate([
-            'user_id'    => 'required|exists:users,id',
-            'department' => 'required|string|max:50',
-            'shift_date' => 'required|date',
-            'shift_type' => 'required|in:matin,soir,nuit,journee',
+            'employee_id' => 'required|exists:employees,id',
+            'department'  => 'required|string|max:80',
+            'shift_date'  => 'required|date',
+            'shift_type'  => 'required|in:matin,soir,nuit,journee',
         ]);
+
+        $employee = DB::table('employees')->where('id', $validated['employee_id'])->first();
 
         $hoursMap = [
             'matin'   => '07h00 - 15h00',
@@ -81,10 +107,11 @@ class HrController extends Controller
 
         DB::table('staff_shifts')->updateOrInsert(
             [
-                'user_id'    => $validated['user_id'],
-                'shift_date' => $validated['shift_date'],
+                'employee_id' => $employee->id,
+                'shift_date'  => $validated['shift_date'],
             ],
             [
+                'user_id'     => $employee->user_id ?? null,
                 'department'  => $validated['department'],
                 'shift_type'  => $validated['shift_type'],
                 'hours_label' => $hoursMap[$validated['shift_type']],
@@ -93,32 +120,36 @@ class HrController extends Controller
             ]
         );
 
-        return back()->with('success', 'Quart de travail planifié avec succès.');
+        return back()->with('success', "Quart de travail planifié pour {$employee->full_name}.");
     }
 
     /**
-     * Enregistrer le pointage du jour (Présent, Retard, Absent, Repos)
+     * Enregistrer le pointage du jour (Présent, Retard, Absent, Repos) pour tout salarié.
      */
     public function storeAttendance(Request $request)
     {
         $validated = $request->validate([
-            'user_id'   => 'required|exists:users,id',
-            'status'    => 'required|in:present,late,absent,off',
-            'clock_in'  => 'nullable',
-            'clock_out' => 'nullable',
-            'note'      => 'nullable|string|max:255',
+            'employee_id' => 'required|exists:employees,id',
+            'status'      => 'required|in:present,late,absent,off',
+            'clock_in'    => 'nullable',
+            'clock_out'   => 'nullable',
+            'note'        => 'nullable|string|max:255',
         ]);
 
-        $today = Carbon::today()->toDateString();
+        $employee = DB::table('employees')->where('id', $validated['employee_id'])->first();
+        $today    = Carbon::today()->toDateString();
 
         DB::table('staff_attendances')->updateOrInsert(
             [
-                'user_id'   => $validated['user_id'],
-                'work_date' => $today,
+                'employee_id' => $employee->id,
+                'work_date'   => $today,
             ],
             [
+                'user_id'    => $employee->user_id ?? null,
                 'status'     => $validated['status'],
-                'clock_in'   => $validated['clock_in'] ?? now()->format('H:i'),
+                'clock_in'   => in_array($validated['status'], ['present', 'late'])
+                    ? ($validated['clock_in'] ?? now()->format('H:i'))
+                    : null,
                 'clock_out'  => $validated['clock_out'] ?? null,
                 'note'       => $validated['note'] ?? null,
                 'updated_at' => now(),
@@ -126,11 +157,59 @@ class HrController extends Controller
             ]
         );
 
-        return back()->with('success', 'Pointage enregistré pour la journée.');
+        return back()->with('success', "Pointage enregistré pour {$employee->full_name}.");
     }
 
     /**
-     * Accorder une avance sur salaire (et générer automatiquement la sortie de caisse dans expenses)
+     * Accorder une avance sur salaire à tout salarié (et générer la sortie de caisse dans expenses).
      */
-   
+    public function storeAdvance(Request $request)
+    {
+        $validated = $request->validate([
+            'employee_id'    => 'required|exists:employees,id',
+            'amount'         => 'required|numeric|min:500',
+            'advance_date'   => 'required|date',
+            'payment_method' => 'required|string|max:50',
+            'reason'         => 'nullable|string|max:255',
+        ]);
+
+        $employee = DB::table('employees')->where('id', $validated['employee_id'])->first();
+
+        DB::transaction(function () use ($validated, $employee) {
+            DB::table('staff_advances')->insert([
+                'employee_id'    => $employee->id,
+                'user_id'        => $employee->user_id ?? null,
+                'amount'         => $validated['amount'],
+                'advance_date'   => $validated['advance_date'],
+                'payment_method' => $validated['payment_method'],
+                'reason'         => $validated['reason'] ?? 'Acompte sur salaire',
+                'approved_by'    => Auth::id(),
+                'created_at'     => now(),
+                'updated_at'     => now(),
+            ]);
+
+            $datePrefix    = Carbon::parse($validated['advance_date'])->format('Ymd');
+            $countToday    = DB::table('expenses')->whereDate('expense_date', $validated['advance_date'])->count() + 1;
+            $voucherNumber = 'DEP-' . $datePrefix . '-' . str_pad((string) $countToday, 3, '0', STR_PAD_LEFT);
+
+            DB::table('expenses')->insert([
+                'voucher_number' => $voucherNumber,
+                'category'       => 'autre',
+                'description'    => "Avance sur salaire : {$employee->full_name} ({$employee->matricule})" . (!empty($validated['reason']) ? " — {$validated['reason']}" : ''),
+                'amount'         => $validated['amount'],
+                'amount_ht'      => $validated['amount'],
+                'vat_rate'       => 0,
+                'vat_amount'     => 0,
+                'payment_method' => $validated['payment_method'],
+                'beneficiary'    => $employee->full_name,
+                'reference'      => 'RH-AVANCE',
+                'user_id'        => Auth::id(),
+                'expense_date'   => $validated['advance_date'],
+                'created_at'     => now(),
+                'updated_at'     => now(),
+            ]);
+        });
+
+        return back()->with('success', "Acompte de " . number_format($validated['amount'], 0, ',', ' ') . " F enregistré pour {$employee->full_name} et déduit de la caisse.");
+    }
 }
