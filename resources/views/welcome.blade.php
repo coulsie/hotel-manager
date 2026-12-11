@@ -4,6 +4,40 @@
 
 @section('content')
 
+@auth
+    @php
+        $user = auth()->user();
+        $isAdmin = $user->roles->contains(fn($r) => strtolower($r->name) === 'admin')
+                || $user->can('gerer_utilisateurs');
+        $pendingResets = $isAdmin
+            ? \App\Models\User::where('password_reset_requested', true)->get(['id', 'name'])
+            : collect();
+    @endphp
+
+    @if($pendingResets->isNotEmpty())
+        <div class="alert alert-warning border-0 border-start border-4 border-danger shadow-sm rounded-4 mb-4 p-3 d-flex justify-content-between align-items-center flex-wrap gap-3"
+             style="background-color: #fffbeb;">
+            <div class="d-flex align-items-center">
+                <div class="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style="width: 42px; height: 42px;">
+                    <i class="bi bi-key-fill fs-5"></i>
+                </div>
+                <div>
+                    <strong class="text-danger d-block">
+                        Demande(s) de réinitialisation de mot de passe en attente ({{ $pendingResets->count() }})
+                    </strong>
+                    <span class="small text-dark">
+                        Collaborateur(s) concerné(s) : <strong>{{ $pendingResets->pluck('name')->implode(', ') }}</strong>
+                    </span>
+                </div>
+            </div>
+            <a href="{{ route('admin.users.index') }}" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm">
+                <i class="bi bi-shield-lock-fill me-1"></i> Gérer dans Personnel & Accès
+            </a>
+        </div>
+    @endif
+@endauth
+
+
 @php
     $liveRoomRequests = \Illuminate\Support\Facades\DB::table('room_requests')
         ->join('rooms', 'room_requests.room_id', '=', 'rooms.id')

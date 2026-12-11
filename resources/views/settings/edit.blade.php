@@ -491,6 +491,23 @@
     </div>
 </div>
 
+  <!-- Raccourci vers le Paramétrage Fiscal & Social de la Paie (CI) -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <h6 class="fw-bold mb-1 text-dark">
+                    <i class="bi bi-sliders text-primary me-2"></i>Paramètres Fiscaux & Sociaux de la Paie (Côte d'Ivoire)
+                </h6>
+                <p class="small text-muted mb-0">
+                    Taux CNPS ({{ $setting->cnps_employee_rate ?? 6.3 }}%), Plafond Retraite ({{ number_format($setting->cnps_ceiling ?? 3375000, 0, ',', ' ') }} F), FDFP ({{ $setting->fdfp_rate ?? 1.2 }}%) et barème progressif ITS.
+                </p>
+            </div>
+            <a href="{{ route('hr.payroll.index') }}" class="btn btn-outline-primary rounded-pill px-4 fw-bold">
+                Configurer les Taux de Paie
+            </a>
+        </div>
+    </div>
+</div>
 
 
     {{-- Section Archivage & Sauvegarde + Enregistrement --}}
@@ -506,6 +523,7 @@
         </button>
     </div>
 </form>
+
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {

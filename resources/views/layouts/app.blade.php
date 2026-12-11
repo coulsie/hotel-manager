@@ -601,6 +601,12 @@
                             @endif
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('hr.payroll.*') ? 'active' : '' }}" href="{{ route('hr.payroll.index') }}">
+                            <span class="icon-pill bg-success-subtle text-success"><i class="bi bi-cash-coin"></i></span>
+                            <span>RH, Avances & Paie</span>
+                        </a>
+                    </li>
 
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('admin.security.*') ? 'active' : '' }}" href="{{ route('admin.security.index') }}">

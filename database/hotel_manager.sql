@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Hôte : 127.0.0.1:3307
--- Généré le : jeu. 10 déc. 2026 à 16:30
+-- Généré le : ven. 11 déc. 2026 à 11:18
 -- Version du serveur : 11.4.9-MariaDB
 -- Version de PHP : 8.3.28
 
@@ -413,6 +413,54 @@ INSERT INTO `customers` (`id`, `company_id`, `full_name`, `phone`, `email`, `nat
 -- --------------------------------------------------------
 
 --
+-- Structure de la table `employees`
+--
+
+DROP TABLE IF EXISTS `employees`;
+CREATE TABLE IF NOT EXISTS `employees` (
+  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `matricule` varchar(50) NOT NULL,
+  `full_name` varchar(255) NOT NULL,
+  `position` varchar(255) NOT NULL DEFAULT 'Agent Polyvalent',
+  `department` varchar(255) NOT NULL DEFAULT 'Hébergement',
+  `phone` varchar(50) DEFAULT NULL,
+  `cnps_number` varchar(50) DEFAULT NULL,
+  `fiscal_parts` decimal(3,1) NOT NULL DEFAULT 1.0,
+  `base_salary` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `hire_date` date DEFAULT NULL,
+  `user_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `housekeeper_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `employees_matricule_unique` (`matricule`),
+  KEY `employees_user_id_index` (`user_id`),
+  KEY `employees_housekeeper_id_index` (`housekeeper_id`)
+) ENGINE=MyISAM AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Déchargement des données de la table `employees`
+--
+
+INSERT INTO `employees` (`id`, `matricule`, `full_name`, `position`, `department`, `phone`, `cnps_number`, `fiscal_parts`, `base_salary`, `hire_date`, `user_id`, `housekeeper_id`, `is_active`, `created_at`, `updated_at`) VALUES
+(1, 'EMP-U001', 'Admin', 'Agent Hôtelier', 'Réception & Administration', NULL, NULL, 1.0, 150000.00, NULL, 1, NULL, 1, '2026-12-11 09:39:40', '2026-12-11 09:39:40'),
+(2, 'EMP-U002', 'Koné Nafata', 'Agent Hôtelier', 'Réception & Administration', NULL, NULL, 1.0, 150000.00, NULL, 2, NULL, 1, '2026-12-11 09:39:40', '2026-12-11 09:39:40'),
+(3, 'EMP-U003', 'Coulibaly Youssef', 'Agent Hôtelier', 'Réception & Administration', NULL, NULL, 1.0, 150000.00, NULL, 3, NULL, 1, '2026-12-11 09:39:40', '2026-12-11 09:39:40'),
+(4, 'EMP-U004', 'Doumbia Awa', 'Agent Hôtelier', 'Réception & Administration', NULL, NULL, 1.0, 150000.00, NULL, 4, NULL, 1, '2026-12-11 09:39:40', '2026-12-11 09:39:40'),
+(5, '287688C', 'COULIBALY SIE YACOUBA', 'Agent Hôtelier', 'Réception & Administration', NULL, NULL, 1.0, 150000.00, NULL, 5, NULL, 1, '2026-12-11 09:39:40', '2026-12-11 09:39:40'),
+(6, 'EMP-HK001', 'Koné Mariam', 'Femme de Chambre', 'Gouvernance & Étages', '047581233', NULL, 1.0, 90000.00, NULL, NULL, 1, 1, '2026-12-11 09:41:24', '2026-12-11 09:41:24'),
+(7, 'EMP-HK002', 'Assetou Sawadogo', 'Femme de Chambre', 'Gouvernance & Étages', '0124536966', NULL, 1.0, 90000.00, NULL, NULL, 2, 1, '2026-12-11 09:41:24', '2026-12-11 09:41:24'),
+(8, 'EMP-HK003', 'Agnero gertrude', 'Femme de Chambre', 'Gouvernance & Étages', '012345678', NULL, 1.0, 90000.00, NULL, NULL, 3, 1, '2026-12-11 09:41:24', '2026-12-11 09:41:24'),
+(9, 'EMP-HK004', 'Kouassi Aya Brigitte', 'Femme de Chambre', 'Gouvernance & Étages', '07 08 11 22 33', NULL, 1.0, 90000.00, NULL, NULL, 4, 1, '2026-12-11 09:41:24', '2026-12-11 09:41:24'),
+(10, 'EMP-HK005', 'Traoré Aminata', 'Femme de Chambre', 'Gouvernance & Étages', '05 44 55 66 77', NULL, 1.0, 90000.00, NULL, NULL, 5, 1, '2026-12-11 09:41:24', '2026-12-11 09:41:24'),
+(11, 'EMP-HK006', 'Yao Adjoua Clarisse', 'Femme de Chambre', 'Gouvernance & Étages', '01 02 03 04 05', NULL, 1.0, 90000.00, NULL, NULL, 6, 1, '2026-12-11 09:41:24', '2026-12-11 09:41:24'),
+(12, 'EMP-HK007', 'Diabaté Fatoumata', 'Femme de Chambre', 'Gouvernance & Étages', '07 58 96 32 14', NULL, 1.0, 90000.00, NULL, NULL, 7, 1, '2026-12-11 09:41:24', '2026-12-11 09:41:24'),
+(13, 'EMP-HK008', 'Bamba Souleymane', 'Femme de Chambre', 'Gouvernance & Étages', '05 88 77 66 55', NULL, 1.0, 90000.00, NULL, NULL, 8, 1, '2026-12-11 09:41:24', '2026-12-11 09:41:24');
+
+-- --------------------------------------------------------
+
+--
 -- Structure de la table `events`
 --
 
@@ -554,7 +602,7 @@ CREATE TABLE IF NOT EXISTS `expenses` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `expenses_voucher_number_unique` (`voucher_number`) USING HASH,
   KEY `expenses_user_id_foreign` (`user_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `expenses`
@@ -563,7 +611,11 @@ CREATE TABLE IF NOT EXISTS `expenses` (
 INSERT INTO `expenses` (`id`, `voucher_number`, `category`, `description`, `amount`, `amount_ht`, `vat_rate`, `vat_amount`, `payment_method`, `beneficiary`, `supplier_ncc`, `reference`, `user_id`, `expense_date`, `created_at`, `updated_at`) VALUES
 (1, 'DEP-20261201-001', 'autre', 'Avance sur salaire : Coulibaly Youssef (Acompte)', 25000.00, 0.00, 0.00, 0.00, 'Espèces', 'Coulibaly Youssef', NULL, 'RH-AVANCE', 1, '2026-12-01', '2026-12-01 11:30:51', '2026-12-01 11:30:51'),
 (2, 'DEP-20261204-083012-CXGH', 'Maintenance & Réparations', 'Maintenance Chambre Chambre 104 (Kone moussa (Frigoriste)) : Remplacement de condensateur', 25000.00, 0.00, 0.00, 0.00, 'cash', NULL, NULL, NULL, 1, '2026-12-04', '2026-12-04 08:30:12', '2026-12-04 08:30:12'),
-(3, 'DEP-20261204-092204-NXIB', 'Maintenance & Réparations', 'Maintenance Chambre Chambre 106 (Équipe Technique) : Remplacement Climatiseur', 150000.00, 0.00, 0.00, 0.00, 'cash', NULL, NULL, NULL, 1, '2026-12-04', '2026-12-04 09:22:04', '2026-12-04 09:22:04');
+(3, 'DEP-20261204-092204-NXIB', 'Maintenance & Réparations', 'Maintenance Chambre Chambre 106 (Équipe Technique) : Remplacement Climatiseur', 150000.00, 0.00, 0.00, 0.00, 'cash', NULL, NULL, NULL, 1, '2026-12-04', '2026-12-04 09:22:04', '2026-12-04 09:22:04'),
+(4, 'DEP-20261211-001', 'autre', 'Solde Salaire (December 2026) : Coulibaly Youssef (EMP-U003)', 119000.00, 119000.00, 0.00, 0.00, 'Virement', 'Coulibaly Youssef', NULL, 'RH-PAIE-2026-12', 5, '2026-12-11', '2026-12-11 09:46:57', '2026-12-11 09:46:57'),
+(5, 'DEP-20261211-002', 'autre', 'Solde Salaire (December 2026) : COULIBALY SIE YACOUBA (287688C)', 140550.00, 140550.00, 0.00, 0.00, 'Espèces', 'COULIBALY SIE YACOUBA', NULL, 'RH-PAIE-2026-12', 5, '2026-12-11', '2026-12-11 10:13:52', '2026-12-11 10:13:52'),
+(6, 'DEP-20261211-003', 'autre', 'Solde Salaire (December 2026) : Admin (EMP-U001)', 140550.00, 140550.00, 0.00, 0.00, 'Espèces', 'Admin', NULL, 'RH-PAIE-2026-12', 5, '2026-12-11', '2026-12-11 10:15:02', '2026-12-11 10:15:02'),
+(7, 'DEP-20261211-004', 'autre', 'Solde Salaire (December 2026) : Bamba Souleymane (EMP-HK008)', 81930.00, 81930.00, 0.00, 0.00, 'Espèces', 'Bamba Souleymane', NULL, 'RH-PAIE-2026-12', 5, '2026-12-11', '2026-12-11 10:30:46', '2026-12-11 10:30:46');
 
 -- --------------------------------------------------------
 
@@ -718,6 +770,14 @@ CREATE TABLE IF NOT EXISTS `hotel_settings` (
   `payment_secret_key` text DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `cnps_employee_rate` decimal(5,2) NOT NULL DEFAULT 6.30,
+  `cnps_ceiling` decimal(14,2) NOT NULL DEFAULT 3375000.00,
+  `cnps_employer_retirement_rate` decimal(5,2) NOT NULL DEFAULT 7.70,
+  `cnps_employer_pf_at_rate` decimal(5,2) NOT NULL DEFAULT 7.75,
+  `cnps_pf_at_ceiling` decimal(14,2) NOT NULL DEFAULT 70000.00,
+  `fdfp_rate` decimal(5,2) NOT NULL DEFAULT 1.20,
+  `its_ricf_per_part` decimal(12,2) NOT NULL DEFAULT 11000.00,
+  `its_brackets` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`its_brackets`)),
   PRIMARY KEY (`id`)
 ) ENGINE=MyISAM AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
@@ -725,8 +785,8 @@ CREATE TABLE IF NOT EXISTS `hotel_settings` (
 -- Déchargement des données de la table `hotel_settings`
 --
 
-INSERT INTO `hotel_settings` (`id`, `hotel_name`, `address`, `phones`, `email`, `website`, `logo`, `ncc`, `rccm`, `vat_rate`, `tourist_tax_per_night`, `ticket_retention_days`, `bank_accounts`, `fne_enabled`, `fne_mode`, `fne_api_url`, `fne_api_key`, `fne_point_of_sale`, `payment_gateway_enabled`, `payment_gateway_provider`, `payment_gateway_mode`, `payment_site_id`, `payment_api_key`, `payment_secret_key`, `created_at`, `updated_at`) VALUES
-(1, 'Grand Hôtel Lagune Abidjan', 'Boulevard Lagunaire, Cocody, Abidjan', '[\"\\u2022 +225 0707 58 43 96\",\"+225 05 84 36 58 58\"]', 'reception@grandhotellagune.ci', 'https://grandhotellagune.ci', 'logos/ui7wailnZ7QGXrz0CklUQOvUX4fkG5j9pCTPfR2m.jpg', '1948520 K', 'CI-ABJ-2026-B-12345', 18.00, 1500.00, 2, '[{\"bank\":\"NSIA Banque CI\",\"iban\":\"CI93 CI04 2012 3400 5678 9012 34\"},{\"bank\":\"SGBCI\",\"iban\":\"CI93 CI00 8011 1100 2233 4455 66\"}]', 1, 'mock', NULL, NULL, 'CAISSE-01', 1, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-05 00:12:43', '2026-12-10 09:00:45');
+INSERT INTO `hotel_settings` (`id`, `hotel_name`, `address`, `phones`, `email`, `website`, `logo`, `ncc`, `rccm`, `vat_rate`, `tourist_tax_per_night`, `ticket_retention_days`, `bank_accounts`, `fne_enabled`, `fne_mode`, `fne_api_url`, `fne_api_key`, `fne_point_of_sale`, `payment_gateway_enabled`, `payment_gateway_provider`, `payment_gateway_mode`, `payment_site_id`, `payment_api_key`, `payment_secret_key`, `created_at`, `updated_at`, `cnps_employee_rate`, `cnps_ceiling`, `cnps_employer_retirement_rate`, `cnps_employer_pf_at_rate`, `cnps_pf_at_ceiling`, `fdfp_rate`, `its_ricf_per_part`, `its_brackets`) VALUES
+(1, 'Grand Hôtel Lagune Abidjan', 'Boulevard Lagunaire, Cocody, Abidjan', '[\"\\u2022 +225 0707 58 43 96\",\"+225 05 84 36 58 58\"]', 'reception@grandhotellagune.ci', 'https://grandhotellagune.ci', 'logos/ui7wailnZ7QGXrz0CklUQOvUX4fkG5j9pCTPfR2m.jpg', '1948520 K', 'CI-ABJ-2026-B-12345', 18.00, 1500.00, 2, '[{\"bank\":\"NSIA Banque CI\",\"iban\":\"CI93 CI04 2012 3400 5678 9012 34\"},{\"bank\":\"SGBCI\",\"iban\":\"CI93 CI00 8011 1100 2233 4455 66\"}]', 1, 'mock', NULL, NULL, 'CAISSE-01', 1, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-05 00:12:43', '2026-12-10 09:00:45', 6.30, 3375000.00, 7.70, 7.75, 70000.00, 1.20, 11000.00, NULL);
 
 -- --------------------------------------------------------
 
@@ -1427,7 +1487,7 @@ CREATE TABLE IF NOT EXISTS `migrations` (
   `migration` varchar(191) NOT NULL,
   `batch` int(11) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=62 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=64 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `migrations`
@@ -1493,7 +1553,9 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES
 (58, '2026_12_08_180735_add_referrer_id_to_reservations_table', 39),
 (59, '2026_12_09_101040_upgrade_companies_and_reservations_for_corporate_billing', 40),
 (60, '2026_12_10_141941_add_matricule_and_password_flag_to_users_table', 41),
-(61, '2026_12_10_153732_add_password_reset_requested_to_users_table', 42);
+(61, '2026_12_10_153732_add_password_reset_requested_to_users_table', 42),
+(62, '2026_12_11_091410_create_employees_and_payrolls_tables', 43),
+(63, '2026_12_11_095221_add_configurable_ivorian_payroll_settings', 44);
 
 -- --------------------------------------------------------
 
@@ -1682,6 +1744,50 @@ CREATE TABLE IF NOT EXISTS `password_reset_tokens` (
   `created_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`email`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `payrolls`
+--
+
+DROP TABLE IF EXISTS `payrolls`;
+CREATE TABLE IF NOT EXISTS `payrolls` (
+  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `employee_id` bigint(20) UNSIGNED NOT NULL,
+  `period` varchar(7) NOT NULL,
+  `fiscal_parts` decimal(3,1) NOT NULL DEFAULT 1.0,
+  `base_salary` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `bonuses` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `cnps_deduction` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `its_deduction` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `other_deductions` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `advances_deducted` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `fdfp_employer` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `cnps_employer` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `net_salary` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `status` varchar(20) NOT NULL DEFAULT 'paid',
+  `payment_method` varchar(50) DEFAULT NULL,
+  `expense_voucher` varchar(60) DEFAULT NULL,
+  `paid_at` timestamp NULL DEFAULT NULL,
+  `paid_by` bigint(20) UNSIGNED DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `payrolls_employee_id_period_unique` (`employee_id`,`period`),
+  KEY `payrolls_employee_id_index` (`employee_id`),
+  KEY `payrolls_period_index` (`period`)
+) ENGINE=MyISAM AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Déchargement des données de la table `payrolls`
+--
+
+INSERT INTO `payrolls` (`id`, `employee_id`, `period`, `fiscal_parts`, `base_salary`, `bonuses`, `cnps_deduction`, `its_deduction`, `other_deductions`, `advances_deducted`, `fdfp_employer`, `cnps_employer`, `net_salary`, `status`, `payment_method`, `expense_voucher`, `paid_at`, `paid_by`, `created_at`, `updated_at`) VALUES
+(1, 3, '2026-12', 1.0, 150000.00, 0.00, 2500.00, 0.00, 3500.00, 25000.00, 0.00, 0.00, 119000.00, 'paid', 'Virement', 'DEP-20261211-001', '2026-12-11 09:46:57', 5, '2026-12-11 09:46:57', '2026-12-11 09:46:57'),
+(2, 5, '2026-12', 1.0, 150000.00, 0.00, 9450.00, 0.00, 0.00, 0.00, 0.00, 0.00, 140550.00, 'paid', 'Espèces', 'DEP-20261211-002', '2026-12-11 10:13:52', 5, '2026-12-11 10:13:52', '2026-12-11 10:13:52'),
+(3, 1, '2026-12', 1.0, 150000.00, 0.00, 9450.00, 0.00, 0.00, 0.00, 0.00, 0.00, 140550.00, 'paid', 'Espèces', 'DEP-20261211-003', '2026-12-11 10:15:02', 5, '2026-12-11 10:15:02', '2026-12-11 10:15:02'),
+(4, 13, '2026-12', 1.0, 90000.00, 0.00, 5670.00, 2400.00, 0.00, 0.00, 1080.00, 12355.00, 81930.00, 'paid', 'Espèces', 'DEP-20261211-004', '2026-12-11 10:30:46', 5, '2026-12-11 10:30:46', '2026-12-11 10:30:46');
 
 -- --------------------------------------------------------
 
@@ -2175,8 +2281,7 @@ CREATE TABLE IF NOT EXISTS `sessions` (
 --
 
 INSERT INTO `sessions` (`id`, `user_id`, `ip_address`, `user_agent`, `payload`, `last_activity`) VALUES
-('9zriCE2upZQMLvNz2kNsPYK3wrK2DvcfuLN9RUUT', 1, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiIwWGt3VU9WekFnY0ZQYnVack9YZ0ZlVmNia1N6cG1yUVVuNXJFYU1RIiwiX2ZsYXNoIjp7Im5ldyI6W10sIm9sZCI6W119LCJfcHJldmlvdXMiOnsidXJsIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDBcL2FkbWluXC91c2VycyIsInJvdXRlIjoiYWRtaW4udXNlcnMuaW5kZXgifSwidXJsIjpbXSwibG9naW5fd2ViXzU5YmEzNmFkZGMyYjJmOTQwMTU4MGYwMTRjN2Y1OGVhNGUzMDk4OWQiOjEsInBhc3N3b3JkX2hhc2hfd2ViIjoiNmFjZjU5MmNiNjU4OTUwNmRlN2E4YzhiYzA0MThkMDM1MmExZTk1ODg2NjA3ZDVhOTc4OTYwMjdlNDllNDdlZSJ9', 1796920235),
-('ZIPSIeF9nyWnINM04SVMXKanQ8T8VXUKYfahE89z', 5, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiJWZGprWk5lNUdaY0sxZ0lOcHhXQ3pRZUFPN0ZOMEpadzNnUFBiN2Y4IiwidXJsIjpbXSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwXC9iaWxsaW5nIiwicm91dGUiOiJiaWxsaW5nLmluZGV4In0sIl9mbGFzaCI6eyJvbGQiOltdLCJuZXciOltdfSwibG9naW5fd2ViXzU5YmEzNmFkZGMyYjJmOTQwMTU4MGYwMTRjN2Y1OGVhNGUzMDk4OWQiOjUsInBhc3N3b3JkX2hhc2hfd2ViIjoiMTJkMTRmZTk1MmM5OTA1YjFiNTlkMTA2NTEzNDUyMGM2NzI1NDFlZjMzNzZiNDI0OWY5M2Y5OTRlNTQ3ZWI0MSJ9', 1796916721);
+('1INRIadByv72HvhQaY0VApU3qOpoG8NVnB4btsJX', 5, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiJhSGxrOHpGcHd0aVJVY3NrU3p3blFFcFZTM1JBcWhGT2J6bERDeWxXIiwiX2ZsYXNoIjp7Im5ldyI6W10sIm9sZCI6W119LCJfcHJldmlvdXMiOnsidXJsIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDBcL2JpbGxpbmdcL3RheC1yZXBvcnQiLCJyb3V0ZSI6ImJpbGxpbmcudGF4LnJlcG9ydCJ9LCJ1cmwiOltdLCJsb2dpbl93ZWJfNTliYTM2YWRkYzJiMmY5NDAxNTgwZjAxNGM3ZjU4ZWE0ZTMwOTg5ZCI6NSwicGFzc3dvcmRfaGFzaF93ZWIiOiIwNTczMTAwODAxMGY0OGY1OTgyZWVhNjY0MjNlMDdmNzA5ZmM3N2E0ZWQwOGEzN2Y5ZTQ5MzM0NmQ2NTgxOTgzIn0=', 1796987822);
 
 -- --------------------------------------------------------
 
@@ -2936,7 +3041,8 @@ INSERT INTO `space_bookings` (`id`, `space_id`, `company_id`, `room_id`, `client
 DROP TABLE IF EXISTS `staff_advances`;
 CREATE TABLE IF NOT EXISTS `staff_advances` (
   `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `user_id` bigint(20) UNSIGNED NOT NULL,
+  `user_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `employee_id` bigint(20) UNSIGNED DEFAULT NULL,
   `amount` decimal(10,2) NOT NULL,
   `advance_date` date NOT NULL,
   `payment_method` varchar(255) NOT NULL DEFAULT 'Espèces',
@@ -2946,15 +3052,16 @@ CREATE TABLE IF NOT EXISTS `staff_advances` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `staff_advances_user_id_foreign` (`user_id`),
-  KEY `staff_advances_approved_by_foreign` (`approved_by`)
+  KEY `staff_advances_approved_by_foreign` (`approved_by`),
+  KEY `staff_advances_employee_id_index` (`employee_id`)
 ) ENGINE=MyISAM AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `staff_advances`
 --
 
-INSERT INTO `staff_advances` (`id`, `user_id`, `amount`, `advance_date`, `payment_method`, `reason`, `approved_by`, `created_at`, `updated_at`) VALUES
-(1, 3, 25000.00, '2026-12-01', 'Espèces', 'Acompte', 1, '2026-12-01 11:30:51', '2026-12-01 11:30:51');
+INSERT INTO `staff_advances` (`id`, `user_id`, `employee_id`, `amount`, `advance_date`, `payment_method`, `reason`, `approved_by`, `created_at`, `updated_at`) VALUES
+(1, 3, 3, 25000.00, '2026-12-01', 'Espèces', 'Acompte', 1, '2026-12-01 11:30:51', '2026-12-01 11:30:51');
 
 -- --------------------------------------------------------
 
@@ -3103,11 +3210,11 @@ CREATE TABLE IF NOT EXISTS `users` (
 --
 
 INSERT INTO `users` (`id`, `matricule`, `name`, `email`, `email_verified_at`, `password`, `must_change_password`, `password_reset_requested`, `remember_token`, `created_at`, `updated_at`) VALUES
-(1, NULL, 'Admin', 'admin@hotel.com', NULL, '$2y$12$YcLsejkb2dqmwyqT6WSiz.lNXIr2bJ7g.T1jQKjOhnJhBvSHgvADO', 0, 0, 'xvrrkYlgF443L8beSbn0JPlRXLomwdULyx1iDeZwxwBzgQKZpnJ2TT4AV90t', '2026-10-31 09:07:47', '2026-12-10 14:20:30'),
+(1, NULL, 'Admin', 'admin@hotel.com', NULL, '$2y$12$YcLsejkb2dqmwyqT6WSiz.lNXIr2bJ7g.T1jQKjOhnJhBvSHgvADO', 0, 0, 'SOuqrvghEfYmDjVjNX79ALLWR17DNySYo2GM5kQOpJvU5jc9w0yasFtbAu4I', '2026-10-31 09:07:47', '2026-12-10 14:20:30'),
 (2, NULL, 'Koné Nafata', 'nafie@gmail.com', NULL, '$2y$12$XM05cWyuEEjPsHuUVGrS9ucrDRHDAP3GuoH2MkreRMsAgcZoe2z/W', 0, 0, NULL, '2026-11-09 11:18:06', '2026-12-10 14:20:30'),
 (3, NULL, 'Coulibaly Youssef', 'youssef@yahoo.fr', NULL, '$2y$12$O5ng2kcBQvkdgGkdaYdKAeIQtUxduugJva2GLNnv7SL1Msd9ofAbW', 0, 0, NULL, '2026-11-17 09:23:23', '2026-12-10 14:20:30'),
 (4, NULL, 'Doumbia Awa', 'coulsie@live.fr', NULL, '$2y$12$6jPNOAPvb7AFnIDQPdHiWOYHTZYxUMuMbvFetu3pq77OGI2xrA9Me', 0, 0, NULL, '2026-12-10 13:50:23', '2026-12-10 14:20:30'),
-(5, '287688C', 'COULIBALY SIE YACOUBA', 'coulsie@gmail.com', NULL, '$2y$12$cevuOis7ZPCc9clkn2nyHux6wTNR/LEFIT3B5dtKVOkxg8PShxZIC', 1, 0, NULL, '2026-12-10 15:25:50', '2026-12-10 16:24:20');
+(5, '287688C', 'COULIBALY SIE YACOUBA', 'coulsie@gmail.com', NULL, '$2y$12$fQVReBRpqIq9M2vRr.M6S.MR6POz.FZ6bVZbQTPj.PYcDjQHoWHGe', 0, 0, NULL, '2026-12-10 15:25:50', '2026-12-11 09:44:31');
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

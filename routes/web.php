@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\Route;
 use SimpleSoftwareIO\QrCode\Generator;
 use App\Http\Controllers\DocumentShareController;
 use App\Http\Controllers\PasswordSecurityController;
+use App\Http\Controllers\PayrollController;
 
 // ==========================================================================
 // 0. AUTHENTIFICATION (Accès public)
@@ -310,6 +311,17 @@ Route::middleware(['auth', 'force.password'])->group(function () {
         Route::post('/', 'store')->name('store');
         Route::post('/{id}/settle-monthly', 'settleMonthlyStatement')->name('settle_monthly');
         Route::get('/{id}/statement', 'printStatement')->name('statement');
+    });
+
+    // 14d. Gestion RH, Annuaire Personnel, Avances & Bulletins de Paie
+    Route::prefix('hr/payroll')->name('hr.payroll.')->controller(\App\Http\Controllers\PayrollController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/employees', 'storeEmployee')->name('employees.store');
+        Route::post('/tax-settings', 'updateTaxSettings')->name('tax_settings.update');
+        Route::put('/employees/{id}', 'updateEmployee')->name('employees.update');
+        Route::post('/advances', 'storeAdvance')->name('advances.store');
+        Route::post('/pay/{employeeId}', 'paySalary')->name('pay');
+        Route::get('/payslip/{id}', 'printPayslip')->name('payslip');
     });
 
     // 15. Ressources Humaines : Planning des Quarts, Pointage & Avances

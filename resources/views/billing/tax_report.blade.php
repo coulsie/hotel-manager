@@ -219,6 +219,140 @@
     </div>
 </div>
 
+<!-- 2B. SYNTHÈSE DES REVERSEMENTS FISCAUX & SOCIAUX (DGI, CNPS, FDFP) -->
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+    <div class="card-header text-white py-3 px-4 d-flex justify-content-between flex-wrap align-items-center gap-2"
+         style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);">
+        <div>
+            <h6 class="fw-bold mb-0 text-uppercase">
+                <i class="bi bi-bank text-warning me-2"></i>État Consolidé des Impôts & Cotisations Sociales à Reverser
+            </h6>
+            <small class="text-white-50">
+                Basé sur {{ $summary['sales_count'] }} facture(s) et {{ $summary['payroll_count'] ?? 0 }} bulletin(s) validé(s) (Masse salariale brute : {{ number_format($summary['payroll_gross_total'] ?? 0, 0, ',', ' ') }} F CFA)
+            </small>
+        </div>
+        <a href="{{ route('hr.payroll.index', ['month' => $monthInput]) }}" class="btn btn-sm btn-outline-warning rounded-pill px-3 fw-bold no-print">
+            Voir la Paie du Mois
+        </a>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle mb-0 small">
+                <thead class="table-light text-uppercase">
+                    <tr>
+                        <th class="ps-3" style="width: 52%;">Rubrique Fiscale ou Sociale</th>
+                        <th class="text-end" style="width: 16%;">Part Salariale / Collectée</th>
+                        <th class="text-end" style="width: 16%;">Part Patronale (Hôtel)</th>
+                        <th class="text-end pe-3" style="width: 16%;">Montant à Reverser</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @php
+                        $vatDueDgi     = max(0, (float) ($summary['net_vat_payable'] ?? 0));
+                        $touristDueDgi = (float) ($summary['net_tourist_tax'] ?? 0);
+                        $itsDueDgi     = (float) ($summary['payroll_its_total'] ?? 0);
+                        $subTotalDgi   = $vatDueDgi + $touristDueDgi + $itsDueDgi;
+
+                        $cnpsEmpDue    = (float) ($summary['payroll_cnps_emp'] ?? 0);
+                        $cnpsPatrDue   = (float) ($summary['payroll_cnps_patr'] ?? 0);
+                        $cnpsSubTotal  = $cnpsEmpDue + $cnpsPatrDue;
+                        $fdfpSubTotal  = (float) ($summary['payroll_fdfp_total'] ?? 0);
+                        $subTotalSocial = $cnpsSubTotal + $fdfpSubTotal;
+
+                        $grandTotalAdmin = $subTotalDgi + $subTotalSocial;
+                    @endphp
+
+                    <!-- SOUS-GROUPE 1 : DGI À REVERSER -->
+                    <tr class="table-primary">
+                        <td colspan="4" class="ps-3 fw-bold text-uppercase text-primary">
+                            1. DGI à Reverser (TVA Nette + Taxe Touristique + ITS Salaires)
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="ps-4 fw-semibold">
+                            1.1 TVA Nette à Reverser à la DGI
+                            @if(($summary['net_vat_payable'] ?? 0) < 0)
+                                <span class="badge bg-success-subtle text-success ms-1">Crédit de TVA à reporter</span>
+                            @endif
+                        </td>
+                        <td class="text-end">{{ number_format($vatDueDgi, 0, ',', ' ') }} F</td>
+                        <td class="text-end text-muted">—</td>
+                        <td class="text-end pe-3 fw-bold">{{ number_format($vatDueDgi, 0, ',', ' ') }} F</td>
+                    </tr>
+                    <tr>
+                        <td class="ps-4 fw-semibold">
+                            1.2 Taxe Touristique / Hébergement (Exonérée TVA)
+                        </td>
+                        <td class="text-end">{{ number_format($touristDueDgi, 0, ',', ' ') }} F</td>
+                        <td class="text-end text-muted">—</td>
+                        <td class="text-end pe-3 fw-bold">{{ number_format($touristDueDgi, 0, ',', ' ') }} F</td>
+                    </tr>
+                    <tr>
+                        <td class="ps-4 fw-semibold">
+                            1.3 Impôt sur les Traitements et Salaires (ITS Net)
+                        </td>
+                        <td class="text-end">{{ number_format($itsDueDgi, 0, ',', ' ') }} F</td>
+                        <td class="text-end text-muted">—</td>
+                        <td class="text-end pe-3 fw-bold">{{ number_format($itsDueDgi, 0, ',', ' ') }} F</td>
+                    </tr>
+                    <tr class="table-light fw-bold">
+                        <td colspan="3" class="ps-3 text-end text-uppercase text-primary">
+                            Sous-Total 1 — DGI à Reverser :
+                        </td>
+                        <td class="text-end pe-3 fs-6 text-primary">
+                            {{ number_format($subTotalDgi, 0, ',', ' ') }} F CFA
+                        </td>
+                    </tr>
+
+                    <!-- SOUS-GROUPE 2 : ADMINISTRATIONS SOCIALES (CNPS + FDFP) -->
+                    <tr class="table-info">
+                        <td colspan="4" class="ps-3 fw-bold text-uppercase text-info-emphasis">
+                            2. ADMINISTRATIONS (CNPS + FDFP)
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="ps-4 fw-semibold">
+                            2.1 Cotisations Sociales CNPS (Retraite + PF + Accidents du Travail)
+                        </td>
+                        <td class="text-end">{{ number_format($cnpsEmpDue, 0, ',', ' ') }} F</td>
+                        <td class="text-end">{{ number_format($cnpsPatrDue, 0, ',', ' ') }} F</td>
+                        <td class="text-end pe-3 fw-bold">{{ number_format($cnpsSubTotal, 0, ',', ' ') }} F</td>
+                    </tr>
+                    <tr>
+                        <td class="ps-4 fw-semibold">
+                            2.2 Fonds de Développement de la Formation Professionnelle ({{ number_format($setting->fdfp_rate ?? 1.2, 2) }}%)
+                        </td>
+                        <td class="text-end text-muted">—</td>
+                        <td class="text-end">{{ number_format($fdfpSubTotal, 0, ',', ' ') }} F</td>
+                        <td class="text-end pe-3 fw-bold">{{ number_format($fdfpSubTotal, 0, ',', ' ') }} F</td>
+                    </tr>
+                    <tr class="table-light fw-bold">
+                        <td colspan="3" class="ps-3 text-end text-uppercase text-info-emphasis">
+                            Sous-Total 2 — Administrations (CNPS + FDFP) :
+                        </td>
+                        <td class="text-end pe-3 fs-6 text-info-emphasis">
+                            {{ number_format($subTotalSocial, 0, ',', ' ') }} F CFA
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr class="table-warning fw-bold">
+                        <td colspan="3" class="ps-3 text-uppercase text-dark fs-6">
+                            TOTAL GÉNÉRAL À REVERSER AUX ADMINISTRATIONS (DGI + CNPS + FDFP)
+                        </td>
+                        <td class="text-end pe-3 fs-5 text-danger">
+                            {{ number_format($grandTotalAdmin, 0, ',', ' ') }} F CFA
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+
 <!-- 3. REGISTRE DÉTAILLÉ DES FACTURES & AVOIRS DU MOIS -->
 <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-5">
     <div class="card-header bg-white py-3 px-4 border-bottom d-flex justify-content-between align-items-center">

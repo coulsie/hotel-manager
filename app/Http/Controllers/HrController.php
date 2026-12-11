@@ -132,51 +132,5 @@ class HrController extends Controller
     /**
      * Accorder une avance sur salaire (et générer automatiquement la sortie de caisse dans expenses)
      */
-    public function storeAdvance(Request $request)
-    {
-        $validated = $request->validate([
-            'user_id'        => 'required|exists:users,id',
-            'amount'         => 'required|numeric|min:500',
-            'advance_date'   => 'required|date',
-            'payment_method' => 'required|string|max:50',
-            'reason'         => 'nullable|string|max:255',
-        ]);
-
-        $employee = User::findOrFail($validated['user_id']);
-
-        DB::transaction(function () use ($validated, $employee) {
-            // 1. Enregistrement de l'avance RH
-            DB::table('staff_advances')->insert([
-                'user_id'        => $employee->id,
-                'amount'         => $validated['amount'],
-                'advance_date'   => $validated['advance_date'],
-                'payment_method' => $validated['payment_method'],
-                'reason'         => $validated['reason'] ?? 'Acompte sur salaire',
-                'approved_by'    => Auth::id(),
-                'created_at'     => now(),
-                'updated_at'     => now(),
-            ]);
-
-            // 2. Création automatique du bon de sortie dans Dépenses & Petite Caisse
-            $datePrefix = Carbon::parse($validated['advance_date'])->format('Ymd');
-            $countToday = DB::table('expenses')->whereDate('expense_date', $validated['advance_date'])->count() + 1;
-            $voucherNumber = 'DEP-' . $datePrefix . '-' . str_pad($countToday, 3, '0', STR_PAD_LEFT);
-
-            DB::table('expenses')->insert([
-                'voucher_number' => $voucherNumber,
-                'category'       => 'autre',
-                'description'    => "Avance sur salaire : {$employee->name}" . ($validated['reason'] ? " ({$validated['reason']})" : ''),
-                'amount'         => $validated['amount'],
-                'payment_method' => $validated['payment_method'],
-                'beneficiary'    => $employee->name,
-                'reference'      => 'RH-AVANCE',
-                'user_id'        => Auth::id(),
-                'expense_date'   => $validated['advance_date'],
-                'created_at'     => now(),
-                'updated_at'     => now(),
-            ]);
-        });
-
-        return back()->with('success', "Acompte de " . number_format($validated['amount'], 0, ',', ' ') . " F enregistré pour {$employee->name} et déduit de la caisse.");
-    }
+   
 }

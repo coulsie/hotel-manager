@@ -1614,6 +1614,37 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
         $taxPerNight     = (float) ($setting->tourist_tax_per_night ?? 0);
         $estimatedNights = $taxPerNight > 0 ? (int) round($netTouristTax / $taxPerNight) : 0;
 
+               // 6. Cotisations Sociales & Impôts sur Salaires du mois (`payrolls` sur $monthInput)
+        $monthlyPayrolls = \Illuminate\Support\Facades\Schema::hasTable('payrolls')
+            ? \Illuminate\Support\Facades\DB::table('payrolls')->where('period', $monthInput)->get()
+            : collect();
+
+        $payrollGrossTotal = 0.0;
+        $payrollItsTotal   = 0.0;
+        $payrollCnpsEmp    = 0.0;
+        $payrollCnpsPatr   = 0.0;
+        $payrollFdfpTotal  = 0.0;
+
+        foreach ($monthlyPayrolls as $p) {
+            $gross = (float) $p->base_salary + (float) $p->bonuses;
+            $parts = (float) ($p->fiscal_parts ?? 1.0);
+            $calc  = \App\Http\Controllers\PayrollController::calculateIvorianTaxes($gross, $parts);
+
+            $payrollGrossTotal += $gross;
+            $payrollCnpsEmp    += (float) $p->cnps_deduction > 0 ? (float) $p->cnps_deduction : $calc['cnps_employee'];
+            $payrollItsTotal   += (float) ($p->its_deduction ?? 0) > 0 ? (float) $p->its_deduction : $calc['its_net'];
+            $payrollCnpsPatr   += (float) ($p->cnps_employer ?? 0) > 0 ? (float) $p->cnps_employer : $calc['cnps_employer'];
+            $payrollFdfpTotal  += (float) ($p->fdfp_employer ?? 0) > 0 ? (float) $p->fdfp_employer : $calc['fdfp_employer'];
+        }
+
+        $payrollCnpsTotal = $payrollCnpsEmp + $payrollCnpsPatr;
+
+        // Total DGI = TVA nette à payer (si > 0) + Taxe Touristique + ITS retenu sur salaires
+        $totalDgiPayable  = max(0, $netVatPayable) + $netTouristTax + $payrollItsTotal;
+        // Total Administrations (DGI + CNPS + FDFP)
+        $totalAllTaxesDue = $totalDgiPayable + $payrollCnpsTotal + $payrollFdfpTotal;
+
+
         $summary = [
             'gross_ht'           => $grossHt,
             'credit_ht'          => $creditHt,
@@ -1634,6 +1665,16 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
             'certified_count'    => $certifiedCount,
             'uncertified_count'  => $uncertifiedCount,
             'estimated_nights'   => $estimatedNights,
+            'payroll_count'       => $monthlyPayrolls->count(),
+            'payroll_gross_total' => $payrollGrossTotal,
+            'payroll_its_total'   => $payrollItsTotal,
+            'payroll_cnps_emp'    => $payrollCnpsEmp,
+            'payroll_cnps_patr'   => $payrollCnpsPatr,
+            'payroll_cnps_total'  => $payrollCnpsTotal,
+            'payroll_fdfp_total'  => $payrollFdfpTotal,
+            'total_dgi_payable'   => $totalDgiPayable,
+            'total_all_taxes_due' => $totalAllTaxesDue,
+
         ];
 
         return view('billing.tax_report', compact(
