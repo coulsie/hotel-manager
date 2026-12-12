@@ -1,11 +1,11 @@
 -- phpMyAdmin SQL Dump
--- version 5.2.3
+-- version 5.2.1
 -- https://www.phpmyadmin.net/
 --
 -- Hôte : 127.0.0.1:3307
--- Généré le : ven. 11 déc. 2026 à 16:30
--- Version du serveur : 11.4.9-MariaDB
--- Version de PHP : 8.3.28
+-- Généré le : sam. 12 déc. 2026 à 18:15
+-- Version du serveur : 11.5.2-MariaDB
+-- Version de PHP : 8.3.14
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -259,7 +259,7 @@ CREATE TABLE IF NOT EXISTS `cache` (
 --
 
 INSERT INTO `cache` (`key`, `value`, `expiration`) VALUES
-('laravel-cache-spatie.permission.cache', 'a:3:{s:5:\"alias\";a:4:{s:1:\"a\";s:2:\"id\";s:1:\"b\";s:4:\"name\";s:1:\"c\";s:10:\"guard_name\";s:1:\"r\";s:5:\"roles\";}s:11:\"permissions\";a:23:{i:0;a:4:{s:1:\"a\";i:27;s:1:\"b\";s:15:\"voir_audit_logs\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:1;a:4:{s:1:\"a\";i:26;s:1:\"b\";s:15:\"modifier_tarifs\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:2;a:4:{s:1:\"a\";i:25;s:1:\"b\";s:14:\"supprimer_recu\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:3;a:4:{s:1:\"a\";i:5;s:1:\"b\";s:17:\"configurer_salles\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:4;a:4:{s:1:\"a\";i:24;s:1:\"b\";s:17:\"gerer_conferences\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:5;a:4:{s:1:\"a\";i:7;s:1:\"b\";s:14:\"voir_dashboard\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:4:{i:0;i:1;i:1;i:2;i:2;i:3;i:3;i:4;}}i:6;a:4:{s:1:\"a\";i:8;s:1:\"b\";s:13:\"gerer_checkin\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:7;a:4:{s:1:\"a\";i:9;s:1:\"b\";s:8:\"voir_iot\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:8;a:4:{s:1:\"a\";i:10;s:1:\"b\";s:13:\"voir_chambres\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:9;a:4:{s:1:\"a\";i:11;s:1:\"b\";s:12:\"gerer_menage\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:10;a:4:{s:1:\"a\";i:12;s:1:\"b\";s:18:\"gerer_restauration\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:11;a:4:{s:1:\"a\";i:13;s:1:\"b\";s:14:\"gerer_services\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:12;a:4:{s:1:\"a\";i:14;s:1:\"b\";s:13:\"gerer_encours\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:13;a:4:{s:1:\"a\";i:15;s:1:\"b\";s:16:\"voir_grand_livre\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:14;a:4:{s:1:\"a\";i:16;s:1:\"b\";s:14:\"voir_rapport_z\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:15;a:4:{s:1:\"a\";i:17;s:1:\"b\";s:17:\"gerer_billetterie\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:16;a:4:{s:1:\"a\";i:18;s:1:\"b\";s:9:\"voir_rack\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:17;a:4:{s:1:\"a\";i:19;s:1:\"b\";s:15:\"gerer_activites\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:18;a:4:{s:1:\"a\";i:20;s:1:\"b\";s:14:\"gerer_depenses\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:19;a:4:{s:1:\"a\";i:21;s:1:\"b\";s:11:\"gerer_stock\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:20;a:4:{s:1:\"a\";i:22;s:1:\"b\";s:9:\"gerer_crm\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:21;a:4:{s:1:\"a\";i:23;s:1:\"b\";s:8:\"gerer_rh\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:22;a:4:{s:1:\"a\";i:28;s:1:\"b\";s:15:\"scanner_billets\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:5;}}}s:5:\"roles\";a:5:{i:0;a:3:{s:1:\"a\";i:1;s:1:\"b\";s:5:\"admin\";s:1:\"c\";s:3:\"web\";}i:1;a:3:{s:1:\"a\";i:2;s:1:\"b\";s:14:\"receptionniste\";s:1:\"c\";s:3:\"web\";}i:2;a:3:{s:1:\"a\";i:3;s:1:\"b\";s:12:\"restauration\";s:1:\"c\";s:3:\"web\";}i:3;a:3:{s:1:\"a\";i:4;s:1:\"b\";s:11:\"gouvernante\";s:1:\"c\";s:3:\"web\";}i:4;a:3:{s:1:\"a\";i:5;s:1:\"b\";s:10:\"controleur\";s:1:\"c\";s:3:\"web\";}}}', 1797085737);
+('laravel-cache-spatie.permission.cache', 'a:3:{s:5:\"alias\";a:4:{s:1:\"a\";s:2:\"id\";s:1:\"b\";s:4:\"name\";s:1:\"c\";s:10:\"guard_name\";s:1:\"r\";s:5:\"roles\";}s:11:\"permissions\";a:23:{i:0;a:4:{s:1:\"a\";i:27;s:1:\"b\";s:15:\"voir_audit_logs\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:1;a:4:{s:1:\"a\";i:26;s:1:\"b\";s:15:\"modifier_tarifs\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:2;a:4:{s:1:\"a\";i:25;s:1:\"b\";s:14:\"supprimer_recu\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:3;a:4:{s:1:\"a\";i:5;s:1:\"b\";s:17:\"configurer_salles\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:4;a:4:{s:1:\"a\";i:24;s:1:\"b\";s:17:\"gerer_conferences\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:5;a:4:{s:1:\"a\";i:7;s:1:\"b\";s:14:\"voir_dashboard\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:4:{i:0;i:1;i:1;i:2;i:2;i:3;i:3;i:4;}}i:6;a:4:{s:1:\"a\";i:8;s:1:\"b\";s:13:\"gerer_checkin\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:7;a:4:{s:1:\"a\";i:9;s:1:\"b\";s:8:\"voir_iot\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:8;a:4:{s:1:\"a\";i:10;s:1:\"b\";s:13:\"voir_chambres\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:9;a:4:{s:1:\"a\";i:11;s:1:\"b\";s:12:\"gerer_menage\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:10;a:4:{s:1:\"a\";i:12;s:1:\"b\";s:18:\"gerer_restauration\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:11;a:4:{s:1:\"a\";i:13;s:1:\"b\";s:14:\"gerer_services\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:12;a:4:{s:1:\"a\";i:14;s:1:\"b\";s:13:\"gerer_encours\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:13;a:4:{s:1:\"a\";i:15;s:1:\"b\";s:16:\"voir_grand_livre\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:14;a:4:{s:1:\"a\";i:16;s:1:\"b\";s:14:\"voir_rapport_z\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:15;a:4:{s:1:\"a\";i:17;s:1:\"b\";s:17:\"gerer_billetterie\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:16;a:4:{s:1:\"a\";i:18;s:1:\"b\";s:9:\"voir_rack\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:17;a:4:{s:1:\"a\";i:19;s:1:\"b\";s:15:\"gerer_activites\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:18;a:4:{s:1:\"a\";i:20;s:1:\"b\";s:14:\"gerer_depenses\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:19;a:4:{s:1:\"a\";i:21;s:1:\"b\";s:11:\"gerer_stock\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:20;a:4:{s:1:\"a\";i:22;s:1:\"b\";s:9:\"gerer_crm\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:21;a:4:{s:1:\"a\";i:23;s:1:\"b\";s:8:\"gerer_rh\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:22;a:4:{s:1:\"a\";i:28;s:1:\"b\";s:15:\"scanner_billets\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:5;}}}s:5:\"roles\";a:5:{i:0;a:3:{s:1:\"a\";i:1;s:1:\"b\";s:5:\"admin\";s:1:\"c\";s:3:\"web\";}i:1;a:3:{s:1:\"a\";i:2;s:1:\"b\";s:14:\"receptionniste\";s:1:\"c\";s:3:\"web\";}i:2;a:3:{s:1:\"a\";i:3;s:1:\"b\";s:12:\"restauration\";s:1:\"c\";s:3:\"web\";}i:3;a:3:{s:1:\"a\";i:4;s:1:\"b\";s:11:\"gouvernante\";s:1:\"c\";s:3:\"web\";}i:4;a:3:{s:1:\"a\";i:5;s:1:\"b\";s:10:\"controleur\";s:1:\"c\";s:3:\"web\";}}}', 1797185701);
 
 -- --------------------------------------------------------
 
@@ -358,63 +358,67 @@ CREATE TABLE IF NOT EXISTS `customers` (
   `preferences` text DEFAULT NULL,
   `id_type` varchar(255) NOT NULL DEFAULT 'CNI',
   `id_card_number` varchar(191) DEFAULT NULL,
+  `id_front_path` varchar(255) DEFAULT NULL,
+  `id_back_path` varchar(255) DEFAULT NULL,
   `address` varchar(255) DEFAULT NULL,
   `notes` text DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `customers_company_id_foreign` (`company_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=45 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=47 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `customers`
 --
 
-INSERT INTO `customers` (`id`, `company_id`, `full_name`, `phone`, `email`, `nationality`, `vip_level`, `loyalty_points`, `loyalty_discount`, `preferences`, `id_type`, `id_card_number`, `address`, `notes`, `created_at`, `updated_at`) VALUES
-(1, NULL, 'COULIBALY YOUSSEF', '0143677424', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 123333', NULL, NULL, '2026-11-04 10:48:04', '2026-11-04 10:48:04'),
-(2, NULL, 'KONE YAYA', '0405021326', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'cni21022', NULL, NULL, '2026-11-04 11:26:29', '2026-11-04 11:26:29'),
-(3, NULL, 'KONE NAFATA', '0102034568', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 24513578925', NULL, NULL, '2026-11-04 14:08:50', '2026-11-04 14:08:50'),
-(4, NULL, 'COULIBALY YOUSSEF', '0143677424', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 123333', NULL, NULL, '2026-11-04 14:52:48', '2026-11-04 14:52:48'),
-(5, NULL, 'KONE YAYA', '0405021326', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'cni21022', NULL, NULL, '2026-11-04 15:05:01', '2026-11-04 15:05:01'),
-(6, NULL, 'KONE NAFATA', '0143677424', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 24513578925', NULL, NULL, '2026-11-11 11:27:57', '2026-11-11 11:27:57'),
-(7, NULL, 'Yoro Sylvanus', '0405021326', NULL, 'Ivoirienne', 'silver', 525, 5.00, NULL, 'CNI', 'CNI21245', NULL, NULL, '2026-11-11 11:44:29', '2026-11-11 11:44:29'),
-(8, NULL, 'Kouadio Seraphin', '0405021326', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'cni21022', NULL, NULL, '2026-11-11 12:00:54', '2026-11-11 12:00:54'),
-(9, NULL, 'COULIBALY YOUSSEF', '0143677424', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 123333', NULL, NULL, '2026-11-11 12:50:38', '2026-11-11 12:50:38'),
-(10, NULL, 'KONE YAYA', '0405021326', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'cni21022', NULL, NULL, '2026-11-11 13:11:52', '2026-11-11 13:11:52'),
-(11, NULL, 'COULIBALY YOUSSEF', '0143677424', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 123333', NULL, NULL, '2026-11-11 13:31:24', '2026-11-11 13:31:24'),
-(12, NULL, 'KONE NAFATA', '0405021326', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'cni21022', NULL, NULL, '2026-11-11 13:33:21', '2026-11-11 13:33:21'),
-(13, NULL, 'Kouadio Seraphin', '0405021326', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 24513578925', NULL, NULL, '2026-11-11 13:34:33', '2026-11-11 13:34:33'),
-(14, NULL, 'COULIBALY YOUSSEF', '0405021326', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 123333', NULL, NULL, '2026-11-11 13:40:01', '2026-11-11 13:40:01'),
-(15, NULL, 'KONE YAYA', '0143677424', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'cni21022', NULL, NULL, '2026-11-11 13:41:05', '2026-11-11 13:41:05'),
-(16, NULL, 'Koffi Samption', '0143677424', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 24513578925', NULL, NULL, '2026-11-11 13:57:48', '2026-11-11 13:57:48'),
-(17, NULL, 'COULIBALY YOUSSEF', '0143677424', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 123333', NULL, NULL, '2026-11-11 14:22:09', '2026-11-11 14:22:09'),
-(18, NULL, 'KONE NAFATA', '0102034568', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'cni21022', NULL, NULL, '2026-11-11 14:22:59', '2026-11-11 14:22:59'),
-(19, NULL, 'Kouadio Seraphin', '0102034568', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI21245', NULL, NULL, '2026-11-11 14:41:10', '2026-11-11 14:41:10'),
-(20, NULL, 'Amara Kanté', '0405021326', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'cni21022', NULL, NULL, '2026-11-12 14:32:48', '2026-11-12 14:32:48'),
-(21, NULL, 'Abade Luc Romuald', '0725435689', NULL, 'Ivoirienne', 'standard', 90, 0.00, NULL, 'Passeport', 'CI001248', NULL, NULL, '2026-11-13 10:40:18', '2026-11-13 10:40:18'),
-(22, NULL, 'Kouamé Jean-Marc', '07 89 45 12 36', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CI-00984521', NULL, NULL, '2026-11-17 08:27:28', '2026-11-17 08:27:28'),
-(23, NULL, 'Ablasse Ouédraogo', '0407050602', NULL, 'Ivoirienne', 'standard', 135, 0.00, NULL, 'CNI', 'CI0012345', NULL, NULL, '2026-11-23 16:15:30', '2026-11-23 16:15:30'),
-(24, NULL, 'KONE YAYA', '0405021326', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'cni21022', NULL, NULL, '2026-11-23 16:32:02', '2026-11-23 16:32:02'),
-(25, NULL, 'Kouadio Seraphin', '0143677424', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 123333', NULL, NULL, '2026-11-23 16:43:42', '2026-11-23 16:43:42'),
-(26, NULL, 'Koné Mariam', '0124536966', NULL, 'Ivoirienne', 'silver', 300, 5.00, NULL, 'CNI', 'cni21022', NULL, NULL, '2026-11-24 13:12:45', '2026-11-24 13:12:45'),
-(27, NULL, 'Coulibaly Sie Yacouba', '0407050602', NULL, 'Ivoirienne', 'standard', 25, 0.00, NULL, 'CNI', NULL, NULL, NULL, '2026-11-27 13:59:16', '2026-11-27 13:59:16'),
-(28, NULL, 'Yao Théophile', '0707584639', 'theoyao@gmail.com', 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', NULL, 'Paris', 'Client inscrit via réservation en ligne (Site Web)', '2026-11-27 14:36:55', '2026-11-27 14:36:55'),
-(29, NULL, 'Agodio Toti Lazarre', '0412356894', 'lazearretoti@gmail.com', 'Ivoirienne', 'standard', 90, 0.00, NULL, 'CNI', NULL, 'Amsterdam', 'Client inscrit via réservation en ligne (Site Web)', '2026-11-30 09:48:02', '2026-11-30 09:48:02'),
-(30, NULL, 'Koné Ibrahim', '0700112233', 'ibrahimkone@gmail.com', 'Ivoirienne', 'standard', 50, 0.00, NULL, 'CNI', NULL, 'Divo', 'Client inscrit via réservation en ligne (Site Web)', '2026-12-01 09:32:30', '2026-12-01 09:32:30'),
-(31, NULL, 'Ettien Franck', '2012365498', 'fracke@gmail.com', 'Ivoirienne', 'standard', 150, 0.00, NULL, 'CNI', NULL, 'Duékou', 'Client inscrit via réservation en ligne (Site Web)', '2026-12-01 09:35:18', '2026-12-01 09:35:18'),
-(32, NULL, 'Silué Yaya', '0504062456', NULL, 'Ivoirienne', 'standard', 27, 0.00, NULL, 'CNI', 'CNI 001245678', NULL, NULL, '2026-12-03 11:30:59', '2026-12-03 11:30:59'),
-(33, NULL, 'Amara Kanté', '0102034568', NULL, 'Ivoirienne', 'standard', 30, 0.00, NULL, 'CNI', 'CNI 123333', NULL, NULL, '2026-12-03 12:58:05', '2026-12-03 12:58:05'),
-(34, NULL, 'Raoul Yassoungo', '120425637', NULL, 'Ivoirienne', 'silver', 290, 5.00, NULL, 'CNI', 'CNi241', NULL, NULL, '2026-12-04 09:24:22', '2026-12-04 09:24:22'),
-(35, NULL, 'Kone Guy Richard', '0707967509', 'guyrichardkone@gmail.com', 'Ivoirienne', 'silver', 300, 5.00, NULL, 'CNI', NULL, 'Songon', 'Client inscrit via réservation en ligne (Site Web)', '2026-12-04 18:54:35', '2026-12-04 18:54:35'),
-(36, NULL, 'Jules Yéboua', '0145789623', NULL, 'Ivoirienne', 'standard', 150, 0.00, NULL, 'CNI', 'cni2358588', NULL, NULL, '2026-12-05 21:34:37', '2026-12-05 21:34:37'),
-(37, NULL, 'Silué Vali', '2135999', NULL, 'Ivoirienne', 'standard', 225, 0.00, NULL, 'CNI', 'vc12263', NULL, NULL, '2026-12-07 11:53:54', '2026-12-07 11:53:54'),
-(38, NULL, 'Kouadio Seraphin', '2135999', NULL, 'Ivoirienne', 'silver', 225, 5.00, NULL, 'CNI', 'CI001248', NULL, NULL, '2026-12-07 12:09:04', '2026-12-07 12:09:04'),
-(39, NULL, 'Josué Abraham', '0707070784', NULL, 'Ivoirienne', 'standard', 90, 0.00, NULL, 'CNI', 'CI014257', NULL, NULL, '2026-12-08 21:46:00', '2026-12-08 21:46:00'),
-(40, NULL, 'Yeo Doulourou', '0104020607', 'doulourou@gmail.com', 'Ivoirienne', 'standard', 225, 0.00, NULL, 'CNI', NULL, 'amsterdaA', 'Client inscrit via réservation en ligne (Site Web)', '2026-12-08 22:48:38', '2026-12-08 22:48:38'),
-(41, NULL, 'Kouassi Jean-Marc', '07 08 09 10 11', NULL, 'Ivoirienne', 'standard', 90, 0.00, NULL, 'CNI', 'CI203154867', NULL, NULL, '2026-12-09 07:33:03', '2026-12-09 07:33:03'),
-(42, NULL, 'Adama Kamara', '0105696969', NULL, 'Ivoirienne', 'standard', 135, 0.00, NULL, 'CNI', 'C0124578', NULL, NULL, '2026-12-09 11:30:29', '2026-12-09 11:30:29'),
-(43, NULL, 'Ouattara Abdoul Karim', '0584365858', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 123333', NULL, NULL, '2026-12-11 16:22:12', '2026-12-11 16:22:12'),
-(44, NULL, 'Georges Weah', '0102040707', NULL, 'Liberienne', 'standard', 0, 0.00, NULL, 'Passeport', 'VFH12035545', NULL, NULL, '2026-12-11 16:29:31', '2026-12-11 16:29:31');
+INSERT INTO `customers` (`id`, `company_id`, `full_name`, `phone`, `email`, `nationality`, `vip_level`, `loyalty_points`, `loyalty_discount`, `preferences`, `id_type`, `id_card_number`, `id_front_path`, `id_back_path`, `address`, `notes`, `created_at`, `updated_at`) VALUES
+(1, NULL, 'COULIBALY YOUSSEF', '0143677424', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 123333', NULL, NULL, NULL, NULL, '2026-11-04 10:48:04', '2026-11-04 10:48:04'),
+(2, NULL, 'KONE YAYA', '0405021326', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'cni21022', NULL, NULL, NULL, NULL, '2026-11-04 11:26:29', '2026-11-04 11:26:29'),
+(3, NULL, 'KONE NAFATA', '0102034568', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 24513578925', NULL, NULL, NULL, NULL, '2026-11-04 14:08:50', '2026-11-04 14:08:50'),
+(4, NULL, 'COULIBALY YOUSSEF', '0143677424', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 123333', NULL, NULL, NULL, NULL, '2026-11-04 14:52:48', '2026-11-04 14:52:48'),
+(5, NULL, 'KONE YAYA', '0405021326', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'cni21022', NULL, NULL, NULL, NULL, '2026-11-04 15:05:01', '2026-11-04 15:05:01'),
+(6, NULL, 'KONE NAFATA', '0143677424', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 24513578925', NULL, NULL, NULL, NULL, '2026-11-11 11:27:57', '2026-11-11 11:27:57'),
+(7, NULL, 'Yoro Sylvanus', '0405021326', NULL, 'Ivoirienne', 'silver', 525, 5.00, NULL, 'CNI', 'CNI21245', NULL, NULL, NULL, NULL, '2026-11-11 11:44:29', '2026-11-11 11:44:29'),
+(8, NULL, 'Kouadio Seraphin', '0405021326', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'cni21022', NULL, NULL, NULL, NULL, '2026-11-11 12:00:54', '2026-11-11 12:00:54'),
+(9, NULL, 'COULIBALY YOUSSEF', '0143677424', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 123333', NULL, NULL, NULL, NULL, '2026-11-11 12:50:38', '2026-11-11 12:50:38'),
+(10, NULL, 'KONE YAYA', '0405021326', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'cni21022', NULL, NULL, NULL, NULL, '2026-11-11 13:11:52', '2026-11-11 13:11:52'),
+(11, NULL, 'COULIBALY YOUSSEF', '0143677424', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 123333', NULL, NULL, NULL, NULL, '2026-11-11 13:31:24', '2026-11-11 13:31:24'),
+(12, NULL, 'KONE NAFATA', '0405021326', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'cni21022', NULL, NULL, NULL, NULL, '2026-11-11 13:33:21', '2026-11-11 13:33:21'),
+(13, NULL, 'Kouadio Seraphin', '0405021326', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 24513578925', NULL, NULL, NULL, NULL, '2026-11-11 13:34:33', '2026-11-11 13:34:33'),
+(14, NULL, 'COULIBALY YOUSSEF', '0405021326', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 123333', NULL, NULL, NULL, NULL, '2026-11-11 13:40:01', '2026-11-11 13:40:01'),
+(15, NULL, 'KONE YAYA', '0143677424', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'cni21022', NULL, NULL, NULL, NULL, '2026-11-11 13:41:05', '2026-11-11 13:41:05'),
+(16, NULL, 'Koffi Samption', '0143677424', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 24513578925', NULL, NULL, NULL, NULL, '2026-11-11 13:57:48', '2026-11-11 13:57:48'),
+(17, NULL, 'COULIBALY YOUSSEF', '0143677424', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 123333', NULL, NULL, NULL, NULL, '2026-11-11 14:22:09', '2026-11-11 14:22:09'),
+(18, NULL, 'KONE NAFATA', '0102034568', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'cni21022', NULL, NULL, NULL, NULL, '2026-11-11 14:22:59', '2026-11-11 14:22:59'),
+(19, NULL, 'Kouadio Seraphin', '0102034568', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI21245', NULL, NULL, NULL, NULL, '2026-11-11 14:41:10', '2026-11-11 14:41:10'),
+(20, NULL, 'Amara Kanté', '0405021326', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'cni21022', NULL, NULL, NULL, NULL, '2026-11-12 14:32:48', '2026-11-12 14:32:48'),
+(21, NULL, 'Abade Luc Romuald', '0725435689', NULL, 'Ivoirienne', 'standard', 90, 0.00, NULL, 'Passeport', 'CI001248', NULL, NULL, NULL, NULL, '2026-11-13 10:40:18', '2026-11-13 10:40:18'),
+(22, NULL, 'Kouamé Jean-Marc', '07 89 45 12 36', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CI-00984521', NULL, NULL, NULL, NULL, '2026-11-17 08:27:28', '2026-11-17 08:27:28'),
+(23, NULL, 'Ablasse Ouédraogo', '0407050602', NULL, 'Ivoirienne', 'standard', 135, 0.00, NULL, 'CNI', 'CI0012345', NULL, NULL, NULL, NULL, '2026-11-23 16:15:30', '2026-11-23 16:15:30'),
+(24, NULL, 'KONE YAYA', '0405021326', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'cni21022', NULL, NULL, NULL, NULL, '2026-11-23 16:32:02', '2026-11-23 16:32:02'),
+(25, NULL, 'Kouadio Seraphin', '0143677424', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 123333', NULL, NULL, NULL, NULL, '2026-11-23 16:43:42', '2026-11-23 16:43:42'),
+(26, NULL, 'Koné Mariam', '0124536966', NULL, 'Ivoirienne', 'silver', 300, 5.00, NULL, 'CNI', 'cni21022', NULL, NULL, NULL, NULL, '2026-11-24 13:12:45', '2026-11-24 13:12:45'),
+(27, NULL, 'Coulibaly Sie Yacouba', '0407050602', NULL, 'Ivoirienne', 'standard', 25, 0.00, NULL, 'CNI', NULL, NULL, NULL, NULL, NULL, '2026-11-27 13:59:16', '2026-11-27 13:59:16'),
+(28, NULL, 'Yao Théophile', '0707584639', 'theoyao@gmail.com', 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', NULL, NULL, NULL, 'Paris', 'Client inscrit via réservation en ligne (Site Web)', '2026-11-27 14:36:55', '2026-11-27 14:36:55'),
+(29, NULL, 'Agodio Toti Lazarre', '0412356894', 'lazearretoti@gmail.com', 'Ivoirienne', 'standard', 90, 0.00, NULL, 'CNI', NULL, NULL, NULL, 'Amsterdam', 'Client inscrit via réservation en ligne (Site Web)', '2026-11-30 09:48:02', '2026-11-30 09:48:02'),
+(30, NULL, 'Koné Ibrahim', '0700112233', 'ibrahimkone@gmail.com', 'Ivoirienne', 'standard', 50, 0.00, NULL, 'CNI', NULL, NULL, NULL, 'Divo', 'Client inscrit via réservation en ligne (Site Web)', '2026-12-01 09:32:30', '2026-12-01 09:32:30'),
+(31, NULL, 'Ettien Franck', '2012365498', 'fracke@gmail.com', 'Ivoirienne', 'standard', 150, 0.00, NULL, 'CNI', NULL, NULL, NULL, 'Duékou', 'Client inscrit via réservation en ligne (Site Web)', '2026-12-01 09:35:18', '2026-12-01 09:35:18'),
+(32, NULL, 'Silué Yaya', '0504062456', NULL, 'Ivoirienne', 'standard', 27, 0.00, NULL, 'CNI', 'CNI 001245678', NULL, NULL, NULL, NULL, '2026-12-03 11:30:59', '2026-12-03 11:30:59'),
+(33, NULL, 'Amara Kanté', '0102034568', NULL, 'Ivoirienne', 'standard', 30, 0.00, NULL, 'CNI', 'CNI 123333', NULL, NULL, NULL, NULL, '2026-12-03 12:58:05', '2026-12-03 12:58:05'),
+(34, NULL, 'Raoul Yassoungo', '120425637', NULL, 'Ivoirienne', 'silver', 290, 5.00, NULL, 'CNI', 'CNi241', NULL, NULL, NULL, NULL, '2026-12-04 09:24:22', '2026-12-04 09:24:22'),
+(35, NULL, 'Kone Guy Richard', '0707967509', 'guyrichardkone@gmail.com', 'Ivoirienne', 'silver', 300, 5.00, NULL, 'CNI', NULL, NULL, NULL, 'Songon', 'Client inscrit via réservation en ligne (Site Web)', '2026-12-04 18:54:35', '2026-12-04 18:54:35'),
+(36, NULL, 'Jules Yéboua', '0145789623', NULL, 'Ivoirienne', 'standard', 150, 0.00, NULL, 'CNI', 'cni2358588', NULL, NULL, NULL, NULL, '2026-12-05 21:34:37', '2026-12-05 21:34:37'),
+(37, NULL, 'Silué Vali', '2135999', NULL, 'Ivoirienne', 'standard', 225, 0.00, NULL, 'CNI', 'vc12263', NULL, NULL, NULL, NULL, '2026-12-07 11:53:54', '2026-12-07 11:53:54'),
+(38, NULL, 'Kouadio Seraphin', '2135999', NULL, 'Ivoirienne', 'silver', 225, 5.00, NULL, 'CNI', 'CI001248', NULL, NULL, NULL, NULL, '2026-12-07 12:09:04', '2026-12-07 12:09:04'),
+(39, NULL, 'Josué Abraham', '0707070784', NULL, 'Ivoirienne', 'standard', 90, 0.00, NULL, 'CNI', 'CI014257', NULL, NULL, NULL, NULL, '2026-12-08 21:46:00', '2026-12-08 21:46:00'),
+(40, NULL, 'Yeo Doulourou', '0104020607', 'doulourou@gmail.com', 'Ivoirienne', 'standard', 225, 0.00, NULL, 'CNI', NULL, NULL, NULL, 'amsterdaA', 'Client inscrit via réservation en ligne (Site Web)', '2026-12-08 22:48:38', '2026-12-08 22:48:38'),
+(41, NULL, 'Kouassi Jean-Marc', '07 08 09 10 11', NULL, 'Ivoirienne', 'standard', 90, 0.00, NULL, 'CNI', 'CI203154867', NULL, NULL, NULL, NULL, '2026-12-09 07:33:03', '2026-12-09 07:33:03'),
+(42, NULL, 'Adama Kamara', '0105696969', NULL, 'Ivoirienne', 'standard', 135, 0.00, NULL, 'CNI', 'C0124578', NULL, NULL, NULL, NULL, '2026-12-09 11:30:29', '2026-12-09 11:30:29'),
+(43, NULL, 'Ouattara Abdoul Karim', '0584365858', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'CNI 123333', NULL, NULL, NULL, NULL, '2026-12-11 16:22:12', '2026-12-11 16:22:12'),
+(44, NULL, 'Georges Weah', '0102040707', NULL, 'Liberienne', 'standard', 0, 0.00, NULL, 'Passeport', 'VFH12035545', NULL, NULL, NULL, NULL, '2026-12-11 16:29:31', '2026-12-11 16:29:31'),
+(45, NULL, 'KOFFI YAO', '0708091011', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'C0124578', 'id-scans/zQFmake2AefykXLBGsp8kAWXGdDzqZlpiwkDgZRB.pdf', 'id-scans/PzCm3xLURFh0LD4UVsWvAu3CODq1YOIU9pg4f32n.pdf', NULL, NULL, '2026-12-12 09:54:25', '2026-12-12 12:04:35'),
+(46, NULL, 'KAMAGATé MOUSSA', '0584365858', 'coulsie@live.fr', 'Ivoirienne', 'standard', 0, 0.00, NULL, 'Permis', 'VDC124578', 'id-scans/sLWf07vQvweeZDszhzji9cm2Dwtus92DIeslUXTP.pdf', 'id-scans/XOdiHAfOh6bFDoU65e8x1Dgi7qneIi7ltytUk3a3.pdf', 'Sassandra', 'Client inscrit via réservation en ligne (Site Web)', '2026-12-12 13:07:46', '2026-12-12 13:08:48');
 
 -- --------------------------------------------------------
 
@@ -793,7 +797,7 @@ CREATE TABLE IF NOT EXISTS `hotel_settings` (
 --
 
 INSERT INTO `hotel_settings` (`id`, `hotel_name`, `address`, `phones`, `email`, `website`, `logo`, `ncc`, `rccm`, `vat_rate`, `tourist_tax_per_night`, `ticket_retention_days`, `bank_accounts`, `fne_enabled`, `fne_mode`, `fne_api_url`, `fne_api_key`, `fne_point_of_sale`, `payment_gateway_enabled`, `payment_gateway_provider`, `payment_gateway_mode`, `payment_site_id`, `payment_api_key`, `payment_secret_key`, `created_at`, `updated_at`, `cnps_employee_rate`, `cnps_ceiling`, `cnps_employer_retirement_rate`, `cnps_employer_pf_at_rate`, `cnps_pf_at_ceiling`, `fdfp_rate`, `its_ricf_per_part`, `its_brackets`) VALUES
-(1, 'Grand Hôtel Lagune Abidjan', 'Boulevard Lagunaire, Cocody, Abidjan', '[\"\\u2022 +225 0707 58 43 96\",\"+225 05 84 36 58 58\"]', 'reception@grandhotellagune.ci', 'https://grandhotellagune.ci', 'logos/ui7wailnZ7QGXrz0CklUQOvUX4fkG5j9pCTPfR2m.jpg', '1948520 K', 'CI-ABJ-2026-B-12345', 18.00, 1500.00, 2, '[{\"bank\":\"NSIA Banque CI\",\"iban\":\"CI93 CI04 2012 3400 5678 9012 34\"},{\"bank\":\"SGBCI\",\"iban\":\"CI93 CI00 8011 1100 2233 4455 66\"}]', 1, 'mock', NULL, NULL, 'CAISSE-01', 1, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-05 00:12:43', '2026-12-10 09:00:45', 6.30, 3375000.00, 7.70, 7.75, 70000.00, 1.20, 11000.00, NULL);
+(1, 'Grand Hôtel Lagune Abidjan', 'Boulevard Lagunaire, Cocody, Abidjan', '[\"\\u2022 +225 0707 58 43 96\",\"+225 05 84 36 58 58\"]', 'reception@grandhotellagune.ci', 'https://grandhotellagune.ci', 'logos/6KVPySjBHC6TUFW7uFjAPUK7OOOyB5NMrUiTpk85.jpg', '1948520 K', 'CI-ABJ-2026-B-12345', 18.00, 1500.00, 2, '[{\"bank\":\"NSIA Banque CI\",\"iban\":\"CI93 CI04 2012 3400 5678 9012 34\"},{\"bank\":\"SGBCI\",\"iban\":\"CI93 CI00 8011 1100 2233 4455 66\"}]', 1, 'mock', NULL, NULL, 'CAISSE-01', 1, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-05 00:12:43', '2026-12-12 10:25:52', 6.30, 3375000.00, 7.70, 7.75, 70000.00, 1.20, 11000.00, NULL);
 
 -- --------------------------------------------------------
 
@@ -1381,6 +1385,51 @@ CREATE TABLE IF NOT EXISTS `job_batches` (
 -- --------------------------------------------------------
 
 --
+-- Structure de la table `lost_and_founds`
+--
+
+DROP TABLE IF EXISTS `lost_and_founds`;
+CREATE TABLE IF NOT EXISTS `lost_and_founds` (
+  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ticket_number` varchar(50) NOT NULL,
+  `record_type` varchar(20) NOT NULL DEFAULT 'lost_item',
+  `item_name` varchar(255) NOT NULL,
+  `description` text DEFAULT NULL,
+  `baggage_count` int(11) NOT NULL DEFAULT 1,
+  `location_found` varchar(255) DEFAULT NULL,
+  `room_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `customer_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `guest_name` varchar(255) DEFAULT NULL,
+  `guest_phone` varchar(50) DEFAULT NULL,
+  `guest_email` varchar(191) DEFAULT NULL,
+  `found_by` varchar(255) DEFAULT NULL,
+  `photo_path` varchar(255) DEFAULT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'stored',
+  `found_at` timestamp NULL DEFAULT NULL,
+  `returned_at` timestamp NULL DEFAULT NULL,
+  `returned_to_name` varchar(255) DEFAULT NULL,
+  `returned_to_id_card` varchar(255) DEFAULT NULL,
+  `handled_by` bigint(20) UNSIGNED DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `lost_and_founds_ticket_number_unique` (`ticket_number`),
+  KEY `lost_and_founds_room_id_index` (`room_id`),
+  KEY `lost_and_founds_customer_id_index` (`customer_id`)
+) ENGINE=MyISAM AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Déchargement des données de la table `lost_and_founds`
+--
+
+INSERT INTO `lost_and_founds` (`id`, `ticket_number`, `record_type`, `item_name`, `description`, `baggage_count`, `location_found`, `room_id`, `customer_id`, `guest_name`, `guest_phone`, `guest_email`, `found_by`, `photo_path`, `status`, `found_at`, `returned_at`, `returned_to_name`, `returned_to_id_card`, `handled_by`, `created_at`, `updated_at`) VALUES
+(1, 'OT-20261212-001', 'lost_item', 'Chargeur rapide iPhone USB-C', 'Câble blanc + adaptateur Apple retrouvé sur la table de chevet', 1, 'Chambre 102', 1, NULL, 'Yeo Doulourou', '0104020607', NULL, 'Koné Mariam', NULL, 'stored', '2026-12-12 08:09:36', NULL, NULL, NULL, NULL, '2026-12-12 08:09:36', '2026-12-12 08:09:36'),
+(2, 'BAG-20261212-002', 'luggage', '2 Valises Samsonite + Sacoche PC', 'Valise noire grand format + valise cabine grise', 3, 'Bagagerie Réception', NULL, NULL, 'Yoro Sylvanus', '0405021326', NULL, 'Réception', NULL, 'stored', '2026-12-12 08:09:57', NULL, NULL, NULL, NULL, '2026-12-12 08:09:57', '2026-12-12 08:09:57'),
+(3, 'OT-20261211-003', 'lost_item', 'Montre bracelet cuir marron', 'Boîtier doré retrouvé dans la salle de bain', 1, 'Chambre 101', NULL, NULL, 'Josué Abraham', '0707070784', NULL, 'Assetou Sawadogo', NULL, 'returned', '2026-12-11 08:10:18', '2026-12-12 08:10:18', 'Josué Abraham', 'CI014257', NULL, '2026-12-11 08:10:18', '2026-12-12 08:10:18');
+
+-- --------------------------------------------------------
+
+--
 -- Structure de la table `magnetic_cards`
 --
 
@@ -1494,7 +1543,7 @@ CREATE TABLE IF NOT EXISTS `migrations` (
   `migration` varchar(191) NOT NULL,
   `batch` int(11) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=68 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=71 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `migrations`
@@ -1566,7 +1615,10 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES
 (64, '2026_12_11_112650_link_hr_shifts_and_attendances_to_employees', 45),
 (65, '2026_12_11_140620_add_loyalty_points_and_tiers_to_customers', 46),
 (66, '2026_12_11_142954_alter_vip_level_column_on_customers', 47),
-(67, '2026_12_11_143422_create_pricing_rules_table', 48);
+(67, '2026_12_11_143422_create_pricing_rules_table', 48),
+(68, '2026_12_12_074825_create_lost_and_founds_table', 49),
+(69, '2026_12_12_082541_add_pre_checkin_and_id_scans_to_reservations_and_customers', 50),
+(70, '2026_12_12_093127_add_iot_energy_fields_to_rooms', 51);
 
 -- --------------------------------------------------------
 
@@ -1991,6 +2043,9 @@ CREATE TABLE IF NOT EXISTS `reservations` (
   `total_amount` decimal(10,2) NOT NULL,
   `deposit_paid` decimal(10,2) NOT NULL DEFAULT 0.00,
   `status` enum('confirmed','checked_in','checked_out','completed','cancelled') NOT NULL DEFAULT 'confirmed',
+  `pre_checkin_token` varchar(64) DEFAULT NULL,
+  `pre_checked_in_at` timestamp NULL DEFAULT NULL,
+  `estimated_arrival_time` varchar(10) DEFAULT NULL,
   `corporate_settled_at` timestamp NULL DEFAULT NULL,
   `corporate_billing_id` bigint(20) UNSIGNED DEFAULT NULL,
   `reminder_sent_at` timestamp NULL DEFAULT NULL,
@@ -2000,39 +2055,42 @@ CREATE TABLE IF NOT EXISTS `reservations` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `reservations_pre_checkin_token_unique` (`pre_checkin_token`),
   KEY `reservations_customer_id_foreign` (`customer_id`),
   KEY `reservations_room_id_foreign` (`room_id`),
   KEY `reservations_referrer_id_index` (`referrer_id`),
   KEY `reservations_company_id_index` (`company_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=24 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `reservations`
 --
 
-INSERT INTO `reservations` (`id`, `customer_id`, `room_id`, `company_id`, `referrer_id`, `check_in_date`, `check_out_date`, `nights`, `total_amount`, `deposit_paid`, `status`, `corporate_settled_at`, `corporate_billing_id`, `reminder_sent_at`, `provenance`, `destination`, `special_requests`, `created_at`, `updated_at`) VALUES
-(1, 23, 1, NULL, NULL, '2026-11-24', '2026-11-26', 2, 90000.00, 11000.00, 'completed', NULL, NULL, NULL, NULL, 'Abidjan', NULL, '2026-11-23 16:15:30', '2026-11-27 08:09:31'),
-(2, 26, 2, NULL, NULL, '2026-11-26', '2026-11-30', 4, 300000.00, 120000.00, 'completed', NULL, NULL, NULL, NULL, 'Abidjan', NULL, '2026-11-24 13:12:45', '2026-11-30 15:23:07'),
-(3, 23, 1, NULL, NULL, '2026-11-28', '2026-11-29', 1, 45000.00, 0.00, 'completed', NULL, NULL, NULL, 'Abidjan', 'Abidjan', '15h30', '2026-11-27 13:37:34', '2026-11-30 15:23:48'),
-(4, 27, 11, NULL, NULL, '2026-11-28', '2026-11-29', 1, 25000.00, 0.00, 'completed', NULL, NULL, NULL, 'Abidjan', 'Abidjan', '17h30', '2026-11-27 13:52:17', '2026-11-30 15:23:44'),
-(7, 21, 1, NULL, NULL, '2026-12-01', '2026-12-03', 2, 90000.00, 72000.00, 'completed', NULL, NULL, NULL, 'Aboisso', 'Abidjan', NULL, '2026-12-01 08:48:57', '2026-12-03 10:15:51'),
-(6, 29, 3, NULL, NULL, '2026-12-01', '2026-12-03', 2, 90000.00, 0.00, 'completed', NULL, NULL, NULL, 'Amsterdam', 'Abidjan', '22H30', '2026-11-30 09:48:02', '2026-12-03 09:06:30'),
-(8, 30, 13, NULL, NULL, '2026-12-02', '2026-12-03', 1, 50000.00, 50000.00, 'completed', NULL, NULL, NULL, 'Divo', 'Abidjan', 'Acompte Mobile Money (Wave) : 50 000 F CFA • Réf Tx : 50000 | Note client : 13h45', '2026-12-01 09:32:30', '2026-12-03 09:14:20'),
-(9, 31, 4, NULL, NULL, '2026-12-01', '2026-12-03', 2, 150000.00, 75000.00, 'completed', NULL, NULL, NULL, 'Duékou', 'Abidjan', 'Acompte Mobile Money (Wave) : 75 000 F CFA • Réf Tx : 75000 | Note client : 13h00', '2026-12-01 09:35:18', '2026-12-03 09:02:26'),
-(10, 7, 10, NULL, NULL, '2026-12-03', '2026-12-10', 7, 525000.00, 80000.00, 'completed', NULL, NULL, NULL, 'Accra', 'Abidjan', 'Délogement Ch.Chambre 104 -> Ch.Chambre 106 (Panne de climatisation) | Délogement Ch.Chambre 106 -> Ch.Chambre 110 (eau)', '2026-12-01 15:34:22', '2026-12-10 15:31:45'),
-(11, 32, 1, NULL, NULL, '2026-12-03', '2026-12-04', 0, 27000.00, 18000.00, 'completed', NULL, NULL, NULL, NULL, NULL, 'Passage Day-Use (3h)', '2026-12-03 11:58:37', '2026-12-03 15:11:08'),
-(12, 33, 11, NULL, NULL, '2026-12-03', '2026-12-04', 0, 30000.00, 25000.00, 'completed', NULL, NULL, NULL, NULL, NULL, 'Passage Day-Use (6h)', '2026-12-03 12:58:05', '2026-12-04 08:23:18'),
-(13, 34, 16, NULL, NULL, '2026-12-04', '2026-12-09', 5, 290000.00, 215000.00, 'completed', NULL, NULL, NULL, NULL, NULL, 'Check-in direct comptoir', '2026-12-04 09:24:22', '2026-12-05 10:23:33'),
-(14, 35, 15, NULL, NULL, '2026-12-06', '2026-12-09', 3, 300000.00, 0.00, 'completed', NULL, NULL, NULL, 'Songon', 'Abidjan', 'Règlement prévu à l\'arrivée (Site Web) | Note client : 14h30', '2026-12-04 18:54:35', '2026-12-09 13:49:10'),
-(15, 36, 2, NULL, NULL, '2026-12-05', '2026-12-07', 2, 150000.00, 55000.00, 'completed', NULL, NULL, NULL, NULL, NULL, 'Check-in direct comptoir', '2026-12-05 21:34:37', '2026-12-09 13:46:39'),
-(16, 37, 6, NULL, NULL, '2026-12-07', '2026-12-10', 3, 225000.00, 150000.00, 'completed', NULL, NULL, NULL, NULL, NULL, 'Check-in direct comptoir', '2026-12-07 11:53:54', '2026-12-10 15:31:38'),
-(17, 38, 9, NULL, NULL, '2026-12-07', '2026-12-12', 5, 225000.00, 110000.00, 'checked_in', NULL, NULL, NULL, NULL, NULL, 'Check-in direct comptoir', '2026-12-07 12:09:04', '2026-12-07 12:09:04'),
-(18, 39, 1, NULL, NULL, '2026-12-09', '2026-12-11', 2, 90000.00, 30000.00, 'completed', NULL, NULL, NULL, 'Libreville', 'Abidjan', NULL, '2026-12-08 21:46:00', '2026-12-09 13:49:39'),
-(19, 40, 2, NULL, NULL, '2026-12-09', '2026-12-12', 3, 225000.00, 75000.00, 'checked_in', NULL, NULL, NULL, 'amsterdaA', 'Abidjan', 'Acompte Mobile Money (Wave) : 75 000 F CFA • Réf Tx : REDSE | Note client : 17h30', '2026-12-08 22:48:38', '2026-12-09 13:47:32'),
-(20, 41, 3, NULL, 1, '2026-12-09', '2026-12-11', 2, 90000.00, 0.00, 'checked_in', NULL, NULL, NULL, 'Tingrela', 'Abidjan', NULL, '2026-12-09 07:33:03', '2026-12-09 13:43:22'),
-(21, 42, 4, 1, NULL, '2026-12-09', '2026-12-11', 2, 135000.00, 135000.00, 'checked_in', '2026-12-09 11:33:11', 89, NULL, 'Londre', 'Abidjan', NULL, '2026-12-09 11:30:29', '2026-12-09 13:43:29'),
-(22, 43, 15, NULL, NULL, '2026-12-17', '2026-12-21', 4, 415000.00, 100000.00, 'confirmed', NULL, NULL, NULL, NULL, 'Abidjan', NULL, '2026-12-11 16:22:12', '2026-12-11 16:22:12'),
-(23, 44, 5, NULL, 1, '2026-12-17', '2026-12-22', 5, 231750.00, 150000.00, 'confirmed', NULL, NULL, NULL, NULL, 'Abidjan', NULL, '2026-12-11 16:29:31', '2026-12-11 16:29:31');
+INSERT INTO `reservations` (`id`, `customer_id`, `room_id`, `company_id`, `referrer_id`, `check_in_date`, `check_out_date`, `nights`, `total_amount`, `deposit_paid`, `status`, `pre_checkin_token`, `pre_checked_in_at`, `estimated_arrival_time`, `corporate_settled_at`, `corporate_billing_id`, `reminder_sent_at`, `provenance`, `destination`, `special_requests`, `created_at`, `updated_at`) VALUES
+(1, 23, 1, NULL, NULL, '2026-11-24', '2026-11-26', 2, 90000.00, 11000.00, 'completed', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Abidjan', NULL, '2026-11-23 16:15:30', '2026-11-27 08:09:31'),
+(2, 26, 2, NULL, NULL, '2026-11-26', '2026-11-30', 4, 300000.00, 120000.00, 'completed', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Abidjan', NULL, '2026-11-24 13:12:45', '2026-11-30 15:23:07'),
+(3, 23, 1, NULL, NULL, '2026-11-28', '2026-11-29', 1, 45000.00, 0.00, 'completed', NULL, NULL, NULL, NULL, NULL, NULL, 'Abidjan', 'Abidjan', '15h30', '2026-11-27 13:37:34', '2026-11-30 15:23:48'),
+(4, 27, 11, NULL, NULL, '2026-11-28', '2026-11-29', 1, 25000.00, 0.00, 'completed', NULL, NULL, NULL, NULL, NULL, NULL, 'Abidjan', 'Abidjan', '17h30', '2026-11-27 13:52:17', '2026-11-30 15:23:44'),
+(7, 21, 1, NULL, NULL, '2026-12-01', '2026-12-03', 2, 90000.00, 72000.00, 'completed', NULL, NULL, NULL, NULL, NULL, NULL, 'Aboisso', 'Abidjan', NULL, '2026-12-01 08:48:57', '2026-12-03 10:15:51'),
+(6, 29, 3, NULL, NULL, '2026-12-01', '2026-12-03', 2, 90000.00, 0.00, 'completed', NULL, NULL, NULL, NULL, NULL, NULL, 'Amsterdam', 'Abidjan', '22H30', '2026-11-30 09:48:02', '2026-12-03 09:06:30'),
+(8, 30, 13, NULL, NULL, '2026-12-02', '2026-12-03', 1, 50000.00, 50000.00, 'completed', NULL, NULL, NULL, NULL, NULL, NULL, 'Divo', 'Abidjan', 'Acompte Mobile Money (Wave) : 50 000 F CFA • Réf Tx : 50000 | Note client : 13h45', '2026-12-01 09:32:30', '2026-12-03 09:14:20'),
+(9, 31, 4, NULL, NULL, '2026-12-01', '2026-12-03', 2, 150000.00, 75000.00, 'completed', NULL, NULL, NULL, NULL, NULL, NULL, 'Duékou', 'Abidjan', 'Acompte Mobile Money (Wave) : 75 000 F CFA • Réf Tx : 75000 | Note client : 13h00', '2026-12-01 09:35:18', '2026-12-03 09:02:26'),
+(10, 7, 10, NULL, NULL, '2026-12-03', '2026-12-10', 7, 525000.00, 80000.00, 'completed', NULL, NULL, NULL, NULL, NULL, NULL, 'Accra', 'Abidjan', 'Délogement Ch.Chambre 104 -> Ch.Chambre 106 (Panne de climatisation) | Délogement Ch.Chambre 106 -> Ch.Chambre 110 (eau)', '2026-12-01 15:34:22', '2026-12-10 15:31:45'),
+(11, 32, 1, NULL, NULL, '2026-12-03', '2026-12-04', 0, 27000.00, 18000.00, 'completed', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Passage Day-Use (3h)', '2026-12-03 11:58:37', '2026-12-03 15:11:08'),
+(12, 33, 11, NULL, NULL, '2026-12-03', '2026-12-04', 0, 30000.00, 25000.00, 'completed', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Passage Day-Use (6h)', '2026-12-03 12:58:05', '2026-12-04 08:23:18'),
+(13, 34, 16, NULL, NULL, '2026-12-04', '2026-12-09', 5, 290000.00, 215000.00, 'completed', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Check-in direct comptoir', '2026-12-04 09:24:22', '2026-12-05 10:23:33'),
+(14, 35, 15, NULL, NULL, '2026-12-06', '2026-12-09', 3, 300000.00, 0.00, 'completed', NULL, NULL, NULL, NULL, NULL, NULL, 'Songon', 'Abidjan', 'Règlement prévu à l\'arrivée (Site Web) | Note client : 14h30', '2026-12-04 18:54:35', '2026-12-09 13:49:10'),
+(15, 36, 2, NULL, NULL, '2026-12-05', '2026-12-07', 2, 150000.00, 55000.00, 'completed', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Check-in direct comptoir', '2026-12-05 21:34:37', '2026-12-09 13:46:39'),
+(16, 37, 6, NULL, NULL, '2026-12-07', '2026-12-10', 3, 225000.00, 150000.00, 'completed', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Check-in direct comptoir', '2026-12-07 11:53:54', '2026-12-10 15:31:38'),
+(17, 38, 9, NULL, NULL, '2026-12-07', '2026-12-12', 5, 225000.00, 110000.00, 'checked_in', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Check-in direct comptoir', '2026-12-07 12:09:04', '2026-12-07 12:09:04'),
+(18, 39, 1, NULL, NULL, '2026-12-09', '2026-12-11', 2, 90000.00, 30000.00, 'completed', NULL, NULL, NULL, NULL, NULL, NULL, 'Libreville', 'Abidjan', NULL, '2026-12-08 21:46:00', '2026-12-09 13:49:39'),
+(19, 40, 2, NULL, NULL, '2026-12-09', '2026-12-12', 3, 225000.00, 75000.00, 'checked_in', NULL, NULL, NULL, NULL, NULL, NULL, 'amsterdaA', 'Abidjan', 'Acompte Mobile Money (Wave) : 75 000 F CFA • Réf Tx : REDSE | Note client : 17h30', '2026-12-08 22:48:38', '2026-12-09 13:47:32'),
+(20, 41, 3, NULL, 1, '2026-12-09', '2026-12-11', 2, 90000.00, 0.00, 'checked_in', NULL, NULL, NULL, NULL, NULL, NULL, 'Tingrela', 'Abidjan', NULL, '2026-12-09 07:33:03', '2026-12-09 13:43:22'),
+(21, 42, 4, 1, NULL, '2026-12-09', '2026-12-11', 2, 135000.00, 135000.00, 'checked_in', NULL, NULL, NULL, '2026-12-09 11:33:11', 89, NULL, 'Londre', 'Abidjan', NULL, '2026-12-09 11:30:29', '2026-12-09 13:43:29'),
+(22, 43, 15, NULL, NULL, '2026-12-17', '2026-12-21', 4, 415000.00, 100000.00, 'confirmed', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Abidjan', NULL, '2026-12-11 16:22:12', '2026-12-11 16:22:12'),
+(23, 44, 5, NULL, 1, '2026-12-17', '2026-12-22', 5, 231750.00, 150000.00, 'confirmed', '1r1OuXVfuhuCSCF2R6wESZen13viM1ItvF3rGCNc', '2026-12-12 10:54:50', NULL, NULL, NULL, NULL, NULL, 'Abidjan', NULL, '2026-12-11 16:29:31', '2026-12-12 10:20:07'),
+(24, 45, 5, NULL, NULL, '2026-12-13', '2026-12-14', 1, 45000.00, 0.00, 'checked_in', '6ilkmwds5UC9YoXBtfB07xHP3ywFascDhCZpTuKs', '2026-12-12 12:04:35', '14:00', NULL, NULL, NULL, 'Divo', 'Abidjan', NULL, '2026-12-12 09:54:25', '2026-12-12 12:04:35'),
+(25, 46, 9, NULL, NULL, '2026-12-13', '2026-12-14', 1, 45000.00, 0.00, 'confirmed', 'uk9CsAp0Wh5yisKjOWFzHEGBZsCWFy97oDDcqGOF', '2026-12-12 13:08:48', '14:00', NULL, NULL, NULL, 'Sassandra', 'Abidjan', '16h30\nRèglement prévu à l\'arrivée (Site Web)', '2026-12-12 13:07:46', '2026-12-12 13:08:48');
 
 -- --------------------------------------------------------
 
@@ -2181,6 +2239,9 @@ CREATE TABLE IF NOT EXISTS `rooms` (
   `number` varchar(50) NOT NULL,
   `type` varchar(191) NOT NULL,
   `status` varchar(191) NOT NULL DEFAULT 'available',
+  `ac_power_state` varchar(20) NOT NULL DEFAULT 'eco',
+  `target_temperature` tinyint(3) UNSIGNED NOT NULL DEFAULT 24,
+  `iot_device_ip` varchar(100) DEFAULT NULL,
   `price_per_night` decimal(10,2) NOT NULL,
   `hourly_rate` decimal(10,2) NOT NULL DEFAULT 5000.00,
   `allow_hourly` tinyint(1) NOT NULL DEFAULT 1,
@@ -2195,23 +2256,23 @@ CREATE TABLE IF NOT EXISTS `rooms` (
 -- Déchargement des données de la table `rooms`
 --
 
-INSERT INTO `rooms` (`id`, `number`, `type`, `status`, `price_per_night`, `hourly_rate`, `allow_hourly`, `image`, `created_at`, `updated_at`) VALUES
-(1, 'Chambre 101', 'Standard', 'cleaning', 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-09 13:49:39'),
-(2, 'Chambre 102', 'Luxe', 'occupied', 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-09 13:47:32'),
-(3, 'Chambre 103', 'Standard', 'occupied', 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-09 13:43:22'),
-(4, 'Chambre 104', 'Luxe', 'occupied', 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-09 13:43:29'),
-(5, 'Chambre 105', 'Standard', 'available', 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
-(6, 'Chambre 106', 'Luxe', 'cleaning', 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-10 15:31:38'),
-(7, 'Chambre 107', 'Standard', 'available', 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
-(8, 'Chambre 108', 'Luxe', 'available', 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-11-27 13:15:24'),
-(9, 'Chambre 109', 'Standard', 'occupied', 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-07 12:09:04'),
-(10, 'Chambre 110', 'Luxe', 'cleaning', 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-10 15:31:45'),
-(11, 'Chambre 111', 'Suite Junior', 'available', 25000.00, 5000.00, 1, 'rooms/suite-junior.jpg', '2026-11-13 08:56:51', '2026-12-04 08:25:20'),
-(12, 'Chambre 112', 'Standard', 'available', 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-11-13 08:57:16', '2026-11-27 13:15:24'),
-(13, 'Chambre 113', 'Standard', 'available', 50000.00, 10000.00, 1, 'rooms/standard.jpg', '2026-11-13 09:16:41', '2026-12-03 09:15:24'),
-(14, 'Chambre 114', 'Double', 'available', 55000.00, 11000.00, 1, 'rooms/double.jpg', '2026-11-13 09:19:18', '2026-11-27 13:15:24'),
-(15, 'Chambre 115', 'Suite VIP', 'cleaning', 100000.00, 20000.00, 1, 'rooms/suite-vip.jpg', '2026-11-13 09:19:53', '2026-12-09 13:49:10'),
-(16, 'Chambre 116', 'Standard', 'cleaning', 58000.00, 5000.00, 1, 'rooms/kIkYadgY5yonGJWdDKKKvPGD2Wfk5kCCQAYF3kXn.jpg', '2026-12-03 12:34:24', '2026-12-05 10:23:33');
+INSERT INTO `rooms` (`id`, `number`, `type`, `status`, `ac_power_state`, `target_temperature`, `iot_device_ip`, `price_per_night`, `hourly_rate`, `allow_hourly`, `image`, `created_at`, `updated_at`) VALUES
+(1, 'Chambre 101', 'Standard', 'cleaning', 'eco', 26, NULL, 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-12 11:14:22'),
+(2, 'Chambre 102', 'Luxe', 'occupied', 'on', 21, NULL, 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-12 11:04:50'),
+(3, 'Chambre 103', 'Standard', 'occupied', 'on', 21, NULL, 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-12 11:04:50'),
+(4, 'Chambre 104', 'Luxe', 'occupied', 'on', 21, NULL, 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-12 11:04:50'),
+(5, 'Chambre 105', 'Standard', 'occupied', 'on', 21, NULL, 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-12 11:04:50'),
+(6, 'Chambre 106', 'Luxe', 'cleaning', 'eco', 26, NULL, 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-12 11:14:22'),
+(7, 'Chambre 107', 'Standard', 'available', 'eco', 26, NULL, 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-12 11:14:22'),
+(8, 'Chambre 108', 'Luxe', 'available', 'off', 28, NULL, 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-12 11:04:50'),
+(9, 'Chambre 109', 'Standard', 'occupied', 'on', 21, NULL, 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-12 11:04:50'),
+(10, 'Chambre 110', 'Luxe', 'cleaning', 'eco', 26, NULL, 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-12 11:14:22'),
+(11, 'Chambre 111', 'Suite Junior', 'available', 'off', 28, NULL, 25000.00, 5000.00, 1, 'rooms/suite-junior.jpg', '2026-11-13 08:56:51', '2026-12-12 11:04:50'),
+(12, 'Chambre 112', 'Standard', 'available', 'off', 28, NULL, 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-11-13 08:57:16', '2026-12-12 11:04:50'),
+(13, 'Chambre 113', 'Standard', 'available', 'off', 28, NULL, 50000.00, 10000.00, 1, 'rooms/standard.jpg', '2026-11-13 09:16:41', '2026-12-12 11:04:50'),
+(14, 'Chambre 114', 'Double', 'available', 'off', 28, NULL, 55000.00, 11000.00, 1, 'rooms/double.jpg', '2026-11-13 09:19:18', '2026-12-12 11:04:50'),
+(15, 'Chambre 115', 'Suite VIP', 'cleaning', 'eco', 26, NULL, 100000.00, 20000.00, 1, 'rooms/suite-vip.jpg', '2026-11-13 09:19:53', '2026-12-12 11:14:22'),
+(16, 'Chambre 116', 'Standard', 'cleaning', 'eco', 26, NULL, 58000.00, 5000.00, 1, 'rooms/kIkYadgY5yonGJWdDKKKvPGD2Wfk5kCCQAYF3kXn.jpg', '2026-12-03 12:34:24', '2026-12-12 11:14:22');
 
 -- --------------------------------------------------------
 
@@ -2327,7 +2388,7 @@ CREATE TABLE IF NOT EXISTS `sessions` (
 --
 
 INSERT INTO `sessions` (`id`, `user_id`, `ip_address`, `user_agent`, `payload`, `last_activity`) VALUES
-('1INRIadByv72HvhQaY0VApU3qOpoG8NVnB4btsJX', 5, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiJhSGxrOHpGcHd0aVJVY3NrU3p3blFFcFZTM1JBcWhGT2J6bERDeWxXIiwiX2ZsYXNoIjp7Im5ldyI6W10sIm9sZCI6W119LCJfcHJldmlvdXMiOnsidXJsIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDBcL2JpbGxpbmdcL3BheW1lbnRzIiwicm91dGUiOiJiaWxsaW5nLnBheW1lbnRzIn0sInVybCI6W10sImxvZ2luX3dlYl81OWJhMzZhZGRjMmIyZjk0MDE1ODBmMDE0YzdmNThlYTRlMzA5ODlkIjo1LCJwYXNzd29yZF9oYXNoX3dlYiI6IjA1NzMxMDA4MDEwZjQ4ZjU5ODJlZWE2NjQyM2UwN2Y3MDlmYzc3YTRlZDA4YTM3ZjllNDkzMzQ2ZDY1ODE5ODMifQ==', 1797006572);
+('fOiPViKzy7MZ8yxW3nqGLTJmljTKObvYjuG28ugN', 1, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiJHMXJ0NVk2b1ROeHNFNXJkWU5kS0RBbzlXYmhuQ1puZzlWMWpJVm1FIiwidXJsIjpbXSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwXC9hZG1pblwvc2VjdXJpdHkiLCJyb3V0ZSI6ImFkbWluLnNlY3VyaXR5LmluZGV4In0sIl9mbGFzaCI6eyJvbGQiOltdLCJuZXciOltdfSwibG9naW5fd2ViXzU5YmEzNmFkZGMyYjJmOTQwMTU4MGYwMTRjN2Y1OGVhNGUzMDk4OWQiOjEsInBhc3N3b3JkX2hhc2hfd2ViIjoiNmFjZjU5MmNiNjU4OTUwNmRlN2E4YzhiYzA0MThkMDM1MmExZTk1ODg2NjA3ZDVhOTc4OTYwMjdlNDllNDdlZSJ9', 1797099301);
 
 -- --------------------------------------------------------
 

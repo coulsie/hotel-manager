@@ -1262,8 +1262,12 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
 
         $room->update(['status' => 'cleaning']);
 
-        // Paramètres fiscaux depuis /settings
-        $settings    = \App\Models\HotelSetting::current();
+         // Basculer automatiquement la climatisation en MODE ÉCO (26°C)
+         \App\Http\Controllers\EnergyIotController::syncRoomEnergy($room->id);
+
+
+            // Paramètres fiscaux depuis /settings
+            $settings    = \App\Models\HotelSetting::current();
         $vatRate     = (float) ($settings->vat_rate ?? 18);
         $vatDivider  = 1 + ($vatRate / 100);
         $taxCodes    = $vatRate > 0 ? ['TVA'] : ['EXO'];

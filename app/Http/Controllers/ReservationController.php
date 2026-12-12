@@ -501,8 +501,16 @@ public function checkin(Reservation $reservation)
     $checkInDate  = Carbon::parse($reservation->check_in_date)->startOfDay();
     $checkOutDate = Carbon::parse($reservation->check_out_date)->startOfDay();
     $nights       = max(1, $checkInDate->diffInDays($checkOutDate));
-    $totalAmount  = $nights * $room->price_per_night;
-    $resteAPayer  = max(0, $totalAmount - $reservation->deposit_paid);
+    
+
+        $totalAmount  = (float) $reservation->total_amount > 0
+            ? (float) $reservation->total_amount
+            : ($nights * $room->price_per_night);
+
+
+
+
+        $resteAPayer  = max(0, $totalAmount - $reservation->deposit_paid);
 
     DB::transaction(function () use ($reservation, $room, $nights, $totalAmount, $checkOutDate) {
         // 1. Désactiver toute ancienne carte active sur cette chambre
@@ -529,8 +537,14 @@ public function checkin(Reservation $reservation)
         // 3. Passer la chambre en "occupied"
         $room->update(['status' => 'occupied']);
 
-        // 4. Mettre à jour la réservation en "checked_in" (sans recréer de paiement dans Billing)
-        $reservation->update([
+       
+
+        // Activer automatiquement la climatisation (ON - 21°C)
+         \App\Http\Controllers\EnergyIotController::syncRoomEnergy($room->id);
+
+
+            // 4. Mettre à jour la réservation en "checked_in" (sans recréer de paiement dans Billing)
+            $reservation->update([
             'nights'       => $nights,
             'total_amount' => $totalAmount,
             'status'       => 'checked_in',

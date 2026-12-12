@@ -197,21 +197,30 @@ class PublicBookingController extends Controller
             $notes = trim(($validated['special_requests'] ?? '') . "\n" . $paymentNote);
 
             return Reservation::create([
-                'customer_id'      => $customerId,
-                'room_id'          => $room->id,
-                'check_in_date'    => $validated['check_in_date'],
-                'check_out_date'   => $validated['check_out_date'],
-                'nights'           => $nights,
-                'total_amount'     => $finalTotal,
-                'deposit_paid'     => $depositPaid,
-                'status'           => 'confirmed',
-                'provenance'       => $validated['provenance'] ?? null,
-                'destination'      => $validated['destination'] ?? null,
-                'special_requests' => $notes,
+                'customer_id'       => $customerId,
+                'room_id'           => $room->id,
+                'check_in_date'     => $validated['check_in_date'],
+                'check_out_date'    => $validated['check_out_date'],
+                'nights'            => $nights,
+                'total_amount'      => $finalTotal,
+                'deposit_paid'      => $depositPaid,
+                'status'            => 'confirmed',
+                'pre_checkin_token' => \Illuminate\Support\Str::random(40),
+                'provenance'        => $validated['provenance'] ?? null,
+                'destination'       => $validated['destination'] ?? null,
+                'special_requests'  => $notes,
             ]);
         });
-
-        return back()->with('success', "Votre demande de réservation (Dossier #{$reservation->id} • Chambre {$room->number}, {$nights} nuit(s)) a bien été enregistrée !");
+        return back()->with('booking_confirmed', [
+            'reference'       => 'RES-' . str_pad((string) $reservation->id, 5, '0', STR_PAD_LEFT),
+            'client'          => $validated['full_name'],
+            'room'            => "Chambre {$room->number} ({$room->type})",
+            'check_in'        => \Carbon\Carbon::parse($validated['check_in_date'])->format('d/m/Y'),
+            'check_out'       => \Carbon\Carbon::parse($validated['check_out_date'])->format('d/m/Y'),
+            'nights'          => $nights,
+            'total'           => number_format((float) $reservation->total_amount, 0, ',', ' ') . ' F CFA',
+            'pre_checkin_url' => route('pre_checkin.show', $reservation->pre_checkin_token),
+        ]);
     }
 
     /**

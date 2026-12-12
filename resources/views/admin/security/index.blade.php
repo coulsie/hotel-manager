@@ -181,7 +181,32 @@
                                                        {{ in_array($perm->name, $rolePermNames) ? 'checked' : '' }}>
                                                 <label class="form-check-label small {{ in_array($perm->name, ['supprimer_recu', 'modifier_tarifs', 'voir_audit_logs']) ? 'text-danger fw-bold' : 'text-dark fw-semibold' }}"
                                                        for="perm_{{ $role->id }}_{{ $perm->id }}" style="cursor: pointer;">
-                                                    {{ ucfirst(str_replace('_', ' ', $perm->name)) }}
+                                                                                                        @php
+                                                        $labels = [
+                                                            'voir_dashboard'     => '📊 Tableau de bord & Pilotage',
+                                                            'voir_rack'          => '🗓️ Rack Hôtelier Graphique',
+                                                            'gerer_checkin'      => '🛎️ Réservation, Check-in, Pré-Check-in OCR & Consigne Bagages',
+                                                            'gerer_crm'          => '⭐ Clients VIP, Entreprises B2B, Livre de Police & Rappels J-1',
+                                                            'voir_iot'           => '📡 Suivi des Cartes RFID (IoT)',
+                                                            'voir_chambres'      => '🚪 État des Chambres, Énergie IoT (Clim) & QR Room Service',
+                                                            'gerer_menage'       => '🧹 Gouvernance, Planification & Audit Ménage',
+                                                            'gerer_restauration' => '🍽️ Prise de Commande (Resto, Bar & Room Service)',
+                                                            'gerer_conferences'  => '🏛️ Salles Réunion, Conférences & Devis Événements',
+                                                            'gerer_services'     => '👔 Pressing & Lavage Auto',
+                                                            'gerer_activites'    => '🏊 Activités Annexes (Piscine, Spa, Navette)',
+                                                            'gerer_stock'        => '📦 Gestion des Stocks & Économat',
+                                                            'gerer_billetterie'  => '🎟️ Émettre un Billet (Spectacles)',
+                                                            'scanner_billets'    => '📷 Contrôle d\'Accès & Scan QR (Spectacles)',
+                                                            'gerer_encours'      => '🧾 Encours, Encaissements & Factures FNE',
+                                                            'voir_grand_livre'   => '💰 Grand Livre des Recettes',
+                                                            'gerer_depenses'     => '💸 Dépenses & Petite Caisse',
+                                                            'voir_rapport_z'     => '🔐 Clôture Caisse (Rapport Z) & Déclaration DGI',
+                                                            'gerer_rh'           => '👥 Planning RH, Pointage, Avances & Paie Légale',
+                                                            'configurer_salles'  => '⚙️ Configuration (Chambres, Yield, Menu, Spectacles & FNE)',
+                                                        ];
+                                                    @endphp
+                                                    {{ $labels[$perm->name] ?? ucfirst(str_replace('_', ' ', $perm->name)) }}
+
                                                 </label>
                                             </div>
                                         </div>

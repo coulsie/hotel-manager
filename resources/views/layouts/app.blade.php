@@ -241,7 +241,7 @@
             }
         </style>
 
-        <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block sidebar collapse border-end">
+                <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block sidebar collapse border-end">
             <div class="pt-3 pb-4 px-2">
 
                 <!-- IDENTITÉ DYNAMIQUE DE L'ÉTABLISSEMENT -->
@@ -274,7 +274,7 @@
                     </li>
                     @endcan
 
-                    <!-- 2. RÉCEPTION & CLIENTS (FRONT-OFFICE) -->
+                    <!-- 2. RÉCEPTION & FRONT-OFFICE -->
                     @canany(['voir_rack', 'gerer_checkin', 'gerer_crm', 'voir_iot'])
                     <div class="sidebar-section-badge" style="background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);">
                         <i class="bi bi-concierge-bell me-2 text-warning"></i><span>Réception & Clients</span>
@@ -305,25 +305,30 @@
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('public.booking.*') ? 'active' : '' }}"
                         href="{{ route('public.booking.index') }}" target="_blank" title="Ouvrir la page publique de réservation">
-                            <span class="icon-pill bg-cyan-subtle" style="background:#cffafe; color:#0891b2;"><i class="bi bi-globe2"></i></span>
+                            <span class="icon-pill" style="background:#cffafe; color:#0891b2;"><i class="bi bi-globe2"></i></span>
                             <span>Site Web (Résa)</span>
                             <i class="bi bi-box-arrow-up-right small ms-auto opacity-75"></i>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('concierge.lost_found.*') ? 'active' : '' }}" href="{{ route('concierge.lost_found.index') }}">
+                            <span class="icon-pill bg-warning-subtle text-warning-emphasis"><i class="bi bi-bag-check"></i></span>
+                            <span>Objets Trouvés & Bagages</span>
                         </a>
                     </li>
                     @endcan
 
                     @can('gerer_crm')
                     <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.reminders.*') ? 'active' : '' }}" href="{{ route('admin.reminders.index') }}">
+                            <span class="icon-pill bg-success-subtle text-success"><i class="bi bi-whatsapp"></i></span>
+                            <span>Rappels Arrivées J-1</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('crm.*') ? 'active' : '' }}" href="{{ route('crm.index') }}">
                             <span class="icon-pill" style="background:#f3e8ff; color:#7e22ce;"><i class="bi bi-person-lines-fill"></i></span>
                             <span>Fichier Clients & VIP</span>
-                        </a>
-                    </li>
-                    
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('police.register') ? 'active' : '' }}" href="{{ route('police.register') }}">
-                            <span class="icon-pill bg-danger-subtle text-danger"><i class="bi bi-shield-slash"></i></span>
-                            <span>Livre de Police</span>
                         </a>
                     </li>
                     <li class="nav-item">
@@ -332,11 +337,10 @@
                             <span>Entreprises & Factures B2B</span>
                         </a>
                     </li>
-
                     <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('admin.reminders.*') ? 'active' : '' }}" href="{{ route('admin.reminders.index') }}">
-                            <span class="icon-pill bg-success-subtle text-success"><i class="bi bi-whatsapp"></i></span>
-                            <span>Rappels Arrivées J-1</span>
+                        <a class="nav-link {{ request()->routeIs('police.register') ? 'active' : '' }}" href="{{ route('police.register') }}">
+                            <span class="icon-pill bg-danger-subtle text-danger"><i class="bi bi-shield-slash"></i></span>
+                            <span>Livre de Police</span>
                         </a>
                     </li>
                     @endcan
@@ -351,7 +355,7 @@
                     @endcan
                     @endcanany
 
-                    <!-- 3. HÉBERGEMENT & GOUVERNANCE -->
+                    <!-- 3. HÉBERGEMENT, MÉNAGE & ÉNERGIE -->
                     @canany(['voir_chambres', 'gerer_menage'])
                     <div class="sidebar-section-badge" style="background: linear-gradient(135deg, #0d9488 0%, #0891b2 100%);">
                         <i class="bi bi-building me-2 text-warning"></i><span>Hébergement & Ménage</span>
@@ -377,6 +381,12 @@
 
                     @can('voir_chambres')
                     <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('iot.energy.*') ? 'active' : '' }}" href="{{ route('iot.energy.index') }}">
+                            <span class="icon-pill bg-warning-subtle text-warning-emphasis"><i class="bi bi-lightning-charge"></i></span>
+                            <span>Énergie IoT & Clim</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('room.directory.*') ? 'active' : '' }}" href="{{ route('room.directory.qrcodes') }}">
                             <span class="icon-pill bg-primary-subtle text-primary"><i class="bi bi-qr-code-scan"></i></span>
                             <span>QR Codes & Room Service</span>
@@ -385,7 +395,7 @@
                     @endcan
                     @endcanany
 
-                    <!-- 4. RESTAURATION, ESPACES & SERVICES -->
+                                      <!-- 4. RESTAURATION, ESPACES & SERVICES -->
                     @canany(['gerer_restauration', 'gerer_services', 'gerer_activites', 'gerer_conferences', 'gerer_stock'])
                     <div class="sidebar-section-badge" style="background: linear-gradient(135deg, #d97706 0%, #ea580c 100%);">
                         <i class="bi bi-cup-hot-fill me-2 text-white"></i><span>Restauration & Espaces</span>
@@ -526,8 +536,7 @@
                     @endcan
                     @endcanany
 
-                    <!-- 7. RESSOURCES HUMAINES & ADMINISTRATION -->
-                    @canany(['gerer_rh', 'configurer_salles'])
+                    <!-- 7. RESSOURCES HUMAINES, CONFIGURATION & SÉCURITÉ -->
                     <div class="sidebar-section-badge" style="background: linear-gradient(135deg, #1e293b 0%, #475569 100%);">
                         <i class="bi bi-gear-fill me-2 text-info"></i><span>Administration & RH</span>
                     </div>
@@ -560,73 +569,62 @@
                             <span>Tarification Dynamique</span>
                         </a>
                     </li>
-
-
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('admin.gallery.*') ? 'active' : '' }}" href="{{ route('admin.gallery.index') }}">
-                            <span class="icon-pill" style="background:#cffafe; color:#0891b2;"><i class="bi bi-images"></i></span>
-                            <span>Galerie & Album Hôtel</span>
-                        </a>
-                    </li>
-
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('admin.menu.create') ? 'active' : '' }}" href="{{ route('admin.menu.create') }}">
                             <span class="icon-pill bg-warning-subtle text-warning"><i class="bi bi-journal-text"></i></span>
                             <span>Carte & Menu Restau</span>
                         </a>
                     </li>
-
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('admin.shows.index') ? 'active' : '' }}" href="{{ route('admin.shows.index') }}">
                             <span class="icon-pill" style="background:#fce7f3; color:#be185d;"><i class="bi bi-building-fill"></i></span>
                             <span>Salles de Spectacle</span>
                         </a>
                     </li>
-
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('admin.events.index') ? 'active' : '' }}" href="{{ route('admin.events.index') }}">
                             <span class="icon-pill bg-danger-subtle text-danger"><i class="bi bi-calendar-event-fill"></i></span>
                             <span>Grilles & Concerts</span>
                         </a>
                     </li>
-
-                    
-
                     <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('settings.*') ? 'active' : '' }}" href="{{ route('settings.edit') }}">
-                            <span class="icon-pill bg-success-subtle text-success"><i class="bi bi-qr-code-scan"></i></span>
-                            <span>Paramètres Hôtel & FNE</span>
+                        <a class="nav-link {{ request()->routeIs('admin.gallery.*') ? 'active' : '' }}" href="{{ route('admin.gallery.index') }}">
+                            <span class="icon-pill" style="background:#cffafe; color:#0891b2;"><i class="bi bi-images"></i></span>
+                            <span>Galerie & Album Hôtel</span>
                         </a>
                     </li>
+                    @endcan
 
-                                        @role('admin')
+                    @role('admin')
                     @php
                         $pendingResetsCount = \App\Models\User::where('password_reset_requested', true)->count();
                     @endphp
-
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('settings.*') ? 'active' : '' }}" href="{{ route('settings.edit') }}">
+                            <span class="icon-pill bg-success-subtle text-success"><i class="bi bi-sliders"></i></span>
+                            <span>Paramètres Hôtel & FNE</span>
+                        </a>
+                    </li>
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">
-                            <span class="icon-pill bg-primary-subtle text-primary"><i class="bi bi-people-fill"></i></span>
+                            <span class="icon-pill bg-primary-subtle text-primary"><i class="bi bi-person-badge-fill"></i></span>
                             <span>Personnel & Matricules</span>
                             @if($pendingResetsCount > 0)
-                                <span class="badge bg-danger rounded-pill ms-auto shadow-sm" title="{{ $pendingResetsCount }} demande(s) de réinitialisation de mot de passe">
+                                <span class="badge bg-danger rounded-pill ms-auto shadow-sm" title="{{ $pendingResetsCount }} demande(s) de réinitialisation">
                                     {{ $pendingResetsCount }}
                                 </span>
                             @endif
                         </a>
                     </li>
-                    
-
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('admin.security.*') ? 'active' : '' }}" href="{{ route('admin.security.index') }}">
-                            <span class="icon-pill bg-warning-subtle text-warning"><i class="bi bi-key-fill"></i></span>
+                            <span class="icon-pill bg-warning-subtle text-warning"><i class="bi bi-shield-lock-fill"></i></span>
                             <span>Sécurité & Habilitations</span>
                             @if($pendingResetsCount > 0)
                                 <span class="badge bg-danger rounded-pill ms-auto shadow-sm">!</span>
                             @endif
                         </a>
                     </li>
-
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('admin.audit.*') ? 'active' : '' }}" href="{{ route('admin.audit.logs') }}">
                             <span class="icon-pill bg-danger-subtle text-danger"><i class="bi bi-activity"></i></span>
@@ -635,8 +633,6 @@
                     </li>
                     @endrole
 
-                    @endcan
-                    @endcanany
 
                     <!-- MON MOT DE PASSE & DÉCONNEXION SÉCURISÉE -->
                     <li class="nav-item mt-4 border-top pt-3 px-1">

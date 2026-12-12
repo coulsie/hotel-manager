@@ -170,6 +170,22 @@
             </form>
         </div>
 
+        
+        
+        
+        @if(session('error'))
+        <div class="alert alert-danger border-0 rounded-4 shadow-sm mb-4">{{ session('error') }}</div>
+        @endif
+        
+        @if($errors->any())
+        <div class="alert alert-danger border-0 rounded-4 shadow-sm mb-4">
+            <ul class="mb-0">
+                @foreach($errors->all() as $err)
+                <li>{{ $err }}</li>
+                @endforeach
+            </ul>
+        </div>
+        @endif
         <!-- Alertes & Confirmation de Réservation -->
         @if(session('event_sent'))
             <div class="alert alert-success border-0 rounded-4 shadow-sm p-4 mb-4">
@@ -177,7 +193,7 @@
             </div>
         @endif
 
-        @if(session('booking_confirmed'))
+                @if(session('booking_confirmed'))
             @php $conf = session('booking_confirmed'); @endphp
             <div class="card border-0 border-start border-5 border-success shadow-sm rounded-4 p-4 mb-5 bg-white">
                 <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-3">
@@ -197,8 +213,21 @@
                     <div class="col-md-4"><span class="text-muted">Période :</span> <span class="text-dark">Du {{ $conf['check_in'] }} au {{ $conf['check_out'] }} ({{ $conf['nights'] }} nuit(s))</span></div>
                     <div class="col-md-4 text-md-end"><span class="text-muted">Montant Total :</span> <span class="text-success fs-6">{{ $conf['total'] }}</span></div>
                 </div>
+
+                @if(!empty($conf['pre_checkin_url']))
+                    <div class="mt-3 p-3 rounded-3 border border-primary-subtle bg-primary-subtle bg-opacity-25 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div class="small text-dark">
+                            <strong><i class="bi bi-stars text-primary me-1"></i>Accueil Express (30 sec) :</strong>
+                            Remplissez dès maintenant votre Fiche de Police et scannez votre CNI/Passeport.
+                        </div>
+                        <a href="{{ $conf['pre_checkin_url'] }}" target="_blank" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold shadow-sm">
+                            <i class="bi bi-qr-code-scan me-1"></i> Compléter mon Pré-Check-in
+                        </a>
+                    </div>
+                @endif
             </div>
         @endif
+
                 @if(session('ticket_confirmed'))
             @php $tkConf = session('ticket_confirmed'); @endphp
             <div class="alert alert-success border-0 shadow-sm rounded-4 p-4 mb-4">
@@ -219,22 +248,6 @@
                         <i class="bi bi-printer-fill text-warning me-1"></i> Imprimer mon E-Billet
                     </a>
                 </div>
-            </div>
-        @endif
-
-
-
-        @if(session('error'))
-            <div class="alert alert-danger border-0 rounded-4 shadow-sm mb-4">{{ session('error') }}</div>
-        @endif
-
-        @if($errors->any())
-            <div class="alert alert-danger border-0 rounded-4 shadow-sm mb-4">
-                <ul class="mb-0">
-                    @foreach($errors->all() as $err)
-                        <li>{{ $err }}</li>
-                    @endforeach
-                </ul>
             </div>
         @endif
 

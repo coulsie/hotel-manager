@@ -88,21 +88,30 @@
                     <!-- Sélection client existant ou nouveau -->
                        <div class="mb-3">
                                 <label class="form-label fw-bold small text-uppercase text-primary">Client existant (Optionnel)</label>
-                                <select name="customer_id" id="existingCustomer" class="form-select border-primary-subtle">
+                                <select name="customer_id" id="existingCustomer" class="form-select border-primary-subtle fw-semibold">
                                     <option value="" data-vip="" data-discount="0" data-prefs="">-- Nouveau client (saisir ci-dessous) --</option>
                                     @foreach($customers as $cust)
+                                        @php
+                                            $vipLevel = strtolower($cust->vip_level ?? 'standard');
+                                            [$optStyle, $optBadge] = match($vipLevel) {
+                                                'platinum', 'vip' => ['background-color: #4f46e5; color: #ffffff; font-weight: 700;', ' — 💎 PLATINUM VIP'],
+                                                'gold'            => ['background-color: #fde047; color: #1e293b; font-weight: 700;', ' — 🥇 GOLD'],
+                                                'silver'          => ['background-color: #6b8e23; color: #ffffff; font-weight: 700;', ' — 🥈 SILVER'],
+                                                default           => ['', ''],
+                                            };
+                                        @endphp
                                         <option value="{{ $cust->id }}"
-                                                data-vip="{{ $cust->vip_level ?? 'standard' }}"
+                                                data-vip="{{ $vipLevel }}"
                                                 data-discount="{{ (float) ($cust->loyalty_discount ?? 0) }}"
                                                 data-prefs="{{ $cust->preferences ?? '' }}"
+                                                style="{{ $optStyle }}"
                                                 {{ old('customer_id') == $cust->id ? 'selected' : '' }}>
-                                            {{ $cust->full_name }} ({{ $cust->phone }})
-                                            @if(in_array($cust->vip_level, ['silver', 'gold', 'platinum', 'vip']))
-                                                — ★ {{ strtoupper($cust->vip_level) }}
-                                            @endif
+                                            {{ $cust->full_name }} ({{ $cust->phone }}){{ $optBadge }}
                                         </option>
                                     @endforeach
                                 </select>
+
+
 
                                 <!-- Encart doré VIP & Préférences en chambre (masqué par défaut) -->
                                 <div id="vipPreferencesBanner" class="alert alert-warning border-warning shadow-sm rounded-3 p-2 px-3 mt-2 mb-0 d-none small"
@@ -153,7 +162,7 @@
                                                 <!-- Chambre et Dates -->
                         <div class="mb-3">
                             <label class="form-label fw-bold small text-uppercase text-primary">Chambre souhaitée *</label>
-                            
+
                             <select name="room_id" id="roomSelect" class="form-select border-primary-subtle fw-semibold" required>
                                 @foreach($rooms as $room)
                                     <option value="{{ $room->id }}"
@@ -293,7 +302,7 @@
                                 @forelse($reservations as $res)
                                     <!-- 1. LIGNE D'AFFICHAGE STANDARD -->
                                     <tr id="res-view-{{ $res->id }}">
-                                        <td class="ps-4">
+                                                                                <td class="ps-4">
                                             <div class="fw-bold text-dark">
                                                 {{ $res->customer->full_name }}
                                                 @if(in_array($res->customer->vip_level, ['platinum', 'vip']))
@@ -305,12 +314,31 @@
                                                 @endif
                                             </div>
                                             <div class="small text-muted">{{ $res->customer->phone }} • {{ $res->customer->id_type }}: {{ $res->customer->id_card_number ?? 'N/A' }}</div>
+                                            @if(!empty($res->customer->id_front_path) || !empty($res->customer->id_back_path))
+                                                <div class="mt-1 d-flex flex-wrap gap-1">
+                                                    @if(!empty($res->customer->id_front_path))
+                                                        <a href="{{ asset('storage/' . $res->customer->id_front_path) }}" target="_blank"
+                                                           class="badge bg-primary-subtle text-primary border border-primary-subtle text-decoration-none rounded-pill px-2"
+                                                           style="font-size: 0.68rem;">
+                                                            <i class="bi bi-card-image me-1"></i>Recto ID
+                                                        </a>
+                                                    @endif
+                                                    @if(!empty($res->customer->id_back_path))
+                                                        <a href="{{ asset('storage/' . $res->customer->id_back_path) }}" target="_blank"
+                                                           class="badge bg-info-subtle text-info-emphasis border border-info-subtle text-decoration-none rounded-pill px-2"
+                                                           style="font-size: 0.68rem;">
+                                                            <i class="bi bi-card-text me-1"></i>Verso ID
+                                                        </a>
+                                                    @endif
+                                                </div>
+                                            @endif
                                             @if(!empty($res->customer->preferences))
                                                 <div class="small text-warning-emphasis fw-semibold mt-1" style="font-size: 0.72rem;">
                                                     <i class="bi bi-stars me-1"></i>{{ $res->customer->preferences }}
                                                 </div>
                                             @endif
                                         </td>
+
 
                                         <td>
                                             <span class="badge bg-primary rounded-pill px-3">Ch. {{ $res->room->number }}</span>
@@ -350,7 +378,20 @@
                                                 <span class="badge bg-danger-subtle text-danger rounded-pill px-3">Annulée</span>
                                             @endif
                                         </td>
-                                        <td class="text-end pe-4 text-nowrap">
+                                                                                <td class="text-end pe-4 text-nowrap">
+                                            @if(!empty($res->pre_checked_in_at))
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1 me-1"
+                                                      title="Pré-check-in validé le {{ \Carbon\Carbon::parse($res->pre_checked_in_at)->format('d/m H:i') }}">
+                                                    ✓ Pré-Check-in
+                                                </span>
+                                            @elseif($res->status === 'confirmed')
+                                                <a href="{{ route('reservations.send_pre_checkin', $res->id) }}" target="_blank"
+                                                   class="btn btn-sm btn-outline-success rounded-pill px-2 py-1 me-1"
+                                                   title="Envoyer le lien de Pré-Check-in OCR par WhatsApp">
+                                                    <i class="bi bi-whatsapp"></i>
+                                                </a>
+                                            @endif
+
                                             <!-- Bouton Fiche de Police -->
                                             <a href="{{ route('reservations.police', $res->id) }}" target="_blank" class="btn btn-sm btn-outline-dark rounded-pill px-2 py-1 me-1" title="Imprimer la Fiche de Police">
                                                 <i class="bi bi-printer-fill"></i>
@@ -382,6 +423,7 @@
                                                 </form>
                                             @endif
                                         </td>
+
                                     </tr>
 
                                     <!-- 2. LIGNE D'ÉDITION EN LIGNE (MASQUÉE PAR DÉFAUT) -->
@@ -442,22 +484,15 @@
 </div>
 
 <script>
-        
- 
-    // 1. Masquer/afficher les champs nouveau client
-    document.getElementById('existingCustomer').addEventListener('change', function () {
-        const box = document.getElementById('newCustomerFields');
-        box.style.display = this.value ? 'none' : 'block';
-    });
-
-    // 2. Basculer l'édition en ligne dans le tableau
+    // 1. Basculer l'édition en ligne dans le tableau
     function toggleEditRes(id) {
         document.getElementById('res-view-' + id).classList.toggle('d-none');
         document.getElementById('res-edit-' + id).classList.toggle('d-none');
     }
 
-    // 3. Vérification en temps réel des dates, du coût (avec remise B2B) et de la disponibilité des chambres
+    // 2. Vérification en temps réel des dates, du coût (Yield + VIP + B2B) et de la disponibilité des chambres
     document.addEventListener('DOMContentLoaded', function () {
+        const existingCustomerSelect = document.getElementById('existingCustomer');
         const roomSelect    = document.querySelector('select[name="room_id"]');
         const checkInInput  = document.querySelector('input[name="check_in_date"]');
         const checkOutInput = document.querySelector('input[name="check_out_date"]');
@@ -467,6 +502,60 @@
         const estTotalEl    = document.getElementById('estTotal');
         const alertBox      = document.getElementById('availabilityAlert');
         const submitBtn     = document.querySelector('form[action="{{ route('reservations.store') }}"] button[type="submit"]');
+
+        // Gestion de la sélection d'un client existant (Masquage champs + Encart VIP & Préférences + Recalcul tarif)
+        if (existingCustomerSelect) {
+            existingCustomerSelect.addEventListener('change', function () {
+                const box = document.getElementById('newCustomerFields');
+                if (box) box.style.display = this.value ? 'none' : 'block';
+
+                const banner  = document.getElementById('vipPreferencesBanner');
+                const tierEl  = document.getElementById('vipTierBadge');
+                const discEl  = document.getElementById('vipDiscountBadge');
+                const prefsEl = document.getElementById('vipPrefsText');
+                const opt     = this.selectedOptions[0];
+
+                if (!this.value || !opt || !banner) {
+                    if (banner) banner.classList.add('d-none');
+                    validateDatesAndRoom();
+                    return;
+                }
+
+                const vip      = (opt.getAttribute('data-vip') || 'standard').toLowerCase();
+                const discount = parseFloat(opt.getAttribute('data-discount') || '0');
+                const prefs    = (opt.getAttribute('data-prefs') || '').trim();
+
+                const isVipTier = ['silver', 'gold', 'platinum', 'vip'].includes(vip);
+
+                if (isVipTier || prefs.length > 0) {
+                    const labelMap = {
+                        platinum: '💎 CLIENT PLATINUM VIP',
+                        vip:      '💎 CLIENT PLATINUM VIP',
+                        gold:     '🥇 CLIENT FIDÈLE GOLD',
+                        silver:   '🥈 CLIENT FIDÈLE SILVER',
+                        standard: '👤 CLIENT ENREGISTRÉ'
+                    };
+
+                    tierEl.textContent = labelMap[vip] || '⭐ CLIENT FIDÈLE';
+                    if (discount > 0) {
+                        discEl.textContent = `Remise fidélité : -${discount}%`;
+                        discEl.classList.remove('d-none');
+                    } else {
+                        discEl.classList.add('d-none');
+                    }
+
+                    prefsEl.innerHTML = prefs
+                        ? `<i class="bi bi-stars text-warning-emphasis me-1"></i><strong>Préférences :</strong> ${prefs}`
+                        : `<span class="text-muted">Aucune préférence particulière enregistrée.</span>`;
+
+                    banner.classList.remove('d-none');
+                } else {
+                    banner.classList.add('d-none');
+                }
+
+                validateDatesAndRoom();
+            });
+        }
 
         const activeReservations = {{ \Illuminate\Support\Js::from(
             \App\Models\Reservation::whereIn('status', ['confirmed', 'checked_in'])

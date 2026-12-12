@@ -23,27 +23,30 @@ class UserController extends Controller
         $permissions = Permission::all();
 
         // Libellés lisibles en français pour chaque permission
+        // Libellés lisibles en français pour chaque permission (alignés sur les 7 pôles du menu)
         $permissionLabels = [
-            'voir_dashboard'     => '📊 Tableau de bord général',
-            'gerer_checkin'      => '🛎️ Réservation / Check-in',
+            'voir_dashboard'     => '📊 Tableau de bord général & Pilotage',
             'voir_rack'          => '🗓️ Rack Hôtelier Graphique',
+            'gerer_checkin'      => '🛎️ Réservation, Check-in, Pré-Check-in OCR & Consigne Bagages',
+            'gerer_crm'          => '⭐ Clients VIP, Entreprises B2B, Livre de Police & Rappels J-1',
             'voir_iot'           => '📡 Suivi des Cartes RFID (IoT)',
-            'voir_chambres'      => '🚪 État des Chambres',
-            'gerer_menage'       => '🧹 Planification & Audit Ménage',
-            'gerer_crm'          => '⭐ Fichier Clients VIP & Entreprises',
-            'gerer_restauration' => '🍽️ Prise de Commande (Resto/Bar)',
+            'voir_chambres'      => '🚪 État des Chambres, Énergie IoT (Clim) & QR Room Service',
+            'gerer_menage'       => '🧹 Gouvernance, Planification & Audit Ménage',
+            'gerer_restauration' => '🍽️ Prise de Commande (Restaurant, Bar & Room Service)',
+            'gerer_conferences'  => '🏛️ Salles de Réunion, Conférences & Devis Événements',
             'gerer_services'     => '👔 Pressing & Lavage Auto',
-            'gerer_activites'    => '🏊 Activités Annexes (Piscine/Spa/Navette)',
+            'gerer_activites'    => '🏊 Activités Annexes (Piscine, Spa, Navette)',
             'gerer_stock'        => '📦 Gestion des Stocks & Économat',
-            'gerer_encours'      => '🧾 Encours & Factures',
-            'voir_grand_livre'   => '💰 Grand Livre des recettes',
-            'gerer_depenses'     => '💸 Dépenses & Petite Caisse',
-            'voir_rapport_z'     => '🔐 Clôture Caisse (Rapport Z)',
-            'gerer_billetterie'  => '🎟️ Émettre un Billet (Spectacles)',
+            'gerer_billetterie'  => '🎟️ Émettre un Billet (Spectacles & Concerts)',
             'scanner_billets'    => '📷 Contrôle d\'Accès & Scan QR (Entrée Spectacle)',
-            'gerer_rh'           => '👥 Planning RH, Pointage & Avances',
-            'configurer_salles'  => '⚙️ Configuration (Salles, Concerts, Utilisateurs)',
+            'gerer_encours'      => '🧾 Encours, Encaissements & Factures FNE',
+            'voir_grand_livre'   => '💰 Grand Livre des Recettes',
+            'gerer_depenses'     => '💸 Dépenses & Petite Caisse',
+            'voir_rapport_z'     => '🔐 Clôture Caisse (Rapport Z) & Déclaration Fiscale DGI',
+            'gerer_rh'           => '👥 Planning RH, Pointage, Avances & Paie Légale',
+            'configurer_salles'  => '⚙️ Configuration (Chambres, Tarification Dynamique, Menu, Spectacles & FNE)',
         ];
+
 
         return view('admin.users.index', compact('employees', 'roles', 'permissions', 'permissionLabels'));
     }

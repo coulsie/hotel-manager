@@ -213,6 +213,10 @@ public function assignWeek(Request $request)
 
         DB::transaction(function () use ($room, $agentName) {
             $room->update(['status' => 'available']);
+            
+
+            // Couper automatiquement la climatisation (OFF) tant que la chambre est libre
+            \App\Http\Controllers\EnergyIotController::syncRoomEnergy($room->id);
 
             // Clôturer la tâche dans le planning du jour si elle existe
             DB::table('housekeeping_schedules')

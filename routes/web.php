@@ -337,6 +337,26 @@ Route::middleware(['auth', 'force.password'])->group(function () {
         Route::delete('/{id}', 'destroy')->name('destroy');
     });
 
+    // 14g Objets Trouvés & Consigne Bagages
+    Route::prefix('concierge/lost-found')->name('concierge.lost_found.')->controller(\App\Http\Controllers\LostAndFoundController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::post('/{id}/return', 'markReturned')->name('return');
+        Route::get('/{id}/ticket', 'printTicket')->name('ticket');
+    });
+
+    // 14h Portail Public de Pré-Check-in Digital & Scan OCR CNI/Passeport
+    Route::get('/reservations/{id}/send-pre-checkin', [\App\Http\Controllers\PreCheckinController::class, 'sendWhatsAppLink'])
+        ->name('reservations.send_pre_checkin');
+
+
+
+    // 14i Gestion Énergétique Intelligente (IoT Climatisation & Éclairage)
+    Route::prefix('iot/energy')->name('iot.energy.')->controller(\App\Http\Controllers\EnergyIotController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/rooms/{roomId}', 'updateRoomState')->name('update');
+    });
+
 
     // 15. Ressources Humaines : Planning des Quarts, Pointage & Avances
     Route::middleware('permission:gerer_rh')->prefix('hr')->name('hr.')->controller(HrController::class)->group(function () {
@@ -427,4 +447,8 @@ Route::get('/ebanking/demo/{transactionId}', [ElectronicPaymentController::class
     ->name('ebanking.demo.checkout');
 Route::post('/ebanking/demo/{transactionId}/confirm', [ElectronicPaymentController::class, 'confirmDemoCheckout'])
     ->name('ebanking.demo.confirm');
+
+// Portail Public de Pré-Check-in Digital & Scan OCR CNI/Passeport
+Route::get('/pre-checkin/{token}', [\App\Http\Controllers\PreCheckinController::class, 'show'])->name('pre_checkin.show');
+Route::post('/pre-checkin/{token}', [\App\Http\Controllers\PreCheckinController::class, 'submit'])->name('pre_checkin.submit');
 

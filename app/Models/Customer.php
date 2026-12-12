@@ -14,7 +14,16 @@ class Customer extends Model
         'id_type',
         'id_card_number', // Votre colonne existante conservée
         'address',
-        'notes',
+        'notes',         'id_front_path',
+        'id_back_path',
+        'loyalty_points',
+        'loyalty_discount',        'id_front_path',
+        'loyalty_points',
+        'loyalty_discount',
+
+
+
+
     ];
 
     public function reservations()
