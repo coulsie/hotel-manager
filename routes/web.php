@@ -357,6 +357,16 @@ Route::middleware(['auth', 'force.password'])->group(function () {
         Route::post('/rooms/{roomId}', 'updateRoomState')->name('update');
     });
 
+    // 14j Espace Super-Admin (Gestion des Hôtels Cloud, Abonnements Mensuels & Licences Locales Wi-Fi)
+    Route::prefix('superadmin/hotels')->name('superadmin.hotels.')->controller(\App\Http\Controllers\SuperAdminController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::post('/{hotel}/toggle', 'toggleStatus')->name('toggle');
+        Route::post('/{hotel}/renew', 'renewMonth')->name('renew');
+        Route::put('/{hotel}', 'update')->name('update');
+        Route::post('/{hotel}/reset-password', 'resetAdminPassword')->name('reset_password');
+    });
+
 
     // 15. Ressources Humaines : Planning des Quarts, Pointage & Avances
     Route::middleware('permission:gerer_rh')->prefix('hr')->name('hr.')->controller(HrController::class)->group(function () {

@@ -27,6 +27,8 @@ class User extends Authenticatable
         'password',
         'must_change_password',
         'password_reset_requested',
+        'hotel_id',
+
     ];
 
 

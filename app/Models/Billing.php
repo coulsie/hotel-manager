@@ -11,6 +11,7 @@ use App\Models\SpaceBooking;
 class Billing extends Model
 {
     use HasFactory;
+    use \App\Traits\BelongsToHotel;
 
     /**
      * Les attributs assignables en masse.
@@ -85,6 +86,6 @@ protected $fillable = [
         return $this->belongsTo(\App\Models\Invoice::class, 'invoice_id');
     }
 
-    
+
 
 }

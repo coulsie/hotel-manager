@@ -60,6 +60,18 @@ class DashboardController extends Controller
             ->whereIn('payment_method', ['Espèces', 'cash', 'especes'])
             ->sum('amount');
 
+
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+
+        $upcomingEvents = Event::with(['venue', 'tickets'])
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
+            ->where('performance_date', '>=', now())
+            ->orderBy('performance_date', 'asc')
+            ->take(4)
+            ->get();
+
+
         $netCashToday = $todayCashIn - $todayCashOut;
         $netProfitToday = $totalTodayRevenue - $todayExpenses;
         $lowStockItems = DB::table('stock_items')->whereColumn('current_stock', '<=', 'alert_threshold')->orderBy('current_stock')->get();

@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use \App\Traits\BelongsToHotel;
 
 class Room extends Model
 {
     // Autorise l'enregistrement en masse de toutes les colonnes dans MariaDB
     protected $guarded = [];
 
-   
+
 
 protected $fillable = [
     'number',

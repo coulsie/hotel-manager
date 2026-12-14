@@ -6,9 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo; // 🌟 AJOUT SÉCURITÉ
 use Illuminate\Database\Eloquent\Relations\HasMany;   // 🌟 AJOUT SÉCURITÉ
 
+
 class Event extends Model
 {
-    /**
+
+    use \App\Traits\BelongsToHotel;
+/**
      * Les attributs qui peuvent être assignés en masse.
      *
      * @var array<int, string>

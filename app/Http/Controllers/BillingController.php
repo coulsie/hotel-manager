@@ -42,6 +42,9 @@ class BillingController extends Controller
      */
        public function index(Request $request)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+
         // 1. Récupération des commandes restaurant non soldées (comptoir + chambres)
         $pendingOrders = Order::with(['restaurantTable', 'room'])
             ->where(function ($query) {
@@ -282,6 +285,8 @@ class BillingController extends Controller
 
    public function paymentsHistory(\Illuminate\Http\Request $request)
 {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
 
         // Période par défaut : 'monthly' (mois en cours) si l'utilisateur n'a rien sélectionné ni lancé de recherche
         $activePeriod = $request->has('period')

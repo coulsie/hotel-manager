@@ -631,6 +631,15 @@
                             <span>Journal d'Audit</span>
                         </a>
                     </li>
+
+                    @if(is_null(auth()->user()->hotel_id))
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('superadmin.hotels.*') ? 'active' : '' }}" href="{{ route('superadmin.hotels.index') }}">
+                            <span class="icon-pill bg-primary text-white"><i class="bi bi-globe2"></i></span>
+                            <span>Super-Admin (Hôtels)</span>
+                        </a>
+                    </li>
+                    @endif
                     @endrole
 
 
