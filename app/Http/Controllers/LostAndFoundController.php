@@ -10,13 +10,15 @@ use Illuminate\Support\Facades\Mail;
 
 class LostAndFoundController extends Controller
 {
-    public function index(Request $request)
+       public function index(Request $request)
     {
+        $hotelId      = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
         $typeFilter   = $request->input('type');   // lost_item | luggage
         $statusFilter = $request->input('status'); // stored | returned
         $search       = $request->input('search');
 
         $query = DB::table('lost_and_founds')
+            ->when($hotelId, fn($q) => $q->where('lost_and_founds.hotel_id', $hotelId))
             ->leftJoin('rooms', 'lost_and_founds.room_id', '=', 'rooms.id')
             ->select('lost_and_founds.*', 'rooms.number as room_number');
 
@@ -39,13 +41,20 @@ class LostAndFoundController extends Controller
             ->orderByDesc('lost_and_founds.id')
             ->get();
 
-        $rooms     = DB::table('rooms')->orderBy('number')->get();
-        $customers = DB::table('customers')->orderBy('full_name')->get();
+        $rooms = DB::table('rooms')
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
+            ->orderBy('number')
+            ->get();
+
+        $customers = DB::table('customers')
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
+            ->orderBy('full_name')
+            ->get();
 
         $stats = [
-            'stored_items'   => DB::table('lost_and_founds')->where('record_type', 'lost_item')->where('status', 'stored')->count(),
-            'stored_luggage' => DB::table('lost_and_founds')->where('record_type', 'luggage')->where('status', 'stored')->count(),
-            'returned_total' => DB::table('lost_and_founds')->where('status', 'returned')->count(),
+            'stored_items'   => DB::table('lost_and_founds')->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))->where('record_type', 'lost_item')->where('status', 'stored')->count(),
+            'stored_luggage' => DB::table('lost_and_founds')->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))->where('record_type', 'luggage')->where('status', 'stored')->count(),
+            'returned_total' => DB::table('lost_and_founds')->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))->where('status', 'returned')->count(),
         ];
 
         return view('concierge.lost_found', compact(
@@ -61,6 +70,8 @@ class LostAndFoundController extends Controller
 
     public function store(Request $request)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id ?? 1;
+
         $validated = $request->validate([
             'record_type'    => 'required|in:lost_item,luggage',
             'item_name'      => 'required|string|max:191',
@@ -82,7 +93,10 @@ class LostAndFoundController extends Controller
         $guestEmail = $validated['guest_email'] ?? null;
 
         if (!empty($validated['customer_id'])) {
-            $cust = DB::table('customers')->where('id', $validated['customer_id'])->first();
+            $cust = DB::table('customers')
+                ->where('id', $validated['customer_id'])
+                ->where('hotel_id', $hotelId)
+                ->first();
             if ($cust) {
                 $guestName  = $guestName ?: $cust->full_name;
                 $guestPhone = $guestPhone ?: $cust->phone;
@@ -95,6 +109,7 @@ class LostAndFoundController extends Controller
             $lastRes = DB::table('reservations')
                 ->join('customers', 'reservations.customer_id', '=', 'customers.id')
                 ->where('reservations.room_id', $validated['room_id'])
+                ->where('reservations.hotel_id', $hotelId)
                 ->whereIn('reservations.status', ['checked_in', 'checked_out', 'completed'])
                 ->orderByDesc('reservations.id')
                 ->select('customers.id as cust_id', 'customers.full_name', 'customers.phone', 'customers.email')
@@ -114,10 +129,11 @@ class LostAndFoundController extends Controller
         }
 
         $prefix       = $validated['record_type'] === 'luggage' ? 'BAG' : 'OT';
-        $countToday   = DB::table('lost_and_founds')->whereDate('created_at', today())->count() + 1;
+        $countToday   = DB::table('lost_and_founds')->where('hotel_id', $hotelId)->whereDate('created_at', today())->count() + 1;
         $ticketNumber = $prefix . '-' . now()->format('Ymd') . '-' . str_pad((string) $countToday, 3, '0', STR_PAD_LEFT);
 
         $id = DB::table('lost_and_founds')->insertGetId([
+            'hotel_id'       => $hotelId,
             'ticket_number'  => $ticketNumber,
             'record_type'    => $validated['record_type'],
             'item_name'      => $validated['item_name'],
@@ -165,18 +181,23 @@ class LostAndFoundController extends Controller
 
     public function markReturned(Request $request, int $id)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
         $validated = $request->validate([
             'returned_to_name'    => 'required|string|max:191',
             'returned_to_id_card' => 'nullable|string|max:100',
         ]);
 
-        DB::table('lost_and_founds')->where('id', $id)->update([
-            'status'              => 'returned',
-            'returned_at'         => now(),
-            'returned_to_name'    => $validated['returned_to_name'],
-            'returned_to_id_card' => $validated['returned_to_id_card'] ?? null,
-            'updated_at'          => now(),
-        ]);
+        DB::table('lost_and_founds')
+            ->where('id', $id)
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
+            ->update([
+                'status'              => 'returned',
+                'returned_at'         => now(),
+                'returned_to_name'    => $validated['returned_to_name'],
+                'returned_to_id_card' => $validated['returned_to_id_card'] ?? null,
+                'updated_at'          => now(),
+            ]);
 
         return back()
             ->with('success', "Restitution enregistrée pour {$validated['returned_to_name']}.")
@@ -185,9 +206,12 @@ class LostAndFoundController extends Controller
 
     public function printTicket(int $id)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
         $record = DB::table('lost_and_founds')
             ->leftJoin('rooms', 'lost_and_founds.room_id', '=', 'rooms.id')
             ->where('lost_and_founds.id', $id)
+            ->when($hotelId, fn($q) => $q->where('lost_and_founds.hotel_id', $hotelId))
             ->select('lost_and_founds.*', 'rooms.number as room_number')
             ->first();
 
@@ -197,4 +221,5 @@ class LostAndFoundController extends Controller
 
         return view('concierge.lost_found_ticket', compact('record', 'setting'));
     }
+
 }

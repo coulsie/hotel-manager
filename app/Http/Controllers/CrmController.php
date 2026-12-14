@@ -12,13 +12,15 @@ class CrmController extends Controller
 {
        public function index(Request $request)
     {
+        $hotelId   = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
         $search    = $request->input('search');
         $vipFilter = $request->input('vip_level');
         $companyId = $request->input('company_id');
 
-        // 0. Synchronisation automatique des points de fidélité et paliers VIP (Standard / Silver / Gold / Platinum)
+        // 0. Synchronisation automatique des points de fidélité et paliers VIP (isolée par hôtel)
         $statsPerCustomer = DB::table('reservations')
             ->whereIn('status', ['confirmed', 'checked_in', 'checked_out', 'completed'])
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
             ->select(
                 'customer_id',
                 DB::raw('COALESCE(SUM(nights), 0) as nights'),
@@ -28,11 +30,15 @@ class CrmController extends Controller
             ->get()
             ->keyBy('customer_id');
 
-        foreach (DB::table('customers')->get() as $c) {
+        $customersToSync = DB::table('customers')
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
+            ->get();
+
+        foreach ($customersToSync as $c) {
             $st     = $statsPerCustomer->get($c->id);
             $nights = (int) ($st->nights ?? 0);
             $spent  = (float) ($st->spent ?? 0);
-            $points = (int) floor($spent / 1000); // 1 point par tranche de 1 000 F CFA
+            $points = (int) floor($spent / 1000);
 
             $autoTier = match (true) {
                 $nights >= 30 || $spent >= 2500000 || in_array($c->vip_level, ['platinum', 'vip']) => ['platinum', 15],
@@ -53,8 +59,11 @@ class CrmController extends Controller
             }
         }
 
-        // 1. Liste des entreprises partenaires
-        $companies = DB::table('companies')->orderBy('name')->get();
+        // 1. Liste des entreprises partenaires (isolée par hôtel)
+        $companies = DB::table('companies')
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
+            ->orderBy('name')
+            ->get();
 
         // 2. Récupération dynamique de toutes les colonnes de customers pour éviter tout conflit SQL
         $customerColumns = array_map(
@@ -62,12 +71,16 @@ class CrmController extends Controller
             \Illuminate\Support\Facades\Schema::getColumnListing('customers')
         );
 
-        // 3. Requête des clients avec statistiques de séjours
+        // 3. Requête des clients avec statistiques de séjours (isolée par hôtel)
         $query = DB::table('customers')
+            ->when($hotelId, fn($q) => $q->where('customers.hotel_id', $hotelId))
             ->leftJoin('companies', 'customers.company_id', '=', 'companies.id')
-            ->leftJoin('reservations', function ($join) {
+            ->leftJoin('reservations', function ($join) use ($hotelId) {
                 $join->on('customers.id', '=', 'reservations.customer_id')
                      ->whereIn('reservations.status', ['confirmed', 'checked_in', 'checked_out', 'completed']);
+                if ($hotelId) {
+                    $join->where('reservations.hotel_id', $hotelId);
+                }
             })
             ->select(
                 'customers.*',
@@ -96,9 +109,14 @@ class CrmController extends Controller
 
         $customers = $query->orderByDesc('total_spent')->get();
 
-        // 4. Indicateurs globaux CRM
-        $totalCustomers = DB::table('customers')->count();
-        $vipCount       = DB::table('customers')->whereIn('vip_level', ['silver', 'gold', 'platinum', 'vip'])->count();
+        // 4. Indicateurs globaux CRM (isolés par hôtel)
+        $totalCustomers = DB::table('customers')
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
+            ->count();
+        $vipCount = DB::table('customers')
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
+            ->whereIn('vip_level', ['silver', 'gold', 'platinum', 'vip'])
+            ->count();
         $companiesCount = $companies->count();
 
         return view('crm.index', compact(
@@ -114,7 +132,7 @@ class CrmController extends Controller
     }
 
 
-    /**
+       /**
      * Enregistrer une nouvelle Entreprise / Société Partenaire
      */
     public function storeCompany(Request $request)
@@ -129,6 +147,7 @@ class CrmController extends Controller
         ]);
 
         DB::table('companies')->insert([
+            'hotel_id'            => \Illuminate\Support\Facades\Auth::user()?->hotel_id ?? 1,
             'name'                => strtoupper($validated['name']),
             'tax_id'              => $validated['tax_id'] ?? null,
             'phone'               => $validated['phone'] ?? null,
@@ -147,7 +166,8 @@ class CrmController extends Controller
      */
     public function updateCustomer(Request $request, int $id)
     {
-        
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
         $validated = $request->validate([
             'full_name'        => 'required|string|max:191',
             'phone'            => 'required|string|max:50',
@@ -161,17 +181,22 @@ class CrmController extends Controller
             'preferences'      => 'nullable|string|max:1000',
         ]);
 
-        DB::table('customers')->where('id', $id)->update([
-            'full_name'      => $validated['full_name'],
-            'phone'          => $validated['phone'],
-            'email'          => $validated['email'] ?? null,
-            'id_card_number' => $validated['id_card_number'] ?? null,
-            'nationality'    => $validated['nationality'] ?? null,
-            'company_id'     => $validated['company_id'] ?: null,
-            'vip_level'      => $validated['vip_level'],
-            'preferences'    => $validated['preferences'] ?? null,
-            'updated_at'     => now(),
-        ]);
+        DB::table('customers')
+            ->where('id', $id)
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
+            ->update([
+                'full_name'        => $validated['full_name'],
+                'phone'            => $validated['phone'],
+                'email'            => $validated['email'] ?? null,
+                'id_card_number'   => $validated['id_card_number'] ?? null,
+                'nationality'      => $validated['nationality'] ?? null,
+                'company_id'       => $validated['company_id'] ?: null,
+                'vip_level'        => $validated['vip_level'],
+                'loyalty_points'   => $validated['loyalty_points'] ?? 0,
+                'loyalty_discount' => $validated['loyalty_discount'] ?? 0,
+                'preferences'      => $validated['preferences'] ?? null,
+                'updated_at'       => now(),
+            ]);
 
         return back()->with('success', "Fiche client mise à jour pour {$validated['full_name']}.");
     }
@@ -181,12 +206,18 @@ class CrmController extends Controller
      */
     public function companyStatement(Request $request, int $id)
     {
-        $company = DB::table('companies')->where('id', $id)->firstOrFail();
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+        $company = DB::table('companies')
+            ->where('id', $id)
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
+            ->firstOrFail();
 
         $dateFrom = $request->input('date_from', now()->startOfMonth()->toDateString());
         $dateTo   = $request->input('date_to', now()->endOfMonth()->toDateString());
 
         $stays = Reservation::with(['customer', 'room'])
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
             ->whereHas('customer', function ($q) use ($id) {
                 $q->where('company_id', $id);
             })
@@ -196,11 +227,11 @@ class CrmController extends Controller
             ->orderBy('check_in_date')
             ->get();
 
-        $grossTotal = $stays->sum('total_amount');
+        $grossTotal     = $stays->sum('total_amount');
         $discountAmount = round(($grossTotal * $company->negotiated_discount) / 100);
-        $netTotal = $grossTotal - $discountAmount;
-        $totalDeposits = $stays->sum('deposit_paid');
-        $balanceDue = max(0, $netTotal - $totalDeposits);
+        $netTotal       = $grossTotal - $discountAmount;
+        $totalDeposits  = $stays->sum('deposit_paid');
+        $balanceDue     = max(0, $netTotal - $totalDeposits);
 
         return view('crm.company_statement', compact(
             'company',
@@ -214,4 +245,5 @@ class CrmController extends Controller
             'balanceDue'
         ));
     }
+
 }

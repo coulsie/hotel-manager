@@ -7,6 +7,7 @@ use App\Models\HotelSetting;
 use App\Models\Invoice;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
 
 class DocumentShareController extends Controller
@@ -16,6 +17,8 @@ class DocumentShareController extends Controller
      */
     public function sendBillingEmail(Request $request)
     {
+        $hotelId = Auth::user()?->hotel_id;
+
         $validated = $request->validate([
             'recipient_email' => 'required|email|max:191',
             'recipient_name'  => 'nullable|string|max:191',
@@ -32,7 +35,10 @@ class DocumentShareController extends Controller
 
         try {
             if ($validated['document_type'] === 'fne_invoice') {
-                $invoice = Invoice::with(['items', 'parentInvoice'])->findOrFail($validated['invoice_id']);
+                $invoice = Invoice::with(['items', 'parentInvoice'])
+                    ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+                    ->findOrFail($validated['invoice_id']);
+
                 $pdfView = view()->exists('invoices.pdf') ? 'invoices.pdf' : 'pdf.billing.fne_invoice';
                 $pdf     = Pdf::loadView($pdfView, compact('invoice', 'setting'));
 
@@ -41,7 +47,10 @@ class DocumentShareController extends Controller
                 $subject     = "Votre Facture Normalisée FNE n° {$docNumber} — {$hotelName}";
                 $amountLabel = number_format((float) $invoice->total_ttc, 0, ',', ' ') . ' F CFA TTC';
             } else {
-                $billing = Billing::with(['room', 'order.orderItems.menuItem', 'eventTicket.event'])->findOrFail($validated['billing_id']);
+                $billing = Billing::with(['room', 'order.orderItems.menuItem', 'eventTicket.event'])
+                    ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+                    ->findOrFail($validated['billing_id']);
+
                 $pdfView = view()->exists('billing.print') ? 'billing.print' : 'pdf.billing.print';
                 $pdf     = Pdf::loadView($pdfView, compact('billing', 'setting'));
 

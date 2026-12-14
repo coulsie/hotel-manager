@@ -3,10 +3,10 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use \App\Traits\BelongsToHotel;
 
 class Reservation extends Model
 {
+    use \App\Traits\BelongsToHotel;
     protected $fillable = [
         'customer_id', 'room_id', 'check_in_date', 'check_out_date',
         'nights', 'total_amount', 'deposit_paid', 'status',

@@ -99,18 +99,26 @@ class RoomController extends Controller
 
 
     // Afficher le formulaire de Check-in
-    public function showCheckinForm()
+   public function showCheckinForm()
     {
-        // On récupère uniquement les chambres disponibles pour y installer un client
-        $rooms     = Room::where('status', 'available')->get();
-        $referrers = \Illuminate\Support\Facades\DB::table('referrers')
-            ->where('is_active', true)
-            ->orderBy('name')
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+        // On récupère uniquement les chambres disponibles de l'hôtel connecté
+        $rooms = Room::where('status', 'available')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->get();
+
+        $referrersQuery = \Illuminate\Support\Facades\DB::table('referrers')
+            ->where('is_active', true);
+
+        if ($hotelId && \Illuminate\Support\Facades\Schema::hasColumn('referrers', 'hotel_id')) {
+            $referrersQuery->where('hotel_id', $hotelId);
+        }
+
+        $referrers = $referrersQuery->orderBy('name')->get();
 
         return view('rooms.checkin', compact('rooms', 'referrers'));
     }
-
 
     // Traiter l'attribution de la carte magnétique
     // Traiter l'attribution de la carte magnétique
@@ -271,12 +279,17 @@ class RoomController extends Controller
 
 
     // Afficher la grille de l'état des chambres
-    public function statusGrid()
+  public function statusGrid()
     {
-        // On récupère toutes les chambres triées par numéro, avec les informations de leur carte active si elle existe
-        $rooms = Room::with(['magneticCards' => function($query) {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+        // On récupère uniquement les chambres de l'hôtel connecté triées par numéro
+        $rooms = Room::with(['magneticCards' => function ($query) {
             $query->where('is_active', true)->where('expires_at', '>', now());
-        }])->orderBy('number', 'asc')->get();
+        }])
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->orderBy('number', 'asc')
+            ->get();
 
         return view('rooms.status', compact('rooms'));
     }
@@ -343,15 +356,17 @@ class RoomController extends Controller
     }
 
         // Afficher l'historique complet des scans IoT
-    public function accessLogsIndex()
+   public function accessLogsIndex()
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
         $logs = \App\Models\RoomAccessLog::with(['room', 'magneticCard'])
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->orderBy('scanned_at', 'desc')
             ->paginate(15); // Pagination pour éviter de surcharger l'affichage
 
         return view('iot.logs', compact('logs'));
     }
-
 
 public function earlyCheckout(\App\Models\Room $room)
 {
@@ -645,4 +660,7 @@ public function extendStay(\Illuminate\Http\Request $request, \App\Models\Room $
 
         return redirect()->back()->with('success', "Changement effectué ! Le client de la Chambre {$room->number} a été transféré vers la Chambre {$targetRoom->number} avec son badge RFID et sa note.");
     }
+
+    
+
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -12,7 +13,10 @@ class GalleryController extends Controller
 {
     public function index()
     {
+        $hotelId = Auth::user()?->hotel_id;
+
         $items = DB::table('gallery_items')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->orderBy('sort_order')
             ->orderByDesc('id')
             ->get();
@@ -22,6 +26,8 @@ class GalleryController extends Controller
 
     public function store(Request $request)
     {
+        $hotelId = Auth::user()?->hotel_id ?? 1;
+
         $validated = $request->validate([
             'category'    => 'required|string|in:chambres,restaurant,piscine,salles,spectacle',
             'title'       => 'required|string|max:191',
@@ -32,11 +38,12 @@ class GalleryController extends Controller
         $path = $this->storeOptimizedImage($request->file('image'));
 
         DB::table('gallery_items')->insert([
+            'hotel_id'    => $hotelId,
             'category'    => $validated['category'],
             'title'       => $validated['title'],
             'description' => $validated['description'] ?? null,
             'image'       => $path,
-            'sort_order'  => (int) DB::table('gallery_items')->max('sort_order') + 1,
+            'sort_order'  => (int) DB::table('gallery_items')->where('hotel_id', $hotelId)->max('sort_order') + 1,
             'created_at'  => now(),
             'updated_at'  => now(),
         ]);
@@ -46,7 +53,12 @@ class GalleryController extends Controller
 
     public function update(Request $request, int $id)
     {
-        $item = DB::table('gallery_items')->where('id', $id)->firstOrFail();
+        $hotelId = Auth::user()?->hotel_id;
+
+        $item = DB::table('gallery_items')
+            ->where('id', $id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->firstOrFail();
 
         $validated = $request->validate([
             'category'    => 'required|string|in:chambres,restaurant,piscine,salles,spectacle',
@@ -63,35 +75,41 @@ class GalleryController extends Controller
         ];
 
         if ($request->hasFile('image')) {
-            // Supprimer l'ancien fichier uniquement s'il est dans gallery/ (ne pas supprimer rooms/*)
             if (Str::startsWith($item->image, 'gallery/') && Storage::disk('public')->exists($item->image)) {
                 Storage::disk('public')->delete($item->image);
             }
             $data['image'] = $this->storeOptimizedImage($request->file('image'));
         }
 
-        DB::table('gallery_items')->where('id', $id)->update($data);
+        DB::table('gallery_items')
+            ->where('id', $id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->update($data);
 
         return back()->with('success', 'L\'élément de la galerie a été mis à jour.');
     }
 
     public function destroy(int $id)
     {
-        $item = DB::table('gallery_items')->where('id', $id)->firstOrFail();
+        $hotelId = Auth::user()?->hotel_id;
+
+        $item = DB::table('gallery_items')
+            ->where('id', $id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->firstOrFail();
 
         if (Str::startsWith($item->image, 'gallery/') && Storage::disk('public')->exists($item->image)) {
             Storage::disk('public')->delete($item->image);
         }
 
-        DB::table('gallery_items')->where('id', $id)->delete();
+        DB::table('gallery_items')
+            ->where('id', $id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->delete();
 
         return back()->with('success', 'La photo a été supprimée de l\'album.');
     }
 
-    /**
-     * Redimensionne et compresse automatiquement l'image en 800x500 (qualité 80%)
-     * pour garantir un chargement ultra-rapide sur le site public.
-     */
     private function storeOptimizedImage($uploadedFile): string
     {
         $filename = 'gallery/' . uniqid('hotel_', true) . '.jpg';

@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\HotelSetting;
 use App\Models\Reservation;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class PoliceRegisterController extends Controller
 {
@@ -14,12 +14,14 @@ class PoliceRegisterController extends Controller
      */
     public function index(Request $request)
     {
+        $hotelId  = Auth::user()?->hotel_id;
         $dateFrom = $request->input('date_from', today()->toDateString());
         $dateTo   = $request->input('date_to', today()->toDateString());
         $status   = $request->input('status', 'all'); // all, in_house, arrivals, departures
         $search   = trim((string) $request->input('q', ''));
 
         $query = Reservation::with(['customer', 'room'])
+            ->when($hotelId, fn ($q) => $q->where('reservations.hotel_id', $hotelId))
             ->whereIn('status', ['confirmed', 'checked_in', 'checked_out']);
 
         if ($status === 'in_house') {

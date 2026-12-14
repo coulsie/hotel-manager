@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\HotelSetting;
 use App\Models\Reservation;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
 
 class CustomerCommunicationController extends Controller
@@ -25,6 +27,10 @@ class CustomerCommunicationController extends Controller
 
     public static function buildReservationWhatsAppUrl(Reservation $res, string $type = 'confirmation'): string
     {
+        $setting   = HotelSetting::current();
+        $hotelName = strtoupper((string) ($setting->hotel_name ?? 'HOTEL MANAGER RESORT'));
+        $hotelCity = (string) ($setting->city ?? 'Abidjan');
+
         $phone = self::formatWhatsAppPhone($res->customer->phone ?? '');
         $ref   = 'RES-' . str_pad($res->id, 5, '0', STR_PAD_LEFT);
         $name  = $res->customer->full_name ?? 'Cher Client';
@@ -37,7 +43,7 @@ class CustomerCommunicationController extends Controller
 
         if ($type === 'reminder') {
             $msg = "Bonjour *{$name}*,\n\n"
-                 . "L'équipe de *HOTEL MANAGER RESORT (Abidjan)* a le plaisir de vous rappeler votre arrivée prévue *demain ({$dIn}) à partir de 14h00*.\n\n"
+                 . "L'équipe de *{$hotelName} ({$hotelCity})* a le plaisir de vous rappeler votre arrivée prévue *demain ({$dIn}) à partir de 14h00*.\n\n"
                  . "📋 *Référence :* {$ref}\n"
                  . "🚪 *Hébergement :* {$room} ({$res->nights} nuit(s) • Départ le {$dOut})\n"
                  . "💰 *Total Séjour :* {$total}\n"
@@ -46,7 +52,7 @@ class CustomerCommunicationController extends Controller
                  . "Nous vous souhaitons un excellent voyage et restons à votre disposition !";
         } else {
             $msg = "Bonjour *{$name}*,\n\n"
-                 . "Votre réservation chez *HOTEL MANAGER RESORT (Abidjan)* est *CONFIRMÉE* ✅\n\n"
+                 . "Votre réservation chez *{$hotelName} ({$hotelCity})* est *CONFIRMÉE* ✅\n\n"
                  . "📋 *Référence :* {$ref}\n"
                  . "🚪 *Chambre :* {$room}\n"
                  . "📅 *Séjour :* Du {$dIn} au {$dOut} ({$res->nights} nuit(s))\n"
@@ -61,18 +67,20 @@ class CustomerCommunicationController extends Controller
 
     public function reminders()
     {
+        $hotelId  = Auth::user()?->hotel_id;
         $today    = Carbon::today();
         $tomorrow = Carbon::tomorrow();
 
         $upcomingArrivals = Reservation::with(['customer', 'room'])
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->where('status', 'confirmed')
             ->whereBetween('check_in_date', [$today->toDateString(), Carbon::today()->addDays(7)->toDateString()])
             ->orderBy('check_in_date')
             ->get()
             ->map(function ($res) use ($today, $tomorrow) {
                 $checkIn = Carbon::parse($res->check_in_date)->startOfDay();
-                $res->is_tomorrow = $checkIn->equalTo($tomorrow);
-                $res->is_today    = $checkIn->equalTo($today);
+                $res->is_tomorrow  = $checkIn->equalTo($tomorrow);
+                $res->is_today     = $checkIn->equalTo($today);
                 $res->whatsapp_url = self::buildReservationWhatsAppUrl($res, $res->is_tomorrow ? 'reminder' : 'confirmation');
                 return $res;
             });
@@ -82,19 +90,26 @@ class CustomerCommunicationController extends Controller
 
     public function markReminderSent(Request $request, $id)
     {
-        $res = Reservation::with(['customer', 'room'])->findOrFail($id);
+        $hotelId = Auth::user()?->hotel_id;
+
+        $res = Reservation::with(['customer', 'room'])
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->findOrFail($id);
+
         $res->update(['reminder_sent_at' => now()]);
 
         // Envoi automatique par Email si renseigné
         if (!empty($res->customer->email)) {
             try {
-                $ref = 'RES-' . str_pad($res->id, 5, '0', STR_PAD_LEFT);
+                $setting   = HotelSetting::current();
+                $hotelName = $setting->hotel_name ?? 'Hotel Manager Resort';
+                $ref       = 'RES-' . str_pad($res->id, 5, '0', STR_PAD_LEFT);
                 Mail::raw(
-                    "Bonjour {$res->customer->full_name},\n\nRappel de votre arrivée à Hotel Manager Resort le "
+                    "Bonjour {$res->customer->full_name},\n\nRappel de votre arrivée à {$hotelName} le "
                     . Carbon::parse($res->check_in_date)->format('d/m/Y')
-                    . " (Réf: {$ref}, Chambre {$res->room->number}).\n\nCordialement,\nLa Réception.",
-                    function ($m) use ($res, $ref) {
-                        $m->to($res->customer->email)->subject("Rappel Arrivée Hôtel - Réf {$ref}");
+                    . " (Réf: {$ref}, Chambre {$res->room->number}).\n\nCordialement,\nLa Réception — {$hotelName}.",
+                    function ($m) use ($res, $ref, $hotelName) {
+                        $m->to($res->customer->email)->subject("[{$hotelName}] Rappel Arrivée Hôtel - Réf {$ref}");
                     }
                 );
             } catch (\Throwable $e) {

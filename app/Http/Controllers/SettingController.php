@@ -25,7 +25,7 @@ class SettingController extends Controller
     /**
      * Met à jour les paramètres de l'hôtel.
      */
-    public function update(Request $request): RedirectResponse
+       public function update(Request $request): RedirectResponse
     {
         $setting = HotelSetting::current();
 
@@ -101,6 +101,14 @@ class SettingController extends Controller
 
         $setting->update($validated);
 
+        // Synchroniser le nom et l'e-mail de l'hôtel dans la table centrale `hotels`
+        if (!empty($setting->hotel_id)) {
+            \App\Models\Hotel::where('id', $setting->hotel_id)->update([
+                'name'  => $validated['hotel_name'],
+                'email' => $validated['email'] ?? $setting->email,
+            ]);
+        }
+
         return back()->with('success', 'Les paramètres de l\'hôtel ont été mis à jour avec succès.');
     }
 
@@ -117,8 +125,12 @@ class SettingController extends Controller
     /**
      * Génère une nouvelle archive ZIP (SQL + fichiers) et la télécharge immédiatement.
      */
-    public function downloadBackup(): BinaryFileResponse|RedirectResponse
+       public function downloadBackup(): BinaryFileResponse|RedirectResponse|\Illuminate\Http\Response
     {
+        if (!is_null(\Illuminate\Support\Facades\Auth::user()?->hotel_id)) {
+            return app(\App\Http\Controllers\Admin\BackupController::class)->downloadSql();
+        }
+
         $exitCode = Artisan::call('hotel:backup');
 
         if ($exitCode !== 0) {
@@ -138,6 +150,7 @@ class SettingController extends Controller
 
         return response()->download($latestZip->getRealPath(), $latestZip->getFilename());
     }
+
 
 
 

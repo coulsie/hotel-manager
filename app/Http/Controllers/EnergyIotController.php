@@ -8,15 +8,24 @@ use Illuminate\Support\Facades\Http;
 
 class EnergyIotController extends Controller
 {
-    public function index()
+        public function index()
     {
-        // Synchroniser automatiquement les chambres dont l'état AC ne correspond pas au statut d'occupation
-        // Initialiser uniquement les chambres restées à la valeur par défaut (24°C)
-        foreach (DB::table('rooms')->where('target_temperature', 24)->get() as $r) {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+        // Initialiser uniquement les chambres de l'hôtel connecté restées à 24°C
+        $defaultRooms = DB::table('rooms')
+            ->where('target_temperature', 24)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->get();
+
+        foreach ($defaultRooms as $r) {
             self::syncRoomEnergy($r->id);
         }
 
-        $rooms = DB::table('rooms')->orderBy('number')->get();
+        $rooms = DB::table('rooms')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->orderBy('number')
+            ->get();
 
         $stats = [
             'active_on'         => $rooms->where('ac_power_state', 'on')->count(),
@@ -27,9 +36,6 @@ class EnergyIotController extends Controller
         ];
 
         return view('iot.energy', compact('rooms', 'stats'));
-    
-
-        
     }
 
     public function updateRoomState(Request $request, int $roomId)

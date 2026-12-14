@@ -16,13 +16,18 @@ class OrderController extends Controller
     /**
      * Affiche le formulaire de prise de commande (Restaurant / Bar) avec disponibilité stock.
      */
-    public function create()
+       public function create()
     {
-        $menuItems = MenuItem::where('is_available', true)->get();
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
 
-        // Charger les fiches techniques (ingrédients) pour calculer les portions disponibles en temps réel
+        $menuItems = MenuItem::where('is_available', true)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->get();
+
+        // Charger les fiches techniques (ingrédients) filtrées par hôtel
         $recipes = DB::table('menu_item_ingredients')
             ->join('stock_items', 'menu_item_ingredients.stock_item_id', '=', 'stock_items.id')
+            ->when($hotelId, fn ($q) => $q->where('stock_items.hotel_id', $hotelId))
             ->select(
                 'menu_item_ingredients.menu_item_id',
                 'menu_item_ingredients.quantity_required',
@@ -36,7 +41,7 @@ class OrderController extends Controller
         foreach ($menuItems as $item) {
             $itemRecipes = $recipes->get($item->id, collect());
             if ($itemRecipes->isEmpty()) {
-                $item->max_portions = null; // Non lié à un stock
+                $item->max_portions = null;
             } else {
                 $item->max_portions = $itemRecipes->map(function ($r) {
                     return $r->quantity_required > 0
@@ -46,8 +51,10 @@ class OrderController extends Controller
             }
         }
 
-        $tables = RestaurantTable::all();
-        $rooms  = Room::where('status', 'occupied')->get();
+        $tables = RestaurantTable::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))->get();
+        $rooms  = Room::where('status', 'occupied')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->get();
 
         return view('orders.create', compact('menuItems', 'tables', 'rooms'));
     }
@@ -65,12 +72,24 @@ class OrderController extends Controller
     /**
      * Enregistre la commande en base de données et déstocke automatiquement les ingrédients.
      */
+       /**
+     * Enregistre la commande en base de données et déstocke automatiquement les ingrédients.
+     */
     public function store(Request $request)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
         $request->validate([
-            'restaurant_table_id' => 'required|exists:restaurant_tables,id',
+            'restaurant_table_id' => [
+                'required',
+                \Illuminate\Validation\Rule::exists('restaurant_tables', 'id')->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId)),
+            ],
             'payment_method'      => 'required|string',
-            'room_id'             => 'required_if:payment_method,room|exists:rooms,id',
+            'room_id'             => [
+                'required_if:payment_method,room',
+                'nullable',
+                \Illuminate\Validation\Rule::exists('rooms', 'id')->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId)),
+            ],
             'items'               => 'required|array|min:1',
             'items.*.id'          => 'required|exists:menu_items,id',
             'items.*.quantity'    => 'required|integer|min:0',
@@ -92,7 +111,8 @@ class OrderController extends Controller
 
         foreach ($filteredItems as $itemData) {
             $qtyOrdered = (int) $itemData['quantity'];
-            $menuItem   = MenuItem::find($itemData['id']);
+            $menuItem   = MenuItem::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+                ->findOrFail($itemData['id']);
 
             $ingredients = DB::table('menu_item_ingredients')
                 ->where('menu_item_id', $menuItem->id)
@@ -115,7 +135,10 @@ class OrderController extends Controller
 
         // 2. Vérifier que le stock est suffisant pour tous les ingrédients requis
         foreach ($requiredIngredients as $stockId => $needData) {
-            $stockItem = DB::table('stock_items')->where('id', $stockId)->first();
+            $stockItem = DB::table('stock_items')
+                ->where('id', $stockId)
+                ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+                ->first();
             if ($stockItem && (float) $stockItem->current_stock < $needData['qty']) {
                 return back()
                     ->withErrors([
@@ -126,8 +149,9 @@ class OrderController extends Controller
         }
 
         // 3. Transaction SQL : Création de la commande + Déstockage automatique + Traçabilité
-        $order = DB::transaction(function () use ($request, $filteredItems, $requiredIngredients) {
+        $order = DB::transaction(function () use ($request, $filteredItems, $requiredIngredients, $hotelId) {
             $createdOrder = Order::create([
+                'hotel_id'            => $hotelId ?? 1,
                 'restaurant_table_id' => $request->restaurant_table_id,
                 'room_id'             => $request->payment_method === 'room' ? $request->room_id : null,
                 'status'              => $request->payment_method === 'room' ? 'charged_to_room' : 'pending',
@@ -154,7 +178,11 @@ class OrderController extends Controller
 
             // Déduction automatique du stock et inscription dans stock_movements
             foreach ($requiredIngredients as $stockId => $needData) {
-                $stockItem = DB::table('stock_items')->where('id', $stockId)->lockForUpdate()->first();
+                $stockItem = DB::table('stock_items')
+                    ->where('id', $stockId)
+                    ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+                    ->lockForUpdate()
+                    ->first();
                 if ($stockItem) {
                     $newStock = max(0, (float) $stockItem->current_stock - $needData['qty']);
 
@@ -165,7 +193,7 @@ class OrderController extends Controller
                             'updated_at'    => now(),
                         ]);
 
-                    DB::table('stock_movements')->insert([
+                    $movementData = [
                         'stock_item_id' => $stockId,
                         'type'          => 'out',
                         'quantity'      => $needData['qty'],
@@ -174,7 +202,11 @@ class OrderController extends Controller
                         'user_id'       => Auth::id(),
                         'created_at'    => now(),
                         'updated_at'    => now(),
-                    ]);
+                    ];
+                    if (\Illuminate\Support\Facades\Schema::hasColumn('stock_movements', 'hotel_id')) {
+                        $movementData['hotel_id'] = $hotelId ?? 1;
+                    }
+                    DB::table('stock_movements')->insert($movementData);
                 }
             }
 
@@ -183,8 +215,10 @@ class OrderController extends Controller
 
         $msg = "Commande enregistrée et stock mis à jour ! Montant Total : " . number_format($order->total_amount, 0, ',', ' ') . " F.";
         if ($order->status === 'charged_to_room') {
-            $room = Room::find($request->room_id);
-            $msg .= " Le montant a été ajouté à la note de la chambre {$room->number}.";
+            $room = Room::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))->find($request->room_id);
+            if ($room) {
+                $msg .= " Le montant a été ajouté à la note de la chambre {$room->number}.";
+            }
         }
 
         return redirect()->route('orders.create')
@@ -195,11 +229,14 @@ class OrderController extends Controller
     /**
      * Affiche le reçu d'une commande.
      */
-    public function showReceipt(Order $order)
+      public function showReceipt(Order $order)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+        abort_if($hotelId && (int) $order->hotel_id !== (int) $hotelId, 403);
+
         $order->load(['restaurantTable']);
         $orderItems = OrderItem::where('order_id', $order->id)->with('menuItem')->get();
-        $room = $order->room_id ? Room::find($order->room_id) : null;
+        $room = $order->room_id ? Room::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))->find($order->room_id) : null;
 
         $billing = \App\Models\Billing::with('invoice')
             ->where('order_id', $order->id)
@@ -215,11 +252,22 @@ class OrderController extends Controller
      */
     public function createMenuItem()
     {
-        $menuItems  = MenuItem::orderBy('location_type')->orderBy('name')->get();
-        $stockItems = DB::table('stock_items')->orderBy('category')->orderBy('name')->get();
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+        $menuItems = MenuItem::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->orderBy('location_type')
+            ->orderBy('name')
+            ->get();
+
+        $stockItems = DB::table('stock_items')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->orderBy('category')
+            ->orderBy('name')
+            ->get();
 
         $recipesByMenu = DB::table('menu_item_ingredients')
             ->join('stock_items', 'menu_item_ingredients.stock_item_id', '=', 'stock_items.id')
+            ->when($hotelId, fn ($q) => $q->where('stock_items.hotel_id', $hotelId))
             ->select(
                 'menu_item_ingredients.*',
                 'stock_items.name as ingredient_name',
@@ -236,11 +284,10 @@ class OrderController extends Controller
     /**
      * Enregistre un nouvel article dans le menu (Restaurant ou Bar Piscine) avec sa recette optionnelle.
      */
-    /**
-     * Enregistre un nouvel article dans le menu (Restaurant ou Bar Piscine) avec sa recette optionnelle.
-     */
     public function storeMenuItem(Request $request)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
         $validated = $request->validate([
             'name'                    => 'required|string|max:191',
             'description'             => 'nullable|string',
@@ -253,8 +300,9 @@ class OrderController extends Controller
 
         $validated['is_available'] = $request->has('is_available') ? (bool) $request->is_available : true;
 
-        DB::transaction(function () use ($validated, $request) {
+        DB::transaction(function () use ($validated, $request, $hotelId) {
             $menuItem = MenuItem::create([
+                'hotel_id'      => $hotelId ?? 1,
                 'name'          => $validated['name'],
                 'description'   => $validated['description'] ?? null,
                 'price'         => $validated['price'],
@@ -271,6 +319,9 @@ class OrderController extends Controller
 
     public function updateMenuItem(Request $request, MenuItem $menuItem)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+        abort_if($hotelId && (int) $menuItem->hotel_id !== (int) $hotelId, 403);
+
         $validated = $request->validate([
             'name'          => 'required|string|max:191',
             'location_type' => 'required|string|in:restaurant,bar_piscine',
@@ -289,6 +340,9 @@ class OrderController extends Controller
      */
     public function syncRecipe(Request $request, MenuItem $menuItem)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+        abort_if($hotelId && (int) $menuItem->hotel_id !== (int) $hotelId, 403);
+
         $request->validate([
             'ingredients'            => 'nullable|array',
             'ingredients.*.stock_id' => 'nullable|exists:stock_items,id',
@@ -325,4 +379,5 @@ class OrderController extends Controller
             ]);
         }
     }
+
 }

@@ -12,13 +12,15 @@ class ExpenseController extends Controller
 {
     public function index(Request $request)
     {
+        $hotelId  = Auth::user()?->hotel_id;
         $dateFrom = $request->input('date_from', Carbon::today()->toDateString());
         $dateTo   = $request->input('date_to', Carbon::today()->toDateString());
         $category = $request->input('category');
 
-        // 1. Liste filtrée des dépenses & achats fournisseurs
+        // 1. Liste filtrée des dépenses & achats fournisseurs de CET hôtel
         $query = DB::table('expenses')
             ->leftJoin('users', 'expenses.user_id', '=', 'users.id')
+            ->when($hotelId, fn ($q) => $q->where('expenses.hotel_id', $hotelId))
             ->whereDate('expenses.expense_date', '>=', $dateFrom)
             ->whereDate('expenses.expense_date', '<=', $dateTo)
             ->select('expenses.*', 'users.name as author_name');
@@ -31,13 +33,15 @@ class ExpenseController extends Controller
             ->orderByDesc('expenses.id')
             ->get();
 
-        // 2. Calcul du Solde Net en Caisse AUJOURD'HUI (Espèces uniquement)
-        $todayCashIn = Billing::where('status', 'completed')
+        // 2. Calcul du Solde Net en Caisse AUJOURD'HUI (Espèces uniquement, isolé par hôtel)
+        $todayCashIn = Billing::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->where('status', 'completed')
             ->whereDate('created_at', Carbon::today())
             ->whereIn('payment_method', ['Espèces', 'cash', 'especes'])
             ->sum('amount_paid');
 
         $todayCashOut = DB::table('expenses')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->whereDate('expense_date', Carbon::today())
             ->whereIn('payment_method', ['Espèces', 'cash', 'especes'])
             ->sum('amount');
@@ -48,8 +52,12 @@ class ExpenseController extends Controller
         $periodTotalExpenses = $expenses->sum('amount');
         $periodDeductibleVat = $expenses->sum('vat_amount');
 
-        // 4. Articles de l'économat pour approvisionnement direct optionnel lors d'un achat
-        $stockItems = DB::table('stock_items')->orderBy('category')->orderBy('name')->get();
+        // 4. Articles de l'économat de CET hôtel pour approvisionnement direct optionnel
+        $stockItems = DB::table('stock_items')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->orderBy('category')
+            ->orderBy('name')
+            ->get();
 
         return view('expenses.index', compact(
             'expenses',
@@ -70,6 +78,8 @@ class ExpenseController extends Controller
      */
     public function store(Request $request)
     {
+        $hotelId = Auth::user()?->hotel_id ?? 1;
+
         $validated = $request->validate([
             'expense_date'   => 'required|date',
             'category'       => 'required|string|max:50',
@@ -80,7 +90,10 @@ class ExpenseController extends Controller
             'beneficiary'    => 'nullable|string|max:191',
             'supplier_ncc'   => 'nullable|string|max:50',
             'reference'      => 'nullable|string|max:100',
-            'stock_item_id'  => 'nullable|exists:stock_items,id',
+            'stock_item_id'  => [
+                'nullable',
+                \Illuminate\Validation\Rule::exists('stock_items', 'id')->where('hotel_id', $hotelId),
+            ],
             'stock_quantity' => 'nullable|numeric|min:0.01',
         ]);
 
@@ -95,13 +108,17 @@ class ExpenseController extends Controller
             $vatAmount = 0.00;
         }
 
-        // Génération automatique du numéro de Bon de Sortie / Achat
+        // Génération automatique du numéro de Bon de Sortie / Achat propre à cet hôtel
         $datePrefix    = Carbon::parse($validated['expense_date'])->format('Ymd');
-        $countToday    = DB::table('expenses')->whereDate('expense_date', $validated['expense_date'])->count() + 1;
-        $voucherNumber = 'DEP-' . $datePrefix . '-' . str_pad($countToday, 3, '0', STR_PAD_LEFT);
+        $countToday    = DB::table('expenses')
+            ->where('hotel_id', $hotelId)
+            ->whereDate('expense_date', $validated['expense_date'])
+            ->count() + 1;
+        $voucherNumber = 'DEP-' . $datePrefix . '-' . str_pad((string) $countToday, 3, '0', STR_PAD_LEFT);
 
-        DB::transaction(function () use ($validated, $voucherNumber, $ttc, $ht, $vatRate, $vatAmount) {
+        DB::transaction(function () use ($validated, $voucherNumber, $ttc, $ht, $vatRate, $vatAmount, $hotelId) {
             DB::table('expenses')->insert([
+                'hotel_id'       => $hotelId,
                 'voucher_number' => $voucherNumber,
                 'category'       => $validated['category'],
                 'description'    => $validated['description'],
@@ -121,11 +138,16 @@ class ExpenseController extends Controller
 
             // Si un article de l'économat est lié avec une quantité, alimenter automatiquement le stock
             if (!empty($validated['stock_item_id']) && !empty($validated['stock_quantity'])) {
-                $stockItem = DB::table('stock_items')->where('id', $validated['stock_item_id'])->lockForUpdate()->first();
+                $stockItem = DB::table('stock_items')
+                    ->where('id', $validated['stock_item_id'])
+                    ->where('hotel_id', $hotelId)
+                    ->lockForUpdate()
+                    ->first();
+
                 if ($stockItem) {
-                    $qtyAdded  = (float) $validated['stock_quantity'];
-                    $newStock  = (float) $stockItem->current_stock + $qtyAdded;
-                    $unitCost  = $qtyAdded > 0 ? round($ht / $qtyAdded, 2) : $stockItem->unit_cost;
+                    $qtyAdded = (float) $validated['stock_quantity'];
+                    $newStock = (float) $stockItem->current_stock + $qtyAdded;
+                    $unitCost = $qtyAdded > 0 ? round($ht / $qtyAdded, 2) : $stockItem->unit_cost;
 
                     DB::table('stock_items')->where('id', $stockItem->id)->update([
                         'current_stock' => $newStock,
@@ -133,7 +155,7 @@ class ExpenseController extends Controller
                         'updated_at'    => now(),
                     ]);
 
-                    DB::table('stock_movements')->insert([
+                    $movementData = [
                         'stock_item_id' => $stockItem->id,
                         'type'          => 'in',
                         'quantity'      => $qtyAdded,
@@ -142,7 +164,11 @@ class ExpenseController extends Controller
                         'user_id'       => Auth::id(),
                         'created_at'    => now(),
                         'updated_at'    => now(),
-                    ]);
+                    ];
+                    if (\Illuminate\Support\Facades\Schema::hasColumn('stock_movements', 'hotel_id')) {
+                        $movementData['hotel_id'] = $hotelId;
+                    }
+                    DB::table('stock_movements')->insert($movementData);
                 }
             }
         });
@@ -153,15 +179,31 @@ class ExpenseController extends Controller
         return back()->with('success', "Achat / Dépense enregistré (Bon n° {$voucherNumber}){$vatInfo}.");
     }
 
+
     /**
      * Supprimer une dépense (erreur de saisie)
      */
-    public function destroy(int $id)
+     public function destroy(int $id)
     {
-        $expense = DB::table('expenses')->where('id', $id)->first();
+        $hotelId = Auth::user()?->hotel_id;
+
+        $expense = DB::table('expenses')
+            ->where('id', $id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->first();
+
         if ($expense) {
-            DB::table('expenses')->where('id', $id)->delete();
-            \App\Models\AuditLog::record('SUPPRESSION_DEPENSE', 'Dépenses & Achats', $expense->description ?? 'Dépense', "Suppression bon n° {$expense->voucher_number} (" . number_format((float) $expense->amount, 0, ',', ' ') . " F CFA).");
+            DB::table('expenses')
+                ->where('id', $id)
+                ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+                ->delete();
+
+            \App\Models\AuditLog::record(
+                'SUPPRESSION_DEPENSE',
+                'Dépenses & Achats',
+                $expense->description ?? 'Dépense',
+                "Suppression bon n° {$expense->voucher_number} (" . number_format((float) $expense->amount, 0, ',', ' ') . " F CFA)."
+            );
         }
 
         return back()->with('success', 'Bon de dépense supprimé.');
@@ -172,6 +214,8 @@ class ExpenseController extends Controller
      */
     public function update(Request $request, int $id)
     {
+        $hotelId = Auth::user()?->hotel_id;
+
         $validated = $request->validate([
             'category'       => 'required|string|max:50',
             'description'    => 'required|string|max:255',
@@ -194,22 +238,31 @@ class ExpenseController extends Controller
             $vatAmount = 0.00;
         }
 
-        DB::table('expenses')->where('id', $id)->update([
-            'category'       => $validated['category'],
-            'description'    => $validated['description'],
-            'amount'         => $ttc,
-            'amount_ht'      => $ht,
-            'vat_rate'       => $vatRate,
-            'vat_amount'     => $vatAmount,
-            'payment_method' => $validated['payment_method'],
-            'beneficiary'    => $validated['beneficiary'] ?? null,
-            'supplier_ncc'   => $validated['supplier_ncc'] ?? null,
-            'reference'      => $validated['reference'] ?? null,
-            'expense_date'   => $validated['expense_date'],
-            'updated_at'     => now(),
-        ]);
+        DB::table('expenses')
+            ->where('id', $id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->update([
+                'category'       => $validated['category'],
+                'description'    => $validated['description'],
+                'amount'         => $ttc,
+                'amount_ht'      => $ht,
+                'vat_rate'       => $vatRate,
+                'vat_amount'     => $vatAmount,
+                'payment_method' => $validated['payment_method'],
+                'beneficiary'    => $validated['beneficiary'] ?? null,
+                'supplier_ncc'   => $validated['supplier_ncc'] ?? null,
+                'reference'      => $validated['reference'] ?? null,
+                'expense_date'   => $validated['expense_date'],
+                'updated_at'     => now(),
+            ]);
 
-        \App\Models\AuditLog::record('MODIFICATION_DEPENSE', 'Dépenses & Achats', $validated['description'], "Montant TTC : " . number_format($ttc, 0, ',', ' ') . " F CFA.");
+        \App\Models\AuditLog::record(
+            'MODIFICATION_DEPENSE',
+            'Dépenses & Achats',
+            $validated['description'],
+            "Montant TTC : " . number_format($ttc, 0, ',', ' ') . " F CFA."
+        );
+
         return back()->with('success', 'Le bon de dépense a été modifié avec succès.');
     }
 }

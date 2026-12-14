@@ -61,6 +61,10 @@ class AuthController extends Controller
      */
         protected function redirectByRole($user)
     {
+        if (is_null($user->hotel_id)) {
+            return redirect()->intended(route('superadmin.hotels.index'));
+        }
+
         $defaultUrl = route('dashboard');
 
         if ($user->hasRole('controleur')) {

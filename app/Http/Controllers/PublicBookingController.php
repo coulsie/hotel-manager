@@ -13,10 +13,22 @@ use Carbon\Carbon;
 class PublicBookingController extends Controller
 {
     /**
-     * Afficher la vitrine publique de réservation en ligne.
+     * Afficher la vitrine publique de réservation en ligne (isolée par hôtel).
      */
     public function index(Request $request)
     {
+        // Liste des établissements actifs (permet d'afficher un sélecteur d'hôtel sur la vitrine)
+        $hotels = \App\Models\Hotel::where('status', 'active')->orderBy('id')->get();
+
+        // Déterminer l'hôtel consulté (?hotel=2 ou hôtel connecté ou hôtel #1 par défaut)
+        $hotelId = (int) ($request->input('hotel')
+            ?? \Illuminate\Support\Facades\Auth::user()?->hotel_id
+            ?? ($hotels->first()->id ?? 1));
+
+        $setting = \App\Models\HotelSetting::withoutGlobalScope('hotel')
+            ->where('hotel_id', $hotelId)
+            ->first() ?? \App\Models\HotelSetting::current();
+
         $checkIn  = $request->input('check_in_date', Carbon::tomorrow()->toDateString());
         $checkOut = $request->input('check_out_date', Carbon::tomorrow()->addDay()->toDateString());
 
@@ -27,16 +39,20 @@ class PublicBookingController extends Controller
 
         $nights = max(1, Carbon::parse($checkIn)->diffInDays(Carbon::parse($checkOut)));
 
-        // Chambres déjà réservées sur ce créneau (chevauchement de dates)
-        $bookedRoomIds = Reservation::whereNotIn('status', ['cancelled', 'checked_out', 'completed'])
+        // Chambres déjà réservées sur ce créneau dans CET hôtel
+        $bookedRoomIds = Reservation::withoutGlobalScope('hotel')
+            ->where('hotel_id', $hotelId)
+            ->whereNotIn('status', ['cancelled', 'checked_out', 'completed'])
             ->where(function ($q) use ($checkIn, $checkOut) {
                 $q->where('check_in_date', '<', $checkOut)
-                    ->where('check_out_date', '>', $checkIn);
+                  ->where('check_out_date', '>', $checkIn);
             })
             ->pluck('room_id');
 
-        // Chambres disponibles
-        $query = Room::whereNotIn('id', $bookedRoomIds)
+        // Chambres disponibles de CET hôtel
+        $query = Room::withoutGlobalScope('hotel')
+            ->where('hotel_id', $hotelId)
+            ->whereNotIn('id', $bookedRoomIds)
             ->where('status', '!=', 'maintenance');
 
         if ($request->filled('type')) {
@@ -45,20 +61,24 @@ class PublicBookingController extends Controller
 
         $availableRooms = $query->orderBy('price_per_night')->get();
 
-        // Récupérer les photos de la galerie album depuis la base de données
+        // Photos de la galerie album propres à CET hôtel
         $galleryItems = DB::table('gallery_items')
+            ->where('hotel_id', $hotelId)
             ->orderBy('sort_order')
             ->orderByDesc('id')
             ->get();
 
-        
-        // Récupérer les spectacles à venir non archivés (avec relations venue et tickets)
-        $upcomingEvents = \App\Models\Event::with(['venue', 'tickets'])
+        // Spectacles à venir non archivés propres à CET hôtel
+        $upcomingEvents = \App\Models\Event::withoutGlobalScope('hotel')
+            ->with([
+                'venue' => fn ($q) => $q->withoutGlobalScope('hotel'),
+                'tickets',
+            ])
+            ->where('hotel_id', $hotelId)
             ->where('is_archived', false)
             ->where('performance_date', '>=', now()->startOfDay())
             ->orderBy('performance_date', 'asc')
             ->get();
-
 
         return view('public.booking', compact(
             'availableRooms',
@@ -66,7 +86,10 @@ class PublicBookingController extends Controller
             'checkOut',
             'nights',
             'galleryItems',
-            'upcomingEvents'
+            'upcomingEvents',
+            'hotels',
+            'hotelId',
+            'setting'
         ));
     }
 
@@ -74,7 +97,7 @@ class PublicBookingController extends Controller
     /**
      * Enregistrer une réservation en ligne depuis le site web.
      */
-       
+
        public function store(Request $request)
     {
         $validated = $request->validate([
@@ -97,7 +120,8 @@ class PublicBookingController extends Controller
         ]);
 
         // 1. Vérifier à nouveau que la chambre est toujours libre sur ces dates
-        $isTaken = Reservation::where('room_id', $validated['room_id'])
+        $isTaken = Reservation::withoutGlobalScope('hotel')
+            ->where('room_id', $validated['room_id'])
             ->whereNotIn('status', ['cancelled', 'checked_out', 'completed'])
             ->where(function ($q) use ($validated) {
                 $q->where('check_in_date', '<', $validated['check_out_date'])
@@ -109,14 +133,16 @@ class PublicBookingController extends Controller
             return back()->withInput()->with('error', 'Désolé, cette chambre vient d\'être réservée sur ces dates. Veuillez en choisir une autre.');
         }
 
-        $room = Room::findOrFail($validated['room_id']);
+        $room          = Room::withoutGlobalScope('hotel')->findOrFail($validated['room_id']);
+        $targetHotelId = $room->hotel_id ?? 1;
 
-        // 2. Calcul du tarif dynamique (Yield Management : week-end, haute saison, événements)
+        // 2. Calcul du tarif dynamique propre à CET hôtel
         $pricing = \App\Http\Controllers\YieldPricingController::computeStayPricing(
             (float) $room->price_per_night,
             $room->type,
             $validated['check_in_date'],
-            $validated['check_out_date']
+            $validated['check_out_date'],
+            $targetHotelId
         );
 
         $nights      = $pricing['nights'];
@@ -136,12 +162,14 @@ class PublicBookingController extends Controller
             );
         }
 
-        $reservation = DB::transaction(function () use ($validated, $room, $nights, $totalAmount, $depositPaid, $paymentNote) {
-            // 4. Retrouver le client ou créer une nouvelle fiche
+        $reservation = DB::transaction(function () use ($validated, $room, $nights, $totalAmount, $depositPaid, $paymentNote, $targetHotelId) {
+            // 4. Retrouver le client dans CET hôtel ou créer une nouvelle fiche
             $cleanPhone = preg_replace('/\s+/', '', trim($validated['phone']));
             $cleanName  = trim($validated['full_name']);
 
-            $customer = Customer::where('full_name', $cleanName)
+            $customer = Customer::withoutGlobalScope('hotel')
+                ->where('hotel_id', $targetHotelId)
+                ->where('full_name', $cleanName)
                 ->where(function ($q) use ($validated, $cleanPhone) {
                     $q->where('phone', $validated['phone'])
                       ->orWhereRaw("REPLACE(phone, ' ', '') = ?", [$cleanPhone]);
@@ -152,6 +180,7 @@ class PublicBookingController extends Controller
 
             if (!$customer) {
                 $customerId = DB::table('customers')->insertGetId([
+                    'hotel_id'    => $targetHotelId,
                     'full_name'   => $cleanName,
                     'phone'       => trim($validated['phone']),
                     'email'       => $validated['email'] ?? null,
@@ -166,13 +195,13 @@ class PublicBookingController extends Controller
             } else {
                 $customerId = $customer->id;
 
-                // Appliquer la remise fidélité éventuelle du client
                 if (!empty($customer->loyalty_discount) && (float) $customer->loyalty_discount > 0) {
                     $finalTotal = round($totalAmount * (1 - ((float) $customer->loyalty_discount / 100)), 0);
                 }
 
-                // Mise à niveau automatique de la fidélité (Silver / Gold / Platinum)
-                $stats = Reservation::where('customer_id', $customerId)
+                $stats = Reservation::withoutGlobalScope('hotel')
+                    ->where('hotel_id', $targetHotelId)
+                    ->where('customer_id', $customerId)
                     ->where('status', '!=', 'cancelled')
                     ->selectRaw('COALESCE(SUM(nights), 0) as nights, COALESCE(SUM(total_amount), 0) as spent')
                     ->first();
@@ -197,6 +226,7 @@ class PublicBookingController extends Controller
             $notes = trim(($validated['special_requests'] ?? '') . "\n" . $paymentNote);
 
             return Reservation::create([
+                'hotel_id'          => $targetHotelId,
                 'customer_id'       => $customerId,
                 'room_id'           => $room->id,
                 'check_in_date'     => $validated['check_in_date'],
@@ -211,6 +241,7 @@ class PublicBookingController extends Controller
                 'special_requests'  => $notes,
             ]);
         });
+
         return back()->with('booking_confirmed', [
             'reference'       => 'RES-' . str_pad((string) $reservation->id, 5, '0', STR_PAD_LEFT),
             'client'          => $validated['full_name'],
@@ -226,7 +257,7 @@ class PublicBookingController extends Controller
     /**
      * Suivi de réservation en ligne par Référence (ex: RES-00005) + Téléphone.
      */
-    public function manageBooking(Request $request)
+      public function manageBooking(Request $request)
     {
         $reservation = null;
         $searched = false;
@@ -243,7 +274,13 @@ class PublicBookingController extends Controller
             $cleanPhone = preg_replace('/\s+/', '', trim($validated['phone']));
 
             if ($resId > 0) {
-                $candidate = Reservation::with(['customer', 'room'])->find($resId);
+                $candidate = Reservation::withoutGlobalScope('hotel')
+                    ->with([
+                        'customer' => fn ($q) => $q->withoutGlobalScope('hotel'),
+                        'room'     => fn ($q) => $q->withoutGlobalScope('hotel'),
+                    ])
+                    ->find($resId);
+
                 if ($candidate && $candidate->customer) {
                     $dbPhone = preg_replace('/\s+/', '', (string) $candidate->customer->phone);
                     if ($dbPhone === $cleanPhone || str_ends_with($dbPhone, substr($cleanPhone, -8))) {
@@ -265,7 +302,10 @@ class PublicBookingController extends Controller
             'phone' => 'required|string|max:50',
         ]);
 
-        $reservation = Reservation::with('customer')->findOrFail($id);
+        $reservation = Reservation::withoutGlobalScope('hotel')
+            ->with(['customer' => fn ($q) => $q->withoutGlobalScope('hotel')])
+            ->findOrFail($id);
+
         $cleanPhone = preg_replace('/\s+/', '', trim($request->phone));
         $dbPhone = preg_replace('/\s+/', '', (string) ($reservation->customer->phone ?? ''));
 
@@ -294,6 +334,7 @@ class PublicBookingController extends Controller
     public function storeEventInquiry(Request $request)
     {
         $validated = $request->validate([
+            'hotel_id'     => 'nullable|integer|exists:hotels,id',
             'space_type'   => 'required|string|max:100',
             'event_date'   => 'required|date|after_or_equal:today',
             'guests_count' => 'required|integer|min:1|max:2000',
@@ -304,7 +345,12 @@ class PublicBookingController extends Controller
             'details'      => 'nullable|string|max:1000',
         ]);
 
+        $targetHotelId = (int) ($validated['hotel_id']
+            ?? \Illuminate\Support\Facades\Auth::user()?->hotel_id
+            ?? 1);
+
         DB::table('event_inquiries')->insert([
+            'hotel_id'     => $targetHotelId,
             'space_type'   => $validated['space_type'],
             'event_date'   => $validated['event_date'],
             'guests_count' => $validated['guests_count'],
@@ -318,11 +364,12 @@ class PublicBookingController extends Controller
             'updated_at'   => now(),
         ]);
 
-        return redirect()->route('public.booking.index')
+        return redirect()->route('public.booking.index', ['hotel' => $targetHotelId])
             ->with('event_sent', 'Votre demande de devis pour « ' . $validated['space_type'] . ' » le ' . Carbon::parse($validated['event_date'])->format('d/m/Y') . ' a bien été transmise à notre service commercial. Nous vous recontacterons sous 2h.');
     }
 
-    public function storeEventTicketBooking(Request $request)
+
+       public function storeEventTicketBooking(Request $request)
     {
         $validated = $request->validate([
             'event_ticket_id' => 'required|integer|exists:event_tickets,id',
@@ -336,8 +383,14 @@ class PublicBookingController extends Controller
             'momo_reference.required' => 'Veuillez saisir la référence / ID de votre transaction Mobile Money.',
         ]);
 
-        $ticket = \App\Models\EventTicket::with('event.venue')->findOrFail($validated['event_ticket_id']);
-        $qty    = (int) $validated['quantity'];
+        $ticket = \App\Models\EventTicket::with([
+            'event' => fn ($q) => $q->withoutGlobalScope('hotel')->with([
+                'venue' => fn ($v) => $v->withoutGlobalScope('hotel'),
+            ]),
+        ])->findOrFail($validated['event_ticket_id']);
+
+        $targetHotelId = (int) ($ticket->event->hotel_id ?? 1);
+        $qty           = (int) $validated['quantity'];
 
         if ($ticket->available_seats < $qty) {
             return back()->with('error', "Places insuffisantes : il ne reste que {$ticket->available_seats} place(s) disponible(s).");
@@ -345,15 +398,16 @@ class PublicBookingController extends Controller
 
         $totalPaid = (float) $ticket->price * $qty;
 
-        $billing = DB::transaction(function () use ($ticket, $qty, $totalPaid, $validated) {
+        $billing = DB::transaction(function () use ($ticket, $qty, $totalPaid, $validated, $targetHotelId) {
             $lockedTicket = \App\Models\EventTicket::where('id', $ticket->id)->lockForUpdate()->first();
             if (!$lockedTicket || $lockedTicket->available_seats < $qty) {
                 throw new \RuntimeException('Les dernières places viennent d\'être vendues.');
             }
             $lockedTicket->decrement('available_seats', $qty);
 
-            // 1. Création du reçu comptable global
+            // 1. Création du reçu comptable global rattaché à l'hôtel du spectacle
             $billing = \App\Models\Billing::create([
+                'hotel_id'        => $targetHotelId,
                 'receipt_number'  => \App\Models\Billing::generateReceiptNumber(),
                 'room_id'         => null,
                 'event_ticket_id' => $lockedTicket->id,
@@ -363,16 +417,22 @@ class PublicBookingController extends Controller
                 'status'          => 'completed',
             ]);
 
+            $hasTicketHotelId = \Illuminate\Support\Facades\Schema::hasColumn('issued_tickets', 'hotel_id');
+
             // 2. Séparation en N billets individuels avec code unique
             for ($i = 1; $i <= $qty; $i++) {
-                \App\Models\IssuedTicket::create([
+                $ticketData = [
                     'billing_id'      => $billing->id,
                     'event_ticket_id' => $lockedTicket->id,
                     'ticket_code'     => $billing->receipt_number . '-P' . str_pad($i, 2, '0', STR_PAD_LEFT),
                     'holder_name'     => $validated['customer_name'],
                     'holder_phone'    => $validated['customer_phone'],
                     'holder_email'    => $validated['customer_email'] ?? null,
-                ]);
+                ];
+                if ($hasTicketHotelId) {
+                    $ticketData['hotel_id'] = $targetHotelId;
+                }
+                \App\Models\IssuedTicket::create($ticketData);
             }
 
             return $billing;
@@ -380,7 +440,12 @@ class PublicBookingController extends Controller
 
         // 3. Envoi automatique par Email si renseigné
         if (!empty($validated['customer_email'])) {
-            $billing->load('issuedTickets', 'eventTicket.event.venue');
+            $billing->load([
+                'issuedTickets',
+                'eventTicket.event' => fn ($q) => $q->withoutGlobalScope('hotel')->with([
+                    'venue' => fn ($v) => $v->withoutGlobalScope('hotel'),
+                ]),
+            ]);
             \Illuminate\Support\Facades\Mail::to($validated['customer_email'])
                 ->send(new \App\Mail\EventTicketsMail($billing));
         }
@@ -388,7 +453,7 @@ class PublicBookingController extends Controller
         $eventTitle = $ticket->event->title ?? 'Spectacle';
         $eventDate  = $ticket->event ? Carbon::parse($ticket->event->performance_date)->format('d/m/Y à H\hi') : '';
 
-        return redirect()->route('public.booking.index')
+        return redirect()->route('public.booking.index', ['hotel' => $targetHotelId])
             ->with('ticket_confirmed', [
                 'receipt'    => $billing->receipt_number,
                 'billing_id' => $billing->id,
@@ -405,14 +470,16 @@ class PublicBookingController extends Controller
             ]);
     }
 
-
-
-        public function printTicketReceipt(\App\Models\Billing $billing)
+    public function printTicketReceipt(\App\Models\Billing $billing)
     {
         abort_unless($billing->service_type === 'show_ticket', 404);
-        $billing->load(['eventTicket.event.venue', 'issuedTickets.eventTicket']);
+        $billing->load([
+            'eventTicket.event' => fn ($q) => $q->withoutGlobalScope('hotel')->with([
+                'venue' => fn ($v) => $v->withoutGlobalScope('hotel'),
+            ]),
+            'issuedTickets.eventTicket',
+        ]);
 
         return view('public.ticket-receipt', compact('billing'));
     }
-
 }

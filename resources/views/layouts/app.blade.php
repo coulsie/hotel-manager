@@ -670,15 +670,16 @@
 
 
 
-            <!-- ZONE PRINCIPALE : Injection dynamique des vues de l'application -->
+              <!-- ZONE PRINCIPALE : Injection dynamique des vues de l'application -->
             <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
                 <div class="main-card-container">
                     @yield('content')
                 </div>
 
                 <footer class="text-center text-muted small mt-4 pb-2 d-print-none">
-                    <strong>{{ $hotelSetting?->hotel_name ?? 'Hotel Manager Resort' }}</strong> • Système de Gestion Hôtelière, Restauration, Billetterie & Sécurité IoT
+                    <strong>{{ $hotelSetting?->hotel_name ?? \App\Models\HotelSetting::current()->hotel_name ?? 'Hotel Manager Resort' }}</strong> • Système de Gestion Hôtelière, Restauration, Billetterie & Sécurité IoT
                 </footer>
+
             </main>
         </div>
     </div>

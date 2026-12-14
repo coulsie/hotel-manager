@@ -14,6 +14,7 @@ class ReferralController extends Controller
      */
     public function index(Request $request)
     {
+        $hotelId        = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
         $statusFilter   = $request->input('status', 'all');
         $referrerFilter = $request->input('referrer_id');
         $selectedMonth  = $request->input('month', now()->format('Y-m')); // Ex: 2026-12
@@ -26,25 +27,29 @@ class ReferralController extends Controller
         }
         $monthEnd = $monthStart->copy()->endOfMonth();
 
-        // 1. Annuaire des apporteurs + cumul global + cumul mensuel sélectionné
+        // 1. Annuaire des apporteurs + cumul global + cumul mensuel sélectionné (isolés par hôtel)
         $referrers = DB::table('referrers')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->orderByDesc('is_active')
             ->orderBy('name')
             ->get()
-            ->map(function ($ref) use ($monthStart, $monthEnd) {
+            ->map(function ($ref) use ($monthStart, $monthEnd, $hotelId) {
                 $ref->pending_sum = (float) DB::table('referral_commissions')
                     ->where('referrer_id', $ref->id)
+                    ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
                     ->where('status', 'pending')
                     ->sum('commission_amount');
 
                 $ref->paid_sum = (float) DB::table('referral_commissions')
                     ->where('referrer_id', $ref->id)
+                    ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
                     ->where('status', 'paid')
                     ->sum('commission_amount');
 
                 // Regroupement mensuel des commissions dues sur la période choisie
                 $monthlyPendingQuery = DB::table('referral_commissions')
                     ->where('referrer_id', $ref->id)
+                    ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
                     ->where('status', 'pending')
                     ->whereBetween('created_at', [$monthStart, $monthEnd]);
 
@@ -54,6 +59,7 @@ class ReferralController extends Controller
 
                 $ref->monthly_paid_sum = (float) DB::table('referral_commissions')
                     ->where('referrer_id', $ref->id)
+                    ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
                     ->where('status', 'paid')
                     ->whereBetween('created_at', [$monthStart, $monthEnd])
                     ->sum('commission_amount');
@@ -61,9 +67,10 @@ class ReferralController extends Controller
                 return $ref;
             });
 
-        // 2. Historique détaillé des commissions
+        // 2. Historique détaillé des commissions (isolé par hôtel)
         $query = DB::table('referral_commissions')
             ->join('referrers', 'referral_commissions.referrer_id', '=', 'referrers.id')
+            ->when($hotelId, fn ($q) => $q->where('referral_commissions.hotel_id', $hotelId))
             ->select(
                 'referral_commissions.*',
                 'referrers.name as referrer_name',
@@ -81,10 +88,11 @@ class ReferralController extends Controller
 
         $commissions = $query->orderByDesc('referral_commissions.created_at')->get();
 
-        // 3. Réservations récentes
+        // 3. Réservations récentes (isolées par hôtel)
         $recentReservations = DB::table('reservations')
             ->join('customers', 'reservations.customer_id', '=', 'customers.id')
             ->join('rooms', 'reservations.room_id', '=', 'rooms.id')
+            ->when($hotelId, fn ($q) => $q->where('reservations.hotel_id', $hotelId))
             ->where('reservations.status', '!=', 'cancelled')
             ->select(
                 'reservations.id',
@@ -97,15 +105,20 @@ class ReferralController extends Controller
             ->limit(25)
             ->get();
 
-        // 4. Indicateurs clés
+        // 4. Indicateurs clés (isolés par hôtel)
         $stats = [
             'active_referrers' => $referrers->where('is_active', true)->count(),
-            'total_pending'    => (float) DB::table('referral_commissions')->where('status', 'pending')->sum('commission_amount'),
+            'total_pending'    => (float) DB::table('referral_commissions')
+                ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+                ->where('status', 'pending')
+                ->sum('commission_amount'),
             'total_paid_month' => (float) DB::table('referral_commissions')
+                ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
                 ->where('status', 'paid')
                 ->whereBetween('paid_at', [$monthStart, $monthEnd])
                 ->sum('commission_amount'),
             'business_volume'  => (float) DB::table('referral_commissions')
+                ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
                 ->where('status', '!=', 'cancelled')
                 ->sum('base_amount'),
         ];
@@ -127,7 +140,8 @@ class ReferralController extends Controller
      */
     public function storeReferrer(Request $request)
     {
-       
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id ?? 1;
+
         $validated = $request->validate([
             'name'                    => 'required|string|max:191',
             'type'                    => 'required|string|in:agence,ota,guide,chauffeur,rabatteur,partenaire',
@@ -138,6 +152,7 @@ class ReferralController extends Controller
         ]);
 
         DB::table('referrers')->insert([
+            'hotel_id'                => $hotelId,
             'name'                    => $validated['name'],
             'type'                    => $validated['type'],
             'phone'                   => $validated['phone'] ?? null,
@@ -167,7 +182,7 @@ class ReferralController extends Controller
         ]);
 
 
-        
+
         $referrer = DB::table('referrers')->where('id', $validated['referrer_id'])->first();
 
         $sourceId = null;

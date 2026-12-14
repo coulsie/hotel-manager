@@ -13,8 +13,12 @@ class HousekeepingController extends Controller
 
 public function index(Request $request)
 {
+    $hotelId      = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
     $selectedDate = $request->input('date', today()->toDateString());
-    $rooms = Room::orderBy('number')->get();
+
+    $rooms = Room::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+        ->orderBy('number')
+        ->get();
 
     // 1. Calcul de la semaine (Lundi au Dimanche) autour de la date choisie
     $weekStart = Carbon::parse($selectedDate)->startOfWeek(Carbon::MONDAY);
@@ -25,15 +29,17 @@ public function index(Request $request)
         $weekDays[] = $weekStart->copy()->addDays($i);
     }
 
-    // 2. Agents d'entretien actifs
+    // 2. Agents d'entretien actifs (isolés par hôtel)
     $agents = DB::table('housekeepers')
         ->where('is_active', true)
+        ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
         ->orderBy('full_name')
         ->get();
 
     // 3. Programmation de toute la semaine (indexée par "room_id_YYYY-MM-DD")
     $weekSchedulesRaw = DB::table('housekeeping_schedules')
         ->join('housekeepers', 'housekeeping_schedules.housekeeper_id', '=', 'housekeepers.id')
+        ->when($hotelId, fn ($q) => $q->where('housekeeping_schedules.hotel_id', $hotelId))
         ->whereBetween('housekeeping_schedules.work_date', [$weekStart->toDateString(), $weekEnd->toDateString()])
         ->select(
             'housekeeping_schedules.*',
@@ -51,6 +57,7 @@ public function index(Request $request)
 
     // 5. Chambres occupées déjà nettoyées aujourd'hui
     $dailyCleanedRoomIds = DB::table('housekeeping_logs')
+        ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
         ->where('action_type', 'daily_stay_clean')
         ->whereDate('created_at', today())
         ->pluck('room_id')
@@ -58,6 +65,7 @@ public function index(Request $request)
 
     // 6. Incidents actifs
     $activeIncidents = DB::table('housekeeping_logs')
+        ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
         ->where('action_type', 'maintenance_report')
         ->orderByDesc('created_at')
         ->get()
@@ -68,6 +76,7 @@ public function index(Request $request)
     $recentLogs = DB::table('housekeeping_logs')
         ->join('rooms', 'housekeeping_logs.room_id', '=', 'rooms.id')
         ->leftJoin('users', 'housekeeping_logs.user_id', '=', 'users.id')
+        ->when($hotelId, fn ($q) => $q->where('housekeeping_logs.hotel_id', $hotelId))
         ->select(
             'housekeeping_logs.*',
             'rooms.number as room_number',
@@ -213,7 +222,7 @@ public function assignWeek(Request $request)
 
         DB::transaction(function () use ($room, $agentName) {
             $room->update(['status' => 'available']);
-            
+
 
             // Couper automatiquement la climatisation (OFF) tant que la chambre est libre
             \App\Http\Controllers\EnergyIotController::syncRoomEnergy($room->id);

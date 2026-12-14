@@ -16,13 +16,17 @@ class UserController extends Controller
     /**
      * Liste le personnel et alimente la modale
      */
-    public function index()
+       public function index()
     {
-        $employees   = User::with('roles')->get();
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+        $employees = User::with('roles')
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
+            ->get();
+
         $roles       = Role::with('permissions')->get();
         $permissions = Permission::all();
 
-        // Libellés lisibles en français pour chaque permission
         // Libellés lisibles en français pour chaque permission (alignés sur les 7 pôles du menu)
         $permissionLabels = [
             'voir_dashboard'     => '📊 Tableau de bord général & Pilotage',
@@ -46,7 +50,6 @@ class UserController extends Controller
             'gerer_rh'           => '👥 Planning RH, Pointage, Avances & Paie Légale',
             'configurer_salles'  => '⚙️ Configuration (Chambres, Tarification Dynamique, Menu, Spectacles & FNE)',
         ];
-
 
         return view('admin.users.index', compact('employees', 'roles', 'permissions', 'permissionLabels'));
     }

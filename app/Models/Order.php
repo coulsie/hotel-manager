@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Order extends Model
 {
+    use \App\Traits\BelongsToHotel;
     // Autorise l'enregistrement en masse de toutes les colonnes (restaurant_table_id, room_id, etc.)
     protected $guarded = [];
 

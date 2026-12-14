@@ -6,7 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class ExtraService extends Model
 {
-    protected $fillable = [
+use \App\Traits\BelongsToHotel;
+
+protected $fillable = [
         'category',
         'service_name',
         'quantity',

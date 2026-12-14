@@ -20,9 +20,10 @@ class ElectronicPaymentController extends Controller
      * 1. Initialise une transaction électronique (CinetPay / PayDunya / Wave)
      * et retourne le lien de paiement + la référence à surveiller à l'écran.
      */
-       public function initiate(Request $request): JsonResponse
+    public function initiate(Request $request): JsonResponse
     {
         $settings = HotelSetting::current();
+        $hotelId  = $settings->hotel_id ?? \Illuminate\Support\Facades\Auth::user()?->hotel_id ?? 1;
 
         if (!$settings->payment_gateway_enabled) {
             return response()->json([
@@ -48,8 +49,9 @@ class ElectronicPaymentController extends Controller
 
         $transactionId = 'TXN-' . now()->format('YmdHis') . '-' . strtoupper(Str::random(5));
 
-        // Créer le reçu en attente de confirmation réseau
+        // Créer le reçu en attente de confirmation réseau rattaché à cet hôtel
         $billing = Billing::create([
+            'hotel_id'         => $hotelId,
             'receipt_number'   => $transactionId,
             'room_id'          => $validated['room_id'] ?? null,
             'order_id'         => $validated['order_id'] ?? null,
@@ -108,13 +110,16 @@ class ElectronicPaymentController extends Controller
         }
     }
 
-
     /**
      * 2. Vérification en direct (Polling JS toutes les 3 secondes depuis l'écran de caisse).
      */
     public function checkStatus(string $transactionId): JsonResponse
     {
-        $billing = Billing::where('receipt_number', $transactionId)->firstOrFail();
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+        $billing = Billing::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->where('receipt_number', $transactionId)
+            ->firstOrFail();
 
         return response()->json([
             'transaction_id' => $billing->receipt_number,
@@ -141,7 +146,11 @@ class ElectronicPaymentController extends Controller
             return response()->json(['message' => 'Référence manquante'], 400);
         }
 
-        $billing = Billing::where('receipt_number', $transactionId)->first();
+        // Recherche sans scope global car le Webhook est appelé par un serveur externe non authentifié
+        $billing = Billing::withoutGlobalScope('hotel')
+            ->where('receipt_number', $transactionId)
+            ->first();
+
         if (!$billing) {
             return response()->json(['message' => 'Transaction introuvable'], 404);
         }
@@ -150,8 +159,11 @@ class ElectronicPaymentController extends Controller
             return response()->json(['message' => 'Déjà validée'], 200);
         }
 
-        // Vérification de sécurité auprès de CinetPay si cpm_trans_id présent
-        $settings = HotelSetting::current();
+        // Charger les clés API de l'hôtel concerné par cette transaction
+        $settings = HotelSetting::withoutGlobalScope('hotel')
+            ->where('hotel_id', $billing->hotel_id)
+            ->first() ?? HotelSetting::current();
+
         if ($request->has('cpm_trans_id') && $settings->payment_gateway_provider === 'cinetpay') {
             $verify = Http::post('https://cinetpay.com', [
                 'apikey'         => $settings->payment_api_key,
@@ -175,16 +187,21 @@ class ElectronicPaymentController extends Controller
     /**
      * 4. Page de simulation client en mode Sandbox (pour tester sans clés réelles).
      */
-    public function demoCheckout(string $transactionId)
+       public function demoCheckout(string $transactionId)
     {
-        $billing = Billing::where('receipt_number', $transactionId)->firstOrFail();
+        $billing = Billing::withoutGlobalScope('hotel')
+            ->where('receipt_number', $transactionId)
+            ->firstOrFail();
 
         return view('billing.demo_ebanking', compact('billing'));
     }
 
     public function confirmDemoCheckout(string $transactionId)
     {
-        $billing = Billing::where('receipt_number', $transactionId)->firstOrFail();
+        $billing = Billing::withoutGlobalScope('hotel')
+            ->where('receipt_number', $transactionId)
+            ->firstOrFail();
+
         $this->markBillingAsCompleted($billing);
 
         return view('billing.demo_ebanking', [
@@ -196,26 +213,33 @@ class ElectronicPaymentController extends Controller
     /**
      * Finalise le reçu et met à jour les soldes associés (chambre, commande, réservation).
      */
-
-          protected function markBillingAsCompleted(Billing $billing): void
+    protected function markBillingAsCompleted(Billing $billing): void
     {
         DB::transaction(function () use ($billing) {
             $billing->update(['status' => 'completed']);
 
             if ($billing->order_id) {
-                Order::where('id', $billing->order_id)->update(['status' => 'paid']);
+                Order::withoutGlobalScope('hotel')
+                    ->where('id', $billing->order_id)
+                    ->update(['status' => 'paid']);
             }
 
             if ($billing->space_booking_id) {
                 DB::table('space_bookings')
                     ->where('id', $billing->space_booking_id)
-                    ->update(['amount_paid' => $billing->amount_paid, 'status' => 'confirmed']);
+                    ->update([
+                        'amount_paid'    => $billing->amount_paid,
+                        'payment_status' => 'paid',
+                        'status'         => 'confirmed',
+                        'updated_at'     => now(),
+                    ]);
             }
 
             $meta = cache()->pull("ebanking_meta_{$billing->receipt_number}", []);
 
             if (!empty($meta['extra_service_id'])) {
-                \App\Models\ExtraService::where('id', $meta['extra_service_id'])
+                \App\Models\ExtraService::withoutGlobalScope('hotel')
+                    ->where('id', $meta['extra_service_id'])
                     ->update(['payment_status' => 'paid']);
             }
 
@@ -223,31 +247,29 @@ class ElectronicPaymentController extends Controller
                 DB::table('activity_bookings')
                     ->where('id', $meta['activity_booking_id'])
                     ->update(['payment_status' => 'paid', 'updated_at' => now()]);
-
             }
 
             if (!empty($meta['show_booking_id'])) {
                 DB::table('show_bookings')
                     ->where('id', $meta['show_booking_id'])
-                    ->update(['status' => 'confirmed']);
+                    ->update(['status' => 'confirmed', 'updated_at' => now()]);
             }
         });
     }
 
-
     protected function initCinetPay(HotelSetting $settings, Billing $billing, array $data): string
     {
         $response = Http::post('https://cinetpay.com', [
-            'apikey'         => $settings->payment_api_key,
-            'site_id'        => $settings->payment_site_id,
-            'transaction_id' => $billing->receipt_number,
-            'amount'         => (int) ceil($billing->amount_paid / 5) * 5, // Multiple de 5 exigé par CinetPay
-            'currency'       => 'XOF',
-            'description'    => "Règlement {$settings->hotel_name} - {$billing->receipt_number}",
-            'notify_url'     => url('/api/webhooks/payment'),
-            'return_url'     => route('billing.index'),
-            'channels'       => $data['channel'] ?? 'ALL',
-            'customer_name'  => $data['customer_name'] ?? 'Client Hôtel',
+            'apikey'                => $settings->payment_api_key,
+            'site_id'               => $settings->payment_site_id,
+            'transaction_id'        => $billing->receipt_number,
+            'amount'                => (int) ceil($billing->amount_paid / 5) * 5,
+            'currency'              => 'XOF',
+            'description'           => "Règlement {$settings->hotel_name} - {$billing->receipt_number}",
+            'notify_url'            => url('/api/webhooks/payment'),
+            'return_url'            => route('billing.index'),
+            'channels'              => $data['channel'] ?? 'ALL',
+            'customer_name'         => $data['customer_name'] ?? 'Client Hôtel',
             'customer_phone_number' => $data['customer_phone'] ?? '',
         ]);
 
@@ -276,7 +298,7 @@ class ElectronicPaymentController extends Controller
         return $response->json('wave_launch_url');
     }
 
-        protected function initPayDunya(HotelSetting $settings, Billing $billing, array $data): string
+    protected function initPayDunya(HotelSetting $settings, Billing $billing, array $data): string
     {
         $baseUrl = $settings->payment_gateway_mode === 'production'
             ? 'https://paydunya.com'
@@ -291,9 +313,9 @@ class ElectronicPaymentController extends Controller
                 'total_amount' => (int) $billing->amount_paid,
                 'description'  => "Règlement {$settings->hotel_name} - {$billing->receipt_number}",
             ],
-            'store' => ['name' => $settings->hotel_name],
+            'store'       => ['name' => $settings->hotel_name],
             'custom_data' => ['transaction_id' => $billing->receipt_number],
-            'actions' => [
+            'actions'     => [
                 'callback_url' => url('/api/webhooks/payment'),
                 'return_url'   => route('billing.index'),
             ],
@@ -306,3 +328,4 @@ class ElectronicPaymentController extends Controller
         return $response->json('response_text');
     }
 }
+

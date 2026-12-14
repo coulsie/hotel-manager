@@ -5,15 +5,21 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 
 class StockController extends Controller
 {
     public function index(Request $request)
     {
+        $hotelId  = Auth::user()?->hotel_id;
         $category = $request->input('category');
         $onlyLow  = $request->boolean('low_stock');
 
-        $query = DB::table('stock_items')->orderBy('category')->orderBy('name');
+        $query = DB::table('stock_items')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->orderBy('category')
+            ->orderBy('name');
 
         if (!empty($category)) {
             $query->where('category', $category);
@@ -25,16 +31,20 @@ class StockController extends Controller
 
         $items = $query->get();
 
-        // Statistiques globales de l'économat
-        $allItems       = DB::table('stock_items')->get();
-        $totalItems     = $allItems->count();
-        $lowStockCount  = $allItems->filter(fn($i) => $i->current_stock <= $i->alert_threshold)->count();
-        $totalValuation = $allItems->sum(fn($i) => $i->current_stock * $i->unit_cost);
+        // Statistiques globales de l'économat (isolées par hôtel)
+        $allItems = DB::table('stock_items')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->get();
 
-        // 25 derniers mouvements de stock
+        $totalItems     = $allItems->count();
+        $lowStockCount  = $allItems->filter(fn ($i) => $i->current_stock <= $i->alert_threshold)->count();
+        $totalValuation = $allItems->sum(fn ($i) => $i->current_stock * $i->unit_cost);
+
+        // 25 derniers mouvements de stock (isolés par hôtel)
         $movements = DB::table('stock_movements')
             ->join('stock_items', 'stock_movements.stock_item_id', '=', 'stock_items.id')
             ->leftJoin('users', 'stock_movements.user_id', '=', 'users.id')
+            ->when($hotelId, fn ($q) => $q->where('stock_items.hotel_id', $hotelId))
             ->select(
                 'stock_movements.*',
                 'stock_items.name as item_name',
@@ -62,6 +72,8 @@ class StockController extends Controller
      */
     public function storeItem(Request $request)
     {
+        $hotelId = Auth::user()?->hotel_id ?? 1;
+
         $validated = $request->validate([
             'category'        => 'required|string|max:50',
             'name'            => 'required|string|max:191',
@@ -71,8 +83,9 @@ class StockController extends Controller
             'unit_cost'       => 'required|numeric|min:0',
         ]);
 
-        DB::transaction(function () use ($validated) {
+        DB::transaction(function () use ($validated, $hotelId) {
             $itemId = DB::table('stock_items')->insertGetId([
+                'hotel_id'        => $hotelId,
                 'category'        => $validated['category'],
                 'name'            => $validated['name'],
                 'unit'            => $validated['unit'],
@@ -85,7 +98,7 @@ class StockController extends Controller
 
             // Si un stock initial est saisi, on enregistre un mouvement d'entrée initial
             if ($validated['current_stock'] > 0) {
-                DB::table('stock_movements')->insert([
+                $movementData = [
                     'stock_item_id' => $itemId,
                     'type'          => 'in',
                     'quantity'      => $validated['current_stock'],
@@ -94,7 +107,11 @@ class StockController extends Controller
                     'user_id'       => Auth::id(),
                     'created_at'    => now(),
                     'updated_at'    => now(),
-                ]);
+                ];
+                if (Schema::hasColumn('stock_movements', 'hotel_id')) {
+                    $movementData['hotel_id'] = $hotelId;
+                }
+                DB::table('stock_movements')->insert($movementData);
             }
         });
 
@@ -106,22 +123,30 @@ class StockController extends Controller
      */
     public function storeMovement(Request $request)
     {
+        $hotelId = Auth::user()?->hotel_id;
+
         $validated = $request->validate([
-            'stock_item_id' => 'required|exists:stock_items,id',
-            'type'          => 'required|in:in,out,loss',
-            'quantity'      => 'required|numeric|min:0.01',
-            'department'    => 'nullable|string|max:100',
-            'reason'        => 'nullable|string|max:255',
+            'stock_item_id' => [
+                'required',
+                Rule::exists('stock_items', 'id')->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId)),
+            ],
+            'type'       => 'required|in:in,out,loss',
+            'quantity'   => 'required|numeric|min:0.01',
+            'department' => 'nullable|string|max:100',
+            'reason'     => 'nullable|string|max:255',
         ]);
 
-        $item = DB::table('stock_items')->where('id', $validated['stock_item_id'])->first();
+        $item = DB::table('stock_items')
+            ->where('id', $validated['stock_item_id'])
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->firstOrFail();
 
         // Vérification : empêcher une sortie supérieure au stock disponible
         if (in_array($validated['type'], ['out', 'loss']) && $validated['quantity'] > $item->current_stock) {
             return back()->with('error', "Stock insuffisant pour '{$item->name}' (Disponible : {$item->current_stock} {$item->unit}).");
         }
 
-        DB::transaction(function () use ($validated, $item) {
+        DB::transaction(function () use ($validated, $item, $hotelId) {
             $newStock = ($validated['type'] === 'in')
                 ? $item->current_stock + $validated['quantity']
                 : $item->current_stock - $validated['quantity'];
@@ -133,7 +158,7 @@ class StockController extends Controller
                     'updated_at'    => now(),
                 ]);
 
-            DB::table('stock_movements')->insert([
+            $movementData = [
                 'stock_item_id' => $item->id,
                 'type'          => $validated['type'],
                 'quantity'      => $validated['quantity'],
@@ -142,11 +167,16 @@ class StockController extends Controller
                 'user_id'       => Auth::id(),
                 'created_at'    => now(),
                 'updated_at'    => now(),
-            ]);
+            ];
+            if (Schema::hasColumn('stock_movements', 'hotel_id')) {
+                $movementData['hotel_id'] = $item->hotel_id ?? $hotelId ?? 1;
+            }
+            DB::table('stock_movements')->insert($movementData);
         });
 
         $label = $validated['type'] === 'in' ? 'Entrée en stock' : ($validated['type'] === 'out' ? 'Sortie de stock' : 'Perte / Casse');
         \App\Models\AuditLog::record('MOUVEMENT_STOCK', 'Stocks & Économat', $item->name, "{$label} : {$validated['quantity']} {$item->unit} (Service : " . ($validated['department'] ?? 'Général') . ").");
+
         return back()->with('success', "{$label} enregistrée pour '{$item->name}'.");
     }
 }

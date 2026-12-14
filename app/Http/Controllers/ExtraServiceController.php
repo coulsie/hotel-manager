@@ -2,23 +2,34 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\ServiceCatalog;
+use App\Models\Billing;
 use App\Models\ExtraService;
 use App\Models\Room;
-use App\Models\Billing;
+use App\Models\ServiceCatalog;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class ExtraServiceController extends Controller
 {
     public function index()
     {
+        $hotelId = Auth::user()?->hotel_id;
+
         $catalogs = ServiceCatalog::where('is_active', true)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->orderBy('category')
             ->orderBy('name')
             ->get();
 
-        $occupiedRooms = Room::where('status', 'occupied')->get();
-        $services = ExtraService::with('room')->latest()->get();
+        $occupiedRooms = Room::where('status', 'occupied')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->get();
+
+        $services = ExtraService::with('room')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->latest()
+            ->get();
 
         return view('services.index', compact('catalogs', 'occupiedRooms', 'services'));
     }
@@ -29,6 +40,8 @@ class ExtraServiceController extends Controller
 
     public function storeCatalog(Request $request)
     {
+        $hotelId = Auth::user()?->hotel_id ?? 1;
+
         $request->validate([
             'category' => 'required|in:pressing,car_wash',
             'name'     => 'required|string|max:191',
@@ -36,6 +49,7 @@ class ExtraServiceController extends Controller
         ]);
 
         ServiceCatalog::create([
+            'hotel_id'  => $hotelId,
             'category'  => $request->category,
             'name'      => $request->name,
             'price'     => $request->price,
@@ -47,6 +61,9 @@ class ExtraServiceController extends Controller
 
     public function updateCatalog(Request $request, ServiceCatalog $catalog)
     {
+        $hotelId = Auth::user()?->hotel_id;
+        abort_if($hotelId && (int) $catalog->hotel_id !== (int) $hotelId, 403);
+
         $request->validate([
             'category' => 'required|in:pressing,car_wash',
             'name'     => 'required|string|max:191',
@@ -61,11 +78,12 @@ class ExtraServiceController extends Controller
 
         return redirect()->back()->with('success', "Tarif mis à jour pour « {$catalog->name} ».");
     }
-    
 
     public function destroyCatalog(ServiceCatalog $catalog)
     {
-        // Désactivation douce pour préserver l'historique des anciennes factures
+        $hotelId = Auth::user()?->hotel_id;
+        abort_if($hotelId && (int) $catalog->hotel_id !== (int) $hotelId, 403);
+
         $catalog->update(['is_active' => false]);
 
         return redirect()->back()->with('success', "La prestation « {$catalog->name} » a été retirée du catalogue actif.");
@@ -77,24 +95,37 @@ class ExtraServiceController extends Controller
 
     public function store(Request $request)
     {
+        $hotelId = Auth::user()?->hotel_id;
+
         $request->validate([
-            'catalog_id'     => 'required|exists:service_catalogs,id',
-            'quantity'       => 'required|integer|min:1',
-            'client_type'    => 'required|in:external,room',
-            'room_id'        => 'required_if:client_type,room|nullable|exists:rooms,id',
+            'catalog_id' => [
+                'required',
+                Rule::exists('service_catalogs', 'id')->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId)),
+            ],
+            'quantity'    => 'required|integer|min:1',
+            'client_type' => 'required|in:external,room',
+            'room_id'     => [
+                'required_if:client_type,room',
+                'nullable',
+                Rule::exists('rooms', 'id')->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId)),
+            ],
             'customer_name'  => 'required_if:client_type,external|nullable|string|max:191',
             'pay_now'        => 'nullable|boolean',
             'payment_method' => 'nullable|string',
         ]);
 
-        $item = ServiceCatalog::findOrFail($request->catalog_id);
-        $qty = (int) $request->quantity;
-        $total = $item->price * $qty;
+        $item = ServiceCatalog::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->findOrFail($request->catalog_id);
+
+        $targetHotelId = $item->hotel_id ?? $hotelId ?? 1;
+        $qty           = (int) $request->quantity;
+        $total         = $item->price * $qty;
 
         $isRoom = ($request->client_type === 'room');
         $payNow = (!$isRoom && $request->boolean('pay_now'));
 
         ExtraService::create([
+            'hotel_id'       => $targetHotelId,
             'category'       => $item->category,
             'service_name'   => $item->name,
             'quantity'       => $qty,
@@ -108,6 +139,7 @@ class ExtraServiceController extends Controller
 
         if ($payNow) {
             $billing = Billing::create([
+                'hotel_id'       => $targetHotelId,
                 'receipt_number' => Billing::generateReceiptNumber(),
                 'room_id'        => null,
                 'service_type'   => $item->category,
@@ -124,17 +156,24 @@ class ExtraServiceController extends Controller
 
     public function markReady(ExtraService $service)
     {
+        $hotelId = Auth::user()?->hotel_id;
+        abort_if($hotelId && (int) $service->hotel_id !== (int) $hotelId, 403);
+
         $service->update(['work_status' => 'ready']);
         return redirect()->back()->with('success', "Prestation marquée comme prête.");
     }
 
     public function payExternal(Request $request, ExtraService $service)
     {
+        $hotelId = Auth::user()?->hotel_id;
+        abort_if($hotelId && (int) $service->hotel_id !== (int) $hotelId, 403);
+
         if ($service->payment_status === 'paid') {
             return redirect()->back()->with('error', "Cette prestation est déjà soldée.");
         }
 
         $billing = Billing::create([
+            'hotel_id'       => $service->hotel_id ?? $hotelId ?? 1,
             'receipt_number' => Billing::generateReceiptNumber(),
             'room_id'        => $service->room_id,
             'service_type'   => $service->category,

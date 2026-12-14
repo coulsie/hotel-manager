@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use App\Models\Event;
 use App\Models\ShowBooking;
@@ -17,22 +18,24 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        $today = Carbon::today();
+        $hotelId      = Auth::user()?->hotel_id;
+        $today        = Carbon::today();
         $startOfMonth = Carbon::now()->startOfMonth();
 
-        // 1. Statistiques réelles des Chambres & Gouvernance
-        $totalRooms       = Room::count();
-        $occupiedRooms    = Room::where('status', 'occupied')->count();
-        $availableRooms   = Room::where('status', 'available')->count();
-        $cleaningRooms    = Room::where('status', 'cleaning')->count();
-        $maintenanceRooms = Room::where('status', 'maintenance')->count();
+        // 1. Statistiques réelles des Chambres & Gouvernance (isolées par hôtel)
+        $totalRooms       = Room::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))->count();
+        $occupiedRooms    = Room::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))->where('status', 'occupied')->count();
+        $availableRooms   = Room::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))->where('status', 'available')->count();
+        $cleaningRooms    = Room::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))->where('status', 'cleaning')->count();
+        $maintenanceRooms = Room::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))->where('status', 'maintenance')->count();
 
         $roomsStats       = "$occupiedRooms / $totalRooms";
         $operationalRooms = max(1, $totalRooms - $maintenanceRooms);
         $occupancyRate    = $totalRooms > 0 ? round(($occupiedRooms / $operationalRooms) * 100, 1) : 0;
 
-        // 2. Chiffre d'affaires encaissé du jour (Tous pôles confondus, y compris arrhes et nouvelles activités)
-        $todayBillings = Billing::whereDate('created_at', $today)
+        // 2. Chiffre d'affaires encaissé du jour (isolé par hôtel)
+        $todayBillings = Billing::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->whereDate('created_at', $today)
             ->where('status', 'completed')
             ->get();
 
@@ -51,42 +54,41 @@ class DashboardController extends Controller
         $adr    = $occupiedRooms > 0 ? round($lodgingRevenue / $occupiedRooms) : 0;
 
         $todayExpenses = DB::table('expenses')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->whereDate('expense_date', $today)
             ->sum('amount');
 
         $todayCashIn = $todayBillings->whereIn('payment_method', ['Espèces', 'cash', 'especes'])->sum('amount_paid');
         $todayCashOut = DB::table('expenses')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->whereDate('expense_date', $today)
             ->whereIn('payment_method', ['Espèces', 'cash', 'especes'])
             ->sum('amount');
 
+        $netCashToday   = $todayCashIn - $todayCashOut;
+        $netProfitToday = $totalTodayRevenue - $todayExpenses;
 
-        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
-
-
-        $upcomingEvents = Event::with(['venue', 'tickets'])
-            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
-            ->where('performance_date', '>=', now())
-            ->orderBy('performance_date', 'asc')
-            ->take(4)
+        $lowStockItems = DB::table('stock_items')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->whereColumn('current_stock', '<=', 'alert_threshold')
+            ->orderBy('current_stock')
             ->get();
 
-
-        $netCashToday = $todayCashIn - $todayCashOut;
-        $netProfitToday = $totalTodayRevenue - $todayExpenses;
-        $lowStockItems = DB::table('stock_items')->whereColumn('current_stock', '<=', 'alert_threshold')->orderBy('current_stock')->get();
-
         // Chiffre d'affaires mensuel cumulé
-        $monthTotalRevenue = Billing::where('status', 'completed')
+        $monthTotalRevenue = Billing::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->where('status', 'completed')
             ->whereDate('created_at', '>=', $startOfMonth)
             ->sum('amount_paid');
 
         // 3. Nombre de scans IoT lors des dernières 24 heures
-        $iotScansCount = RoomAccessLog::where('scanned_at', '>=', now()->subDay())->count();
-        $iotStats      = "$iotScansCount scans";
+        $iotScansCount = RoomAccessLog::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->where('scanned_at', '>=', now()->subDay())
+            ->count();
+        $iotStats = "$iotScansCount scans";
 
-        // 4. Taux de remplissage du prochain spectacle
+        // 4. Taux de remplissage du prochain spectacle (isolé par hôtel)
         $nextEvent = Event::with(['venue', 'tickets'])
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->where('performance_date', '>=', $today)
             ->orderBy('performance_date', 'asc')
             ->first();
@@ -108,6 +110,7 @@ class DashboardController extends Controller
 
         // 5. Récupération des 10 derniers logs d'accès pour le suivi en direct
         $recentLogs = RoomAccessLog::with(['room', 'magneticCard'])
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->orderBy('scanned_at', 'desc')
             ->take(10)
             ->get();
@@ -126,7 +129,8 @@ class DashboardController extends Controller
             $date = Carbon::today()->subDays($i);
             $chartLabels[] = $date->format('d/m');
 
-            $dayBillings = Billing::whereDate('created_at', $date)
+            $dayBillings = Billing::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+                ->whereDate('created_at', $date)
                 ->where('status', 'completed')
                 ->get();
 
@@ -136,32 +140,39 @@ class DashboardController extends Controller
             $carWashData[]    = $dayBillings->where('service_type', 'car_wash')->sum('amount_paid');
             $ticketsData[]    = $dayBillings->where('service_type', 'show_ticket')->sum('amount_paid');
             $activitiesData[] = $dayBillings->whereIn('service_type', ['piscine', 'spa', 'coworking', 'seminaire', 'navette', 'boutique'])->sum('amount_paid');
-            $expensesData[]   = DB::table('expenses')->whereDate('expense_date', $date)->sum('amount');
+            $expensesData[]   = DB::table('expenses')
+                ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+                ->whereDate('expense_date', $date)
+                ->sum('amount');
         }
 
-        // 7. Liste des prochains concerts pour le tableau de suivi
+        // 7. Liste des prochains concerts pour le tableau de suivi (isolée par hôtel)
         $upcomingEvents = Event::with(['venue', 'tickets'])
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->where('performance_date', '>=', now())
             ->orderBy('performance_date', 'asc')
             ->take(4)
             ->get();
 
-               // 8. Mouvements Réception du jour (Arrivées & Départs prévus)
+        // 8. Mouvements Réception du jour (Arrivées & Départs prévus)
         $arrivalsToday = Reservation::with(['customer', 'room'])
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->where('status', 'confirmed')
             ->whereDate('check_in_date', $today)
             ->get();
 
-             // Départs issus des réservations (en cours 'checked_in' ou 'confirmed' dont la sortie est aujourd'hui ou dépassée)
+           // Départs issus des réservations (isolés par hôtel)
         $departuresToday = Reservation::with(['customer', 'room'])
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->whereIn('status', ['checked_in', 'confirmed'])
             ->whereDate('check_out_date', '<=', $today)
             ->get();
 
-        // Ajouter les éventuels check-ins directs (sans réservation préalable) dont la carte magnétique expire aujourd'hui
+        // Ajouter les éventuels check-ins directs (sans réservation préalable) de CET hôtel
         $resaRoomIds = $departuresToday->pluck('room_id')->toArray();
         $directExpiringCards = DB::table('magnetic_cards')
             ->join('rooms', 'magnetic_cards.room_id', '=', 'rooms.id')
+            ->when($hotelId, fn ($q) => $q->where('rooms.hotel_id', $hotelId))
             ->where('magnetic_cards.is_active', 1)
             ->where('rooms.status', 'occupied')
             ->whereNotIn('rooms.id', $resaRoomIds)
@@ -180,11 +191,12 @@ class DashboardController extends Controller
             $departuresToday->push($virtualRes);
         }
 
-        // 8 bis. Planning des Arrivées & Départs de la semaine (Aujourd'hui + 6 prochains jours)
+        // 8 bis. Planning des Arrivées & Départs de la semaine (isolé par hôtel)
         $weekStart = Carbon::today();
         $weekEnd   = Carbon::today()->addDays(6);
 
         $weekReservations = Reservation::with(['customer', 'room'])
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->whereIn('status', ['confirmed', 'checked_in'])
             ->where(function ($q) use ($weekStart, $weekEnd) {
                 $q->whereBetween('check_in_date', [$weekStart, $weekEnd])
@@ -194,6 +206,7 @@ class DashboardController extends Controller
 
         $weekDirectCards = DB::table('magnetic_cards')
             ->join('rooms', 'magnetic_cards.room_id', '=', 'rooms.id')
+            ->when($hotelId, fn ($q) => $q->where('rooms.hotel_id', $hotelId))
             ->where('magnetic_cards.is_active', 1)
             ->where('rooms.status', 'occupied')
             ->whereBetween(DB::raw('DATE(magnetic_cards.expires_at)'), [$weekStart->toDateString(), $weekEnd->toDateString()])
@@ -206,11 +219,11 @@ class DashboardController extends Controller
             $dayStr  = $dayDate->toDateString();
 
             $dayArrivals = $weekReservations->filter(
-                fn($r) => $r->status === 'confirmed' && Carbon::parse($r->check_in_date)->toDateString() === $dayStr
+                fn ($r) => $r->status === 'confirmed' && Carbon::parse($r->check_in_date)->toDateString() === $dayStr
             );
 
             $dayDepartures = $weekReservations->filter(
-                fn($r) => in_array($r->status, ['checked_in', 'confirmed']) && Carbon::parse($r->check_out_date)->toDateString() === $dayStr
+                fn ($r) => in_array($r->status, ['checked_in', 'confirmed']) && Carbon::parse($r->check_out_date)->toDateString() === $dayStr
             )->values();
 
             // Ajouter les départs de check-ins directs prévus ce jour-là

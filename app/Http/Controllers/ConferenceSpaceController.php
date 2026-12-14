@@ -10,10 +10,13 @@ class ConferenceSpaceController extends Controller
     /**
      * Afficher la liste des salles de conférence et les réservations.
      */
-       public function index()
+    public function index()
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
         $spaces = DB::table('conference_spaces')
             ->where('is_active', true)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->orderBy('category')
             ->orderBy('name')
             ->get();
@@ -22,6 +25,7 @@ class ConferenceSpaceController extends Controller
             ->join('conference_spaces', 'space_bookings.space_id', '=', 'conference_spaces.id')
             ->leftJoin('companies', 'space_bookings.company_id', '=', 'companies.id')
             ->leftJoin('rooms', 'space_bookings.room_id', '=', 'rooms.id')
+            ->when($hotelId, fn ($q) => $q->where('space_bookings.hotel_id', $hotelId))
             ->select(
                 'space_bookings.*',
                 'conference_spaces.name as space_name',
@@ -34,6 +38,7 @@ class ConferenceSpaceController extends Controller
             ->get();
 
         $occupiedRooms = \App\Models\Room::where('status', 'occupied')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->orderBy('number')
             ->get();
 
@@ -44,6 +49,7 @@ class ConferenceSpaceController extends Controller
                 ->where('status', '!=', 'cancelled')
                 ->count(),
             'revenue_month'  => \App\Models\Billing::whereIn('service_type', ['seminaire', 'coworking'])
+                ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
                 ->where('status', 'completed')
                 ->whereMonth('created_at', \Carbon\Carbon::now()->month)
                 ->whereYear('created_at', \Carbon\Carbon::now()->year)
@@ -66,27 +72,30 @@ class ConferenceSpaceController extends Controller
      */
     public function store(Request $request)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id ?? 1;
+
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'category' => 'required|in:reunion,seminaire,coworking',
-            'capacity' => 'required|integer|min:1',
-            'hourly_rate' => 'nullable|numeric|min:0',
+            'name'          => 'required|string|max:255',
+            'category'      => 'required|in:reunion,seminaire,coworking',
+            'capacity'      => 'required|integer|min:1',
+            'hourly_rate'   => 'nullable|numeric|min:0',
             'half_day_rate' => 'nullable|numeric|min:0',
             'full_day_rate' => 'nullable|numeric|min:0',
-            'equipments' => 'nullable|string',
+            'equipments'    => 'nullable|string',
         ]);
 
         DB::table('conference_spaces')->insert([
-            'name' => $validated['name'],
-            'category' => $validated['category'],
-            'capacity' => $validated['capacity'],
-            'hourly_rate' => $validated['hourly_rate'] ?? 0,
+            'hotel_id'      => $hotelId,
+            'name'          => $validated['name'],
+            'category'      => $validated['category'],
+            'capacity'      => $validated['capacity'],
+            'hourly_rate'   => $validated['hourly_rate'] ?? 0,
             'half_day_rate' => $validated['half_day_rate'] ?? 0,
             'full_day_rate' => $validated['full_day_rate'] ?? 0,
-            'equipments' => $validated['equipments'] ?? null,
-            'is_active' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'equipments'    => $validated['equipments'] ?? null,
+            'is_active'     => 1,
+            'created_at'    => now(),
+            'updated_at'    => now(),
         ]);
 
         return redirect()->route('conferences.index')->with('success', 'Espace ajouté avec succès.');
@@ -97,10 +106,16 @@ class ConferenceSpaceController extends Controller
      */
     public function show(string $id)
     {
-        $space = DB::table('conference_spaces')->where('id', $id)->firstOrFail();
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+        $space = DB::table('conference_spaces')
+            ->where('id', $id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->firstOrFail();
 
         $bookings = DB::table('space_bookings')
             ->where('space_id', $id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->orderByDesc('booking_date')
             ->orderBy('start_time')
             ->get();
@@ -113,7 +128,12 @@ class ConferenceSpaceController extends Controller
      */
     public function edit(string $id)
     {
-        $space = DB::table('conference_spaces')->where('id', $id)->firstOrFail();
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+        $space = DB::table('conference_spaces')
+            ->where('id', $id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->firstOrFail();
 
         return view('conferences.edit', compact('space'));
     }
@@ -123,41 +143,51 @@ class ConferenceSpaceController extends Controller
      */
     public function update(Request $request, string $id)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'category' => 'required|in:reunion,seminaire,coworking',
-            'capacity' => 'required|integer|min:1',
-            'hourly_rate' => 'nullable|numeric|min:0',
+            'name'          => 'required|string|max:255',
+            'category'      => 'required|in:reunion,seminaire,coworking',
+            'capacity'      => 'required|integer|min:1',
+            'hourly_rate'   => 'nullable|numeric|min:0',
             'half_day_rate' => 'nullable|numeric|min:0',
             'full_day_rate' => 'nullable|numeric|min:0',
-            'equipments' => 'nullable|string',
-            'is_active' => 'nullable|boolean',
+            'equipments'    => 'nullable|string',
+            'is_active'     => 'nullable|boolean',
         ]);
 
-        DB::table('conference_spaces')->where('id', $id)->update([
-            'name' => $validated['name'],
-            'category' => $validated['category'],
-            'capacity' => $validated['capacity'],
-            'hourly_rate' => $validated['hourly_rate'] ?? 0,
-            'half_day_rate' => $validated['half_day_rate'] ?? 0,
-            'full_day_rate' => $validated['full_day_rate'] ?? 0,
-            'equipments' => $validated['equipments'] ?? null,
-            'is_active' => $request->has('is_active') ? (int) $request->is_active : 1,
-            'updated_at' => now(),
-        ]);
+        DB::table('conference_spaces')
+            ->where('id', $id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->update([
+                'name'          => $validated['name'],
+                'category'      => $validated['category'],
+                'capacity'      => $validated['capacity'],
+                'hourly_rate'   => $validated['hourly_rate'] ?? 0,
+                'half_day_rate' => $validated['half_day_rate'] ?? 0,
+                'full_day_rate' => $validated['full_day_rate'] ?? 0,
+                'equipments'    => $validated['equipments'] ?? null,
+                'is_active'     => $request->has('is_active') ? (int) $request->is_active : 1,
+                'updated_at'    => now(),
+            ]);
 
         return redirect()->route('conferences.index')->with('success', 'Espace mis à jour.');
     }
 
-    /**
+      /**
      * Désactiver un espace.
      */
     public function destroy(string $id)
     {
-        DB::table('conference_spaces')->where('id', $id)->update([
-            'is_active' => 0,
-            'updated_at' => now(),
-        ]);
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+        DB::table('conference_spaces')
+            ->where('id', $id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->update([
+                'is_active'  => 0,
+                'updated_at' => now(),
+            ]);
 
         return redirect()->route('conferences.index')->with('success', 'Espace désactivé.');
     }
@@ -165,13 +195,25 @@ class ConferenceSpaceController extends Controller
     /**
      * Enregistrer une réservation dans space_bookings.
      */
-       public function storeBooking(Request $request)
+    public function storeBooking(Request $request)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
         $validated = $request->validate([
-            'space_id'       => 'required|exists:conference_spaces,id',
-            'client_type'    => 'nullable|in:external,room',
-            'company_id'     => 'nullable|exists:companies,id',
-            'room_id'        => 'required_if:client_type,room|nullable|exists:rooms,id',
+            'space_id' => [
+                'required',
+                \Illuminate\Validation\Rule::exists('conference_spaces', 'id')->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId)),
+            ],
+            'client_type' => 'nullable|in:external,room',
+            'company_id'  => [
+                'nullable',
+                \Illuminate\Validation\Rule::exists('companies', 'id')->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId)),
+            ],
+            'room_id' => [
+                'required_if:client_type,room',
+                'nullable',
+                \Illuminate\Validation\Rule::exists('rooms', 'id')->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId)),
+            ],
             'client_name'    => 'required_unless:client_type,room|nullable|string|max:255',
             'client_phone'   => 'nullable|string|max:255',
             'booking_date'   => 'required|date',
@@ -189,11 +231,15 @@ class ConferenceSpaceController extends Controller
             'client_name.required_unless' => "Veuillez saisir le nom du client ou de la société.",
         ]);
 
-        $space = DB::table('conference_spaces')->where('id', $validated['space_id'])->first();
+        $space = DB::table('conference_spaces')
+            ->where('id', $validated['space_id'])
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->firstOrFail();
 
         // 1. Vérification de disponibilité et de capacité sur le créneau horaire
         $overlappingBookings = DB::table('space_bookings')
             ->where('space_id', $space->id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->where('booking_date', $validated['booking_date'])
             ->where('status', '!=', 'cancelled')
             ->where('start_time', '<', $validated['end_time'])
@@ -243,7 +289,7 @@ class ConferenceSpaceController extends Controller
         // 3. Nom affiché du client
         $clientName = trim((string) ($validated['client_name'] ?? ''));
         if ($isRoom) {
-            $room = \App\Models\Room::find($validated['room_id']);
+            $room = \App\Models\Room::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))->find($validated['room_id']);
             $clientName = "Client Chambre " . ($room->number ?? $validated['room_id']) . ($clientName !== '' ? " ({$clientName})" : '');
         }
 
@@ -255,8 +301,9 @@ class ConferenceSpaceController extends Controller
         }
 
         /** @var \App\Models\Billing|null $billing */
-        $billing = DB::transaction(function () use ($validated, $space, $isRoom, $clientName, $total, $paid, $paymentStatus) {
+        $billing = DB::transaction(function () use ($validated, $space, $isRoom, $clientName, $total, $paid, $paymentStatus, $hotelId) {
             $spaceBookingId = DB::table('space_bookings')->insertGetId([
+                'hotel_id'       => $hotelId ?? 1,
                 'space_id'       => $validated['space_id'],
                 'company_id'     => $validated['company_id'] ?? null,
                 'room_id'        => $isRoom ? $validated['room_id'] : null,
@@ -279,13 +326,14 @@ class ConferenceSpaceController extends Controller
             if ($paid > 0) {
                 $serviceType = ($space->category === 'coworking') ? 'coworking' : 'seminaire';
                 return \App\Models\Billing::create([
-                    'receipt_number' => \App\Models\Billing::generateReceiptNumber(),
+                    'hotel_id'         => $hotelId ?? 1,
+                    'receipt_number'   => \App\Models\Billing::generateReceiptNumber(),
                     'room_id'          => $isRoom ? $validated['room_id'] : null,
                     'space_booking_id' => $spaceBookingId,
                     'service_type'     => $serviceType,
-                    'amount_paid'    => $paid,
-                    'payment_method' => $validated['payment_method'] ?? 'cash',
-                    'status'         => 'completed',
+                    'amount_paid'      => $paid,
+                    'payment_method'   => $validated['payment_method'] ?? 'cash',
+                    'status'           => 'completed',
                 ]);
             }
 
@@ -309,8 +357,11 @@ class ConferenceSpaceController extends Controller
      */
       public function updateBookingStatus(Request $request, string $bookingId)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
         $booking = DB::table('space_bookings')
             ->join('conference_spaces', 'space_bookings.space_id', '=', 'conference_spaces.id')
+            ->when($hotelId, fn ($q) => $q->where('space_bookings.hotel_id', $hotelId))
             ->select(
                 'space_bookings.*',
                 'conference_spaces.name as space_name',
@@ -330,17 +381,18 @@ class ConferenceSpaceController extends Controller
             }
 
             /** @var \App\Models\Billing $billing */
-            $billing = DB::transaction(function () use ($request, $booking, $remaining) {
+            $billing = DB::transaction(function () use ($request, $booking, $remaining, $hotelId) {
                 $serviceType = ($booking->space_category === 'coworking') ? 'coworking' : 'seminaire';
 
                 $createdBilling = \App\Models\Billing::create([
-                    'receipt_number' => \App\Models\Billing::generateReceiptNumber(),
-                    'room_id'        => $booking->room_id,
+                    'hotel_id'         => $hotelId ?? 1,
+                    'receipt_number'   => \App\Models\Billing::generateReceiptNumber(),
+                    'room_id'          => $booking->room_id,
                     'space_booking_id' => $booking->id,
-                    'service_type'   => $serviceType,
-                    'amount_paid'    => $remaining,
-                    'payment_method' => $request->input('payment_method', 'cash'),
-                    'status'         => 'completed',
+                    'service_type'     => $serviceType,
+                    'amount_paid'      => $remaining,
+                    'payment_method'   => $request->input('payment_method', 'cash'),
+                    'status'           => 'completed',
                 ]);
 
                 DB::table('space_bookings')
@@ -375,12 +427,15 @@ class ConferenceSpaceController extends Controller
             $paymentStatus = 'partial';
         }
 
-        DB::table('space_bookings')->where('id', $bookingId)->update([
-            'status'         => $validated['status'],
-            'amount_paid'    => $paid,
-            'payment_status' => $paymentStatus,
-            'updated_at'     => now(),
-        ]);
+        DB::table('space_bookings')
+            ->where('id', $bookingId)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->update([
+                'status'         => $validated['status'],
+                'amount_paid'    => $paid,
+                'payment_status' => $paymentStatus,
+                'updated_at'     => now(),
+            ]);
 
         return back()->with('success', 'Statut de la réservation mis à jour.');
     }
@@ -390,36 +445,49 @@ class ConferenceSpaceController extends Controller
      */
     public function planning(Request $request)
     {
+        $hotelId      = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
         $selectedDate = $request->input('date', \Carbon\Carbon::today()->toDateString());
         $category     = $request->input('category', 'all');
 
         // 1. Salles de conférence / réunion / coworking
         $conferenceSpaces = DB::table('conference_spaces')
             ->where('is_active', true)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->orderBy('category')
             ->orderBy('name')
             ->get();
 
         $spaceBookings = DB::table('space_bookings')
             ->where('booking_date', $selectedDate)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->where('status', '!=', 'cancelled')
             ->orderBy('start_time')
             ->get()
             ->groupBy('space_id');
 
         // 2. Salles de spectacle & concerts programmés ce jour-là
-        $showVenues = DB::table('shows')->orderBy('title')->get();
+        $showVenues = DB::table('shows')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->orderBy('title')
+            ->get();
+
         $eventsByVenue = DB::table('events')
             ->whereDate('performance_date', $selectedDate)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->where('is_archived', false)
             ->orderBy('performance_date')
             ->get()
             ->groupBy('show_id');
 
         // 3. Espace Restaurant & Bar (occupation temps réel des tables)
-        $restaurantTables = DB::table('restaurant_tables')->orderBy('number')->get();
+        $restaurantTables = DB::table('restaurant_tables')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->orderBy('number')
+            ->get();
+
         $activeOrders = DB::table('orders')
             ->whereDate('created_at', $selectedDate)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->whereNotIn('status', ['paid', 'cancelled'])
             ->get()
             ->groupBy('restaurant_table_id');
@@ -430,14 +498,8 @@ class ConferenceSpaceController extends Controller
         // Compteurs synthétiques
         $stats = [
             'conference_count' => $conferenceSpaces->count(),
-            'bookings_day'     => DB::table('space_bookings')
-                ->where('booking_date', $selectedDate)
-                ->where('status', '!=', 'cancelled')
-                ->count(),
-            'concerts_day'     => DB::table('events')
-                ->whereDate('performance_date', $selectedDate)
-                ->where('is_archived', false)
-                ->count(),
+            'bookings_day'     => $spaceBookings->flatten()->count(),
+            'concerts_day'     => $eventsByVenue->flatten()->count(),
             'tables_occupied'  => $restaurantTables->where('status', 'occupied')->count(),
             'tables_total'     => $restaurantTables->count(),
         ];
@@ -455,4 +517,5 @@ class ConferenceSpaceController extends Controller
             'stats'
         ));
     }
+
 }

@@ -71,9 +71,12 @@ class Hotel extends Model
             return false;
         }
 
-        if ($this->plan_type !== 'lifetime' && $this->expires_at && $this->expires_at->isPast()) {
+       
+        if ($this->plan_type !== 'lifetime' && $this->expires_at && $this->expires_at->copy()->endOfDay()->isPast()) {
             return false;
         }
+
+
 
         if ($this->deployment_mode === 'local' && !empty($this->machine_fingerprint)) {
             if ($this->machine_fingerprint !== self::currentMachineFingerprint()) {
@@ -83,4 +86,10 @@ class Hotel extends Model
 
         return true;
     }
+
+        public function payments()
+    {
+        return $this->hasMany(\App\Models\HotelPayment::class)->orderByDesc('created_at');
+    }
+
 }

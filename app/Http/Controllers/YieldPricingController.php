@@ -10,12 +10,16 @@ class YieldPricingController extends Controller
 {
     public function index()
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
         $rules = DB::table('pricing_rules')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->orderByDesc('priority')
             ->orderByDesc('id')
             ->get();
 
         $roomTypes = DB::table('rooms')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->select('type', DB::raw('MIN(price_per_night) as base_price'))
             ->groupBy('type')
             ->orderBy('base_price')
@@ -28,7 +32,8 @@ class YieldPricingController extends Controller
             $sampleBase,
             $sampleType,
             today()->toDateString(),
-            today()->addDay()->toDateString()
+            today()->addDay()->toDateString(),
+            $hotelId
         );
 
         $nextFriday = Carbon::now()->next(Carbon::FRIDAY);
@@ -36,21 +41,22 @@ class YieldPricingController extends Controller
             $sampleBase,
             $sampleType,
             $nextFriday->toDateString(),
-            $nextFriday->copy()->addDays(2)->toDateString()
+            $nextFriday->copy()->addDays(2)->toDateString(),
+            $hotelId
         );
 
-      
         return view('pricing.index', compact(
             'rules',
             'roomTypes',
             'todayPreview',
             'weekendPreview'
         ));
-
     }
 
     public function store(Request $request)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id ?? 1;
+
         $validated = $request->validate([
             'name'             => 'required|string|max:191',
             'rule_type'        => 'required|in:weekend,season,event,promo',
@@ -68,6 +74,7 @@ class YieldPricingController extends Controller
             : null;
 
         DB::table('pricing_rules')->insert([
+            'hotel_id'         => $hotelId,
             'name'             => $validated['name'],
             'rule_type'        => $validated['rule_type'],
             'room_type'        => $validated['room_type'] ?: null,
@@ -87,12 +94,21 @@ class YieldPricingController extends Controller
 
     public function toggle(int $id)
     {
-        $rule = DB::table('pricing_rules')->where('id', $id)->first();
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+        $rule = DB::table('pricing_rules')
+            ->where('id', $id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->first();
+
         if ($rule) {
-            DB::table('pricing_rules')->where('id', $id)->update([
-                'is_active'  => !$rule->is_active,
-                'updated_at' => now(),
-            ]);
+            DB::table('pricing_rules')
+                ->where('id', $id)
+                ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+                ->update([
+                    'is_active'  => !$rule->is_active,
+                    'updated_at' => now(),
+                ]);
         }
 
         return back()->with('success', 'Statut de la règle tarifaire mis à jour.');
@@ -100,22 +116,30 @@ class YieldPricingController extends Controller
 
     public function destroy(int $id)
     {
-        DB::table('pricing_rules')->where('id', $id)->delete();
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+        DB::table('pricing_rules')
+            ->where('id', $id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->delete();
 
         return back()->with('success', 'Règle tarifaire supprimée.');
     }
 
     /**
-     * Calcule le tarif dynamique total d'un séjour nuit par nuit selon les règles actives.
+     * Calcule le tarif dynamique total d'un séjour nuit par nuit selon les règles actives de l'hôtel.
      */
-    public static function computeStayPricing(float $basePricePerNight, ?string $roomType, string $checkIn, string $checkOut): array
+    public static function computeStayPricing(float $basePricePerNight, ?string $roomType, string $checkIn, string $checkOut, ?int $hotelId = null): array
     {
+        $resolvedHotelId = $hotelId ?? \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
         $start  = Carbon::parse($checkIn)->startOfDay();
         $end    = Carbon::parse($checkOut)->startOfDay();
         $nights = max(1, $start->diffInDays($end));
 
         $activeRules = DB::table('pricing_rules')
             ->where('is_active', true)
+            ->when($resolvedHotelId, fn ($q) => $q->where('hotel_id', $resolvedHotelId))
             ->orderByDesc('priority')
             ->get();
 
@@ -165,3 +189,4 @@ class YieldPricingController extends Controller
         ];
     }
 }
+

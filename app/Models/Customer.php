@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use \App\Traits\BelongsToHotel;
+
 
 class Customer extends Model
 {
+
+use \App\Traits\BelongsToHotel;
     protected $fillable = [
         'full_name',
         'phone',

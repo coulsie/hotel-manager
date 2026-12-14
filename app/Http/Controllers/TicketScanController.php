@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\IssuedTicket;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class TicketScanController extends Controller
 {
@@ -16,7 +17,9 @@ class TicketScanController extends Controller
     {
         $request->validate(['ticket_code' => 'required|string']);
 
-        $code = trim($request->ticket_code);
+        $hotelId = Auth::user()?->hotel_id;
+        $code    = trim($request->ticket_code);
+
         $ticket = IssuedTicket::with(['eventTicket.event', 'billing'])
             ->where('ticket_code', $code)
             ->first();
@@ -29,8 +32,16 @@ class TicketScanController extends Controller
             ], 404);
         }
 
-        // 2. Concert terminé et archivé
+        // 1 bis. Vérifier que le spectacle appartient bien à l'établissement de l'agent qui scanne
         $event = $ticket->eventTicket?->event;
+        if ($hotelId && $event && isset($event->hotel_id) && (int) $event->hotel_id !== (int) $hotelId) {
+            return response()->json([
+                'status'  => 'invalid',
+                'message' => 'BILLET NON VALIDE POUR CET ÉTABLISSEMENT : Ce pass concerne un autre hôtel.'
+            ], 403);
+        }
+
+        // 2. Concert terminé et archivé
         if ($event && $event->is_archived) {
             return response()->json([
                 'status'   => 'invalid',

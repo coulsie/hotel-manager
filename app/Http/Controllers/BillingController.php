@@ -45,8 +45,9 @@ class BillingController extends Controller
         $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
 
 
-        // 1. Récupération des commandes restaurant non soldées (comptoir + chambres)
+                // 1. Récupération des commandes restaurant non soldées (comptoir + chambres)
         $pendingOrders = Order::with(['restaurantTable', 'room'])
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
             ->where(function ($query) {
                 $query->whereNotIn('status', ['paid', 'completed'])
                       ->orWhereNull('status');
@@ -56,6 +57,7 @@ class BillingController extends Controller
 
         // 1 bis. Récupération des prestations Pressing & Lavage Auto non soldées
         $pendingExtraServices = \App\Models\ExtraService::with('room')
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
             ->where('payment_status', 'unpaid')
             ->latest()
             ->get();
@@ -65,6 +67,8 @@ class BillingController extends Controller
             ->leftJoin('rooms', 'space_bookings.room_id', '=', 'rooms.id')
             ->where('space_bookings.status', '!=', 'cancelled')
             ->where('space_bookings.payment_status', '!=', 'paid')
+            ->when($hotelId, fn($q) => $q->where('space_bookings.hotel_id', $hotelId))
+
             ->select(
                 'space_bookings.*',
                 'conference_spaces.name as space_name',
@@ -80,6 +84,7 @@ class BillingController extends Controller
             ->leftJoin('events', 'show_bookings.event_id', '=', 'events.id')
             ->leftJoin('rooms', 'show_bookings.room_id', '=', 'rooms.id')
             ->where('show_bookings.status', 'charged_to_room')
+            ->when($hotelId, fn($q) => $q->where('show_bookings.hotel_id', $hotelId))
             ->select(
                 'show_bookings.*',
                 'events.title as event_title',
@@ -92,8 +97,11 @@ class BillingController extends Controller
 
 
         // 2. Suivi complet de TOUTES les chambres actuellement occupées
-        $occupiedRooms = Room::where('status', 'occupied')->get();
+        $occupiedRooms = Room::where('status', 'occupied')
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
+            ->get();
         $pendingRooms = [];
+
 
         foreach ($occupiedRooms as $room) {
             // Réservation éventuelle convertie en check-in
@@ -170,6 +178,8 @@ class BillingController extends Controller
                 ->where('status', 'charged_to_room')
                 ->sum('amount_paid');
 
+
+
             $extrasCost = $restoCost + $pressingAutoCost + $activitiesCost + (float) $spacesCost + (float) $showTicketsCost;
             $totalCost  = $roomCost + $extrasCost;
 
@@ -210,16 +220,21 @@ class BillingController extends Controller
         }
 
         // 3. Réservations confirmées à venir (Web & Réception avec ou sans acompte en ligne)
+
         $upcomingReservations = Reservation::with(['customer', 'room'])
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
             ->where('status', 'confirmed')
             ->orderBy('check_in_date', 'asc')
             ->get();
 
-       // Activités & Services Annexes non soldés (piscine, spa, navette, boutique...)
+
+
+        // Activités & Services Annexes non soldés (piscine, spa, navette, boutique...)
         $pendingActivities = DB::table('activity_bookings')
             ->join('hotel_activities', 'activity_bookings.hotel_activity_id', '=', 'hotel_activities.id')
             ->leftJoin('rooms', 'activity_bookings.room_id', '=', 'rooms.id')
             ->where('activity_bookings.payment_status', 'unpaid')
+            ->when($hotelId, fn($q) => $q->where('activity_bookings.hotel_id', $hotelId))
             ->select(
                 'activity_bookings.*',
                 'hotel_activities.name as activity_name',
@@ -229,9 +244,10 @@ class BillingController extends Controller
             ->orderByDesc('activity_bookings.id')
             ->get();
 
-
         // 4. Factures normalisées électroniques (FNE - DGI) paginées et filtrables
-        $fneQuery = \App\Models\Invoice::with('parentInvoice')->latest();
+        $fneQuery = \App\Models\Invoice::with('parentInvoice')
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
+            ->latest();
 
         if ($request->filled('fne_search')) {
             $fneSearch = $request->input('fne_search');
@@ -253,7 +269,6 @@ class BillingController extends Controller
 
         $fneInvoices = $fneQuery->paginate(15, ['*'], 'fne_page')->withQueryString();
 
-
         return view('billing.index', compact(
             'pendingOrders',
             'pendingExtraServices',
@@ -265,7 +280,6 @@ class BillingController extends Controller
             'fneInvoices'
         ));
     }
-
 
 
 
@@ -283,19 +297,19 @@ class BillingController extends Controller
          * URL : http://127.0.0
          */
 
-   public function paymentsHistory(\Illuminate\Http\Request $request)
-{
+      public function paymentsHistory(\Illuminate\Http\Request $request)
+    {
         $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
-
 
         // Période par défaut : 'monthly' (mois en cours) si l'utilisateur n'a rien sélectionné ni lancé de recherche
         $activePeriod = $request->has('period')
             ? $request->input('period')
             : ($request->filled('search') ? 'all' : 'monthly');
 
-        // 1. Requête de base sur les encaissements validés
+        // 1. Requête de base sur les encaissements validés (isolée par hôtel)
         $baseQuery = \App\Models\Billing::with(['room', 'order.restaurantTable', 'eventTicket.event', 'spaceBooking.space', 'invoice'])
-            ->where('status', 'completed');
+            ->where('status', 'completed')
+            ->when($hotelId, fn($q) => $q->where('billings.hotel_id', $hotelId));
 
         // 2. Filtrage Temporel
         if ($activePeriod === 'daily') {
@@ -326,8 +340,8 @@ class BillingController extends Controller
         }
 
         // 4. Totaux globaux de la période calculés en SQL (avant pagination)
-        $periodTotal      = (clone $baseQuery)->sum('amount_paid');
-        $directTotalSum   = (clone $baseQuery)->whereNull('room_id')->sum('amount_paid');
+        $periodTotal    = (clone $baseQuery)->sum('amount_paid');
+        $directTotalSum = (clone $baseQuery)->whereNull('room_id')->sum('amount_paid');
 
         // Encaissements directs paginés (25 par page)
         $directTransactions = (clone $baseQuery)
@@ -336,13 +350,12 @@ class BillingController extends Controller
             ->paginate(25, ['*'], 'direct_page')
             ->withQueryString();
 
-
-
         // 5. REGROUPEMENT PAR SÉJOUR HÉBERGEMENT (Séjours en cours 'checked_in' + Séjours clôturés 'completed')
         $roomAccounts = [];
 
         $staysQuery = Reservation::with(['customer', 'room'])
-            ->whereIn('status', ['checked_in', 'completed']);
+            ->whereIn('status', ['checked_in', 'completed'])
+            ->when($hotelId, fn($q) => $q->where('reservations.hotel_id', $hotelId));
 
         // Appliquer le filtre de période uniquement aux séjours déjà clôturés (les séjours en cours restent toujours visibles)
         if ($activePeriod !== 'all') {
@@ -364,7 +377,7 @@ class BillingController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->input('search');
-            $staysQuery->where(function ($q) use ($search) {
+            $staysQuery->where(function ($q) use ($search, $hotelId) {
                 $q->whereHas('room', function ($r) use ($search) {
                     $r->where('number', 'LIKE', "%{$search}%");
                 })
@@ -372,10 +385,11 @@ class BillingController extends Controller
                         $c->where('full_name', 'LIKE', "%{$search}%")
                             ->orWhere('phone', 'LIKE', "%{$search}%");
                     })
-                    ->orWhereIn('id', function ($sub) use ($search) {
+                    ->orWhereIn('id', function ($sub) use ($search, $hotelId) {
                         $sub->select('reservation_id')
                             ->from('invoices')
                             ->whereNotNull('reservation_id')
+                            ->when($hotelId, fn($iq) => $iq->where('invoices.hotel_id', $hotelId))
                             ->where(function ($inv) use ($search) {
                                 $inv->where('fne_reference', 'LIKE', "%{$search}%")
                                     ->orWhere('invoice_number', 'LIKE', "%{$search}%")
@@ -383,11 +397,12 @@ class BillingController extends Controller
                                     ->orWhere('client_ncc', 'LIKE', "%{$search}%");
                             });
                     })
-                    ->orWhereIn('room_id', function ($sub) use ($search) {
+                    ->orWhereIn('room_id', function ($sub) use ($search, $hotelId) {
                         $sub->select('billings.room_id')
                             ->from('billings')
                             ->join('invoices', 'billings.invoice_id', '=', 'invoices.id')
                             ->whereNotNull('billings.room_id')
+                            ->when($hotelId, fn($iq) => $iq->where('billings.hotel_id', $hotelId))
                             ->where(function ($inv) use ($search) {
                                 $inv->where('invoices.fne_reference', 'LIKE', "%{$search}%")
                                     ->orWhere('invoices.invoice_number', 'LIKE', "%{$search}%")
@@ -1533,7 +1548,8 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
      */
     public function taxReport(\Illuminate\Http\Request $request)
     {
-        $setting = \App\Models\HotelSetting::current();
+        $hotelId    = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+        $setting    = \App\Models\HotelSetting::current();
         $monthInput = $request->input('month', now()->format('Y-m')); // Format YYYY-MM
 
         try {
@@ -1544,8 +1560,9 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
         }
         $periodEnd = $periodStart->copy()->endOfMonth();
 
-        // 1. Toutes les factures émises sur le mois (ventes & avoirs)
+        // 1. Toutes les factures émises sur le mois (ventes & avoirs) isolées par hôtel
         $invoices = \App\Models\Invoice::with(['items', 'parentInvoice'])
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->whereBetween('created_at', [$periodStart, $periodEnd])
             ->orderBy('created_at')
             ->get();
@@ -1555,15 +1572,15 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
 
         // 2. Calculs fiscaux consolidés sur les ventes (Ventes - Avoirs)
         $grossHt      = (float) $salesInvoices->sum('subtotal_ht');
-        $creditHt     = (float) $creditNotes->sum(fn($c) => abs((float) $c->subtotal_ht));
+        $creditHt     = (float) $creditNotes->sum(fn ($c) => abs((float) $c->subtotal_ht));
         $netTaxableHt = $grossHt - $creditHt;
 
         $grossVat        = (float) $salesInvoices->sum('tax_amount');
-        $creditVat       = (float) $creditNotes->sum(fn($c) => abs((float) $c->tax_amount));
+        $creditVat       = (float) $creditNotes->sum(fn ($c) => abs((float) $c->tax_amount));
         $netVatCollected = $grossVat - $creditVat;
 
         $grossTouristTax  = (float) $salesInvoices->sum('tourist_tax');
-        $creditTouristTax = (float) $creditNotes->sum(fn($c) => abs((float) $c->tourist_tax));
+        $creditTouristTax = (float) $creditNotes->sum(fn ($c) => abs((float) $c->tourist_tax));
         $netTouristTax    = $grossTouristTax - $creditTouristTax;
 
         $netTotalTtc = $netTaxableHt + $netVatCollected + $netTouristTax;
@@ -1572,8 +1589,9 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
         $certifiedCount   = $invoices->where('fne_status', 'certified')->count();
         $uncertifiedCount = $invoices->where('fne_status', '!=', 'certified')->count();
 
-        // 4. Ventilation des encaissements du mois par mode de paiement
+        // 4. Ventilation des encaissements du mois par mode de paiement (isolée par hôtel)
         $monthlyBillings = \App\Models\Billing::where('status', 'completed')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->whereBetween('created_at', [$periodStart, $periodEnd])
             ->get();
 
@@ -1606,27 +1624,33 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
             }
         }
 
-        // 5. Achats & Provisions du mois (TVA Déductible DGI)
+        // 5. Achats & Provisions du mois (TVA Déductible DGI) isolés par hôtel
         $monthlyExpenses = \Illuminate\Support\Facades\DB::table('expenses')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->whereBetween('expense_date', [$periodStart->toDateString(), $periodEnd->toDateString()])
             ->orderBy('expense_date')
             ->get();
 
-        $purchasesHt   = (float) $monthlyExpenses->sum(fn($e) => (float) ($e->amount_ht > 0 ? $e->amount_ht : $e->amount));
+        $purchasesHt   = (float) $monthlyExpenses->sum(fn ($e) => (float) ($e->amount_ht > 0 ? $e->amount_ht : $e->amount));
         $deductibleVat = (float) $monthlyExpenses->sum('vat_amount');
         $purchasesTtc  = (float) $monthlyExpenses->sum('amount');
 
-        // TVA Nette à payer = TVA Collectée - TVA Déductible (si négatif = Crédit de TVA à reporter)
+        // TVA Nette à payer = TVA Collectée - TVA Déductible
         $netVatPayable = $netVatCollected - $deductibleVat;
 
         // Estimation du nombre de nuitées soumises à la taxe touristique
         $taxPerNight     = (float) ($setting->tourist_tax_per_night ?? 0);
         $estimatedNights = $taxPerNight > 0 ? (int) round($netTouristTax / $taxPerNight) : 0;
 
-               // 6. Cotisations Sociales & Impôts sur Salaires du mois (`payrolls` sur $monthInput)
-        $monthlyPayrolls = \Illuminate\Support\Facades\Schema::hasTable('payrolls')
-            ? \Illuminate\Support\Facades\DB::table('payrolls')->where('period', $monthInput)->get()
-            : collect();
+        // 6. Cotisations Sociales & Impôts sur Salaires du mois (`payrolls` sur $monthInput) isolés par hôtel
+        $monthlyPayrolls = collect();
+        if (\Illuminate\Support\Facades\Schema::hasTable('payrolls')) {
+            $pq = \Illuminate\Support\Facades\DB::table('payrolls')->where('period', $monthInput);
+            if ($hotelId && \Illuminate\Support\Facades\Schema::hasColumn('payrolls', 'hotel_id')) {
+                $pq->where('hotel_id', $hotelId);
+            }
+            $monthlyPayrolls = $pq->get();
+        }
 
         $payrollGrossTotal = 0.0;
         $payrollItsTotal   = 0.0;
@@ -1641,9 +1665,9 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
 
             $payrollGrossTotal += $gross;
             $payrollCnpsEmp    += (float) $p->cnps_deduction > 0 ? (float) $p->cnps_deduction : $calc['cnps_employee'];
-            $payrollItsTotal   += (float) ($p->its_deduction ?? 0) > 0 ? (float) $p->its_deduction : $calc['its_net'];
-            $payrollCnpsPatr   += (float) ($p->cnps_employer ?? 0) > 0 ? (float) $p->cnps_employer : $calc['cnps_employer'];
-            $payrollFdfpTotal  += (float) ($p->fdfp_employer ?? 0) > 0 ? (float) $p->fdfp_employer : $calc['fdfp_employer'];
+            $payrollItsTotal   += (float) ($p->its_deduction ?? 0) > 0 ? (float) ($p->its_deduction ?? 0) : $calc['its_net'];
+            $payrollCnpsPatr   += (float) $p->cnps_employer > 0 ? (float) $p->cnps_employer : $calc['cnps_employer'];
+            $payrollFdfpTotal  += (float) $p->fdfp_employer > 0 ? (float) $p->fdfp_employer : $calc['fdfp_employer'];
         }
 
         $payrollCnpsTotal = $payrollCnpsEmp + $payrollCnpsPatr;
@@ -1653,27 +1677,26 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
         // Total Administrations (DGI + CNPS + FDFP)
         $totalAllTaxesDue = $totalDgiPayable + $payrollCnpsTotal + $payrollFdfpTotal;
 
-
         $summary = [
-            'gross_ht'           => $grossHt,
-            'credit_ht'          => $creditHt,
-            'net_taxable_ht'     => $netTaxableHt,
-            'gross_vat'          => $grossVat,
-            'credit_vat'         => $creditVat,
-            'net_vat_collected'  => $netVatCollected,
-            'purchases_ht'       => $purchasesHt,
-            'deductible_vat'     => $deductibleVat,
-            'purchases_ttc'      => $purchasesTtc,
-            'net_vat_payable'    => $netVatPayable,
-            'gross_tourist_tax'  => $grossTouristTax,
-            'credit_tourist_tax' => $creditTouristTax,
-            'net_tourist_tax'    => $netTouristTax,
-            'net_total_ttc'      => $netTotalTtc,
-            'sales_count'        => $salesInvoices->count(),
-            'credits_count'      => $creditNotes->count(),
-            'certified_count'    => $certifiedCount,
-            'uncertified_count'  => $uncertifiedCount,
-            'estimated_nights'   => $estimatedNights,
+            'gross_ht'            => $grossHt,
+            'credit_ht'           => $creditHt,
+            'net_taxable_ht'      => $netTaxableHt,
+            'gross_vat'           => $grossVat,
+            'credit_vat'          => $creditVat,
+            'net_vat_collected'   => $netVatCollected,
+            'purchases_ht'        => $purchasesHt,
+            'deductible_vat'      => $deductibleVat,
+            'purchases_ttc'       => $purchasesTtc,
+            'net_vat_payable'     => $netVatPayable,
+            'gross_tourist_tax'   => $grossTouristTax,
+            'credit_tourist_tax'  => $creditTouristTax,
+            'net_tourist_tax'     => $netTouristTax,
+            'net_total_ttc'       => $netTotalTtc,
+            'sales_count'         => $salesInvoices->count(),
+            'credits_count'       => $creditNotes->count(),
+            'certified_count'     => $certifiedCount,
+            'uncertified_count'   => $uncertifiedCount,
+            'estimated_nights'    => $estimatedNights,
             'payroll_count'       => $monthlyPayrolls->count(),
             'payroll_gross_total' => $payrollGrossTotal,
             'payroll_its_total'   => $payrollItsTotal,
@@ -1683,7 +1706,6 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
             'payroll_fdfp_total'  => $payrollFdfpTotal,
             'total_dgi_payable'   => $totalDgiPayable,
             'total_all_taxes_due' => $totalAllTaxesDue,
-
         ];
 
         return view('billing.tax_report', compact(

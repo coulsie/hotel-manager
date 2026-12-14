@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use \App\Traits\BelongsToHotel;
+
 
 class RoomAccessLog extends Model
 {
-    // Autorise l'enregistrement en masse
+use \App\Traits\BelongsToHotel;
+
+// Autorise l'enregistrement en masse
     protected $guarded = [];
 
     // Désactive les colonnes automatiques created_at et updated_at pour cette table

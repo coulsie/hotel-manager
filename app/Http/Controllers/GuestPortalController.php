@@ -13,24 +13,30 @@ class GuestPortalController extends Controller
     /**
      * Page publique mobile ouverte par le client en scannant le QR Code de sa chambre
      */
-       public function showRoomPortal(int $roomId)
+       /**
+     * Page publique mobile ouverte par le client en scannant le QR Code de sa chambre
+     */
+    public function showRoomPortal(int $roomId)
     {
-        $room = Room::findOrFail($roomId);
+        $room = Room::withoutGlobalScope('hotel')->findOrFail($roomId);
 
         // 1. Sécurité : Le portail ne s'active que si la chambre est occupée
         if ($room->status !== 'occupied') {
             return view('guest.inactive', compact('room'));
         }
 
-        // 2. Récupérer la carte du restaurant (uniquement les plats disponibles)
-        $menuQuery = DB::table('menu_items')->orderBy('name');
+        // 2. Récupérer uniquement la carte du restaurant de CET hôtel
+        $menuQuery = DB::table('menu_items')
+            ->where('hotel_id', $room->hotel_id)
+            ->orderBy('name');
         if (\Illuminate\Support\Facades\Schema::hasColumn('menu_items', 'is_available')) {
             $menuQuery->where('is_available', 1);
         }
         $menuItems = $menuQuery->get();
 
         // 3. Déterminer le début exact du séjour actuel (Réservation checked_in -> Carte active -> Aujourd'hui)
-        $activeReservation = \App\Models\Reservation::where('room_id', $room->id)
+        $activeReservation = \App\Models\Reservation::withoutGlobalScope('hotel')
+            ->where('room_id', $room->id)
             ->where('status', 'checked_in')
             ->latest('id')
             ->first();
@@ -65,13 +71,12 @@ class GuestPortalController extends Controller
         return view('guest.portal', compact('room', 'menuItems', 'myOrders', 'myRequests'));
     }
 
-
     /**
      * Enregistrer une commande Room Service passée depuis le téléphone du client
      */
-       public function storeRoomOrder(Request $request, int $roomId)
+    public function storeRoomOrder(Request $request, int $roomId)
     {
-        $room = Room::findOrFail($roomId);
+        $room = Room::withoutGlobalScope('hotel')->findOrFail($roomId);
 
         if ($room->status !== 'occupied') {
             return back()->with('error', 'Cette chambre n\'est pas ouverte au Room Service.');
@@ -89,7 +94,9 @@ class GuestPortalController extends Controller
         foreach ($quantities as $menuItemId => $qty) {
             $qty = min(20, max(0, (int) $qty)); // Plafond de sécurité à 20 unités par article
             if ($qty > 0) {
-                $itemQuery = DB::table('menu_items')->where('id', (int) $menuItemId);
+                $itemQuery = DB::table('menu_items')
+                    ->where('id', (int) $menuItemId)
+                    ->where('hotel_id', $room->hotel_id);
                 if ($hasAvailabilityCol) {
                     $itemQuery->where('is_available', 1);
                 }
@@ -113,10 +120,11 @@ class GuestPortalController extends Controller
 
         DB::transaction(function () use ($room, $totalAmount, $selectedItems) {
             $orderId = DB::table('orders')->insertGetId([
+                'hotel_id'            => $room->hotel_id,
                 'room_id'             => $room->id,
                 'restaurant_table_id' => null,
                 'total_amount'        => $totalAmount,
-                'status'              => 'pending', // Apparaît immédiatement en cuisine et dans l'encours chambre
+                'status'              => 'pending',
                 'created_at'          => now(),
                 'updated_at'          => now(),
             ]);
@@ -139,9 +147,9 @@ class GuestPortalController extends Controller
     /**
      * Envoyer une demande rapide à la Gouvernance / Réception (Serviettes, Ménage, Panne...)
      */
-        public function storeRoomRequest(Request $request, int $roomId)
+     public function storeRoomRequest(Request $request, int $roomId)
     {
-        $room = Room::findOrFail($roomId);
+        $room = Room::withoutGlobalScope('hotel')->findOrFail($roomId);
 
         if ($room->status !== 'occupied') {
             return back()->with('error', 'Action impossible : cette chambre n\'est pas occupée.');
@@ -167,6 +175,7 @@ class GuestPortalController extends Controller
         }
 
         DB::table('room_requests')->insert([
+            'hotel_id'   => $room->hotel_id,
             'room_id'    => $room->id,
             'type'       => $type,
             'details'    => $details ?: null,
@@ -183,9 +192,15 @@ class GuestPortalController extends Controller
      */
     public function qrCodesIndex()
     {
-        $rooms = Room::orderBy('number')->get();
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+        $rooms = Room::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->orderBy('number')
+            ->get();
+
         $pendingRequests = DB::table('room_requests')
             ->join('rooms', 'room_requests.room_id', '=', 'rooms.id')
+            ->when($hotelId, fn ($q) => $q->where('room_requests.hotel_id', $hotelId))
             ->where('room_requests.status', '!=', 'completed')
             ->select('room_requests.*', 'rooms.number as room_number')
             ->orderByDesc('room_requests.created_at')
@@ -197,9 +212,14 @@ class GuestPortalController extends Controller
     /**
      * Marquer une demande client en chambre comme traitée
      */
-       public function completeRequest(int $id)
+    public function completeRequest(int $id)
     {
-        $roomRequest = DB::table('room_requests')->where('id', $id)->first();
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+        $roomRequest = DB::table('room_requests')
+            ->where('id', $id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->first();
 
         if (!$roomRequest) {
             return back()->with('error', 'Demande introuvable.');
@@ -212,7 +232,7 @@ class GuestPortalController extends Controller
             if (preg_match('/\+(\d+)\s*(h|nuit)/i', (string) $roomRequest->type, $matches)) {
                 $delta    = max(1, (int) $matches[1]);
                 $isHourly = strtolower($matches[2]) === 'h';
-                $room     = Room::find($roomRequest->room_id);
+                $room     = Room::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))->find($roomRequest->room_id);
 
                 if ($room) {
                     $activeCard = DB::table('magnetic_cards')
@@ -221,7 +241,8 @@ class GuestPortalController extends Controller
                         ->latest('id')
                         ->first();
 
-                    $activeReservation = Reservation::where('room_id', $room->id)
+                    $activeReservation = Reservation::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+                        ->where('room_id', $room->id)
                         ->where('status', 'checked_in')
                         ->latest('id')
                         ->first();
@@ -281,22 +302,25 @@ class GuestPortalController extends Controller
             }
         }
 
-        DB::table('room_requests')->where('id', $id)->update([
-            'status'     => 'completed',
-            'updated_at' => now(),
-        ]);
+        DB::table('room_requests')
+            ->where('id', $id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->update([
+                'status'     => 'completed',
+                'updated_at' => now(),
+            ]);
 
         return back()->with('success', 'Demande client marquée comme traitée' . $extraMsg);
     }
-
 
 /**
      * Vérifie que la chambre est bien occupée par un client en cours de séjour
      * et retourne la date de début du séjour actuel pour isoler les données.
      */
-    private function verifyActiveStay(Room $room): Carbon
+       private function verifyActiveStay(Room $room): Carbon
     {
-        $activeReservation = Reservation::where('room_id', $room->id)
+        $activeReservation = Reservation::withoutGlobalScope('hotel')
+            ->where('room_id', $room->id)
             ->where('status', 'checked_in')
             ->latest('id')
             ->first();

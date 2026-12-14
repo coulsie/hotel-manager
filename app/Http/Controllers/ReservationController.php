@@ -21,35 +21,52 @@ class ReservationController extends Controller
      */
     public function index(Request $request)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
         $reservations = Reservation::with(['customer', 'room'])
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->where('nights', '>', 0)
             ->latest('check_in_date')
             ->paginate(15);
 
+        $rooms = Room::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->orderBy('number')
+            ->get();
 
-        $rooms     = Room::orderBy('number')->get();
-        $customers = Customer::orderBy('full_name')->get();
-        $referrers = DB::table('referrers')->where('is_active', true)->orderBy('name')->get();
-        $companies = DB::table('companies')->where('is_active', true)->orderBy('name')->get();
+        $customers = Customer::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->orderBy('full_name')
+            ->get();
 
+        $referrers = DB::table('referrers')
+            ->where('is_active', true)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->orderBy('name')
+            ->get();
 
+        $companies = DB::table('companies')
+            ->where('is_active', true)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->orderBy('name')
+            ->get();
 
-        // Statistiques rapides
+        // Statistiques rapides (isolées par hôtel)
         $stats = [
-            'arrivals_today' => Reservation::where('status', 'confirmed')
+            'arrivals_today' => Reservation::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+                ->where('status', 'confirmed')
                 ->whereDate('check_in_date', today())
                 ->count(),
-            'upcoming_count' => Reservation::where('status', 'confirmed')
+            'upcoming_count' => Reservation::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+                ->where('status', 'confirmed')
                 ->whereDate('check_in_date', '>=', today())
                 ->count(),
-            'deposits_total' => Reservation::where('status', 'confirmed')
+            'deposits_total' => Reservation::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+                ->where('status', 'confirmed')
                 ->sum('deposit_paid'),
         ];
 
-       
-
-        $activePricingRules = \Illuminate\Support\Facades\DB::table('pricing_rules')
+        $activePricingRules = DB::table('pricing_rules')
             ->where('is_active', true)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->orderByDesc('priority')
             ->get();
 
@@ -62,7 +79,6 @@ class ReservationController extends Controller
             'stats',
             'activePricingRules'
         ));
-
     }
 
     /**
@@ -70,6 +86,9 @@ class ReservationController extends Controller
      */
     public function destroy(Reservation $reservation)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+        abort_if($hotelId && (int) $reservation->hotel_id !== (int) $hotelId, 403);
+
         if ($reservation->status === 'checked_in') {
             return back()->withErrors(['delete' => 'Impossible de supprimer une réservation dont le client est déjà en séjour.']);
         }
@@ -80,13 +99,14 @@ class ReservationController extends Controller
             ->with('success', 'La réservation a été supprimée.');
     }
 
-
-
     /**
      * Convertit une réservation confirmée en arrivée effective (Check-in).
      */
     public function convertToCheckin(Reservation $reservation)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+        abort_if($hotelId && (int) $reservation->hotel_id !== (int) $hotelId, 403);
+
         if ($reservation->room->status === 'occupied') {
             return back()->withErrors(['checkin' => "La chambre {$reservation->room->number} est encore occupée. Veuillez libérer la chambre avant d'effectuer le check-in."]);
         }
@@ -103,6 +123,9 @@ class ReservationController extends Controller
      */
     public function cancel(Reservation $reservation)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+        abort_if($hotelId && (int) $reservation->hotel_id !== (int) $hotelId, 403);
+
         $reservation->update(['status' => 'cancelled']);
 
         return redirect()->route('reservations.index')
@@ -114,10 +137,12 @@ class ReservationController extends Controller
      */
     public function policeForm(Reservation $reservation)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+        abort_if($hotelId && (int) $reservation->hotel_id !== (int) $hotelId, 403);
+
         $reservation->load(['customer', 'room']);
         return view('reservations.police_form', compact('reservation'));
     }
-
 
     /**
      * Enregistre une nouvelle réservation future avec double contrôle de dates et disponibilité.
@@ -388,15 +413,20 @@ class ReservationController extends Controller
        /**
      * Vérifie si la chambre demandée est libre et propose des alternatives ou signale l'hôtel complet.
      */
-       private function checkRoomAvailability(int $roomId, string $checkIn, string $checkOut, ?int $ignoreReservationId = null): ?array
+     private function checkRoomAvailability(int $roomId, string $checkIn, string $checkOut, ?int $ignoreReservationId = null): ?array
     {
-        $room         = Room::findOrFail($roomId);
-        $inDate       = Carbon::parse($checkIn)->startOfDay();
-        $outDate      = Carbon::parse($checkOut)->startOfDay();
-        $inStr        = $inDate->toDateString();
-        $outStr       = $outDate->toDateString();
-        $inFormatted  = $inDate->format('d/m/Y');
-        $outFormatted = $outDate->format('d/m/Y');
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+        $room = Room::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->findOrFail($roomId);
+
+        $targetHotelId = $room->hotel_id ?? $hotelId;
+        $inDate        = Carbon::parse($checkIn)->startOfDay();
+        $outDate       = Carbon::parse($checkOut)->startOfDay();
+        $inStr         = $inDate->toDateString();
+        $outStr        = $outDate->toDateString();
+        $inFormatted   = $inDate->format('d/m/Y');
+        $outFormatted  = $outDate->format('d/m/Y');
 
         $conflictReason = null;
 
@@ -427,6 +457,7 @@ class ReservationController extends Controller
         if (!$conflictReason) {
             $existingRes = Reservation::with('customer')
                 ->where('room_id', $roomId)
+                ->when($targetHotelId, fn ($q) => $q->where('hotel_id', $targetHotelId))
                 ->when($ignoreReservationId, fn ($q) => $q->where('id', '!=', $ignoreReservationId))
                 ->whereIn('status', ['confirmed', 'checked_in'])
                 ->whereDate('check_in_date', '<', $outStr)
@@ -445,8 +476,9 @@ class ReservationController extends Controller
             return null;
         }
 
-        // 4. Recherche des chambres libres sur ce créneau
+        // 4. Recherche des chambres libres sur ce créneau dans CET hôtel uniquement
         $busyByReservationIds = Reservation::query()
+            ->when($targetHotelId, fn ($q) => $q->where('hotel_id', $targetHotelId))
             ->when($ignoreReservationId, fn ($q) => $q->where('id', '!=', $ignoreReservationId))
             ->whereIn('status', ['confirmed', 'checked_in'])
             ->whereDate('check_in_date', '<', $outStr)
@@ -455,7 +487,11 @@ class ReservationController extends Controller
             ->toArray();
 
         $busyByOccupationIds = [];
-        foreach (Room::where('status', 'occupied')->get() as $occRoom) {
+        $occupiedRooms = Room::when($targetHotelId, fn ($q) => $q->where('hotel_id', $targetHotelId))
+            ->where('status', 'occupied')
+            ->get();
+
+        foreach ($occupiedRooms as $occRoom) {
             $card  = DB::table('magnetic_cards')->where('room_id', $occRoom->id)->where('is_active', 1)->latest('id')->first();
             $start = $card ? Carbon::parse($card->created_at)->startOfDay() : now()->startOfDay();
             $end   = ($card && !empty($card->expires_at))
@@ -467,7 +503,8 @@ class ReservationController extends Controller
             }
         }
 
-        $freeRooms = Room::where('status', '!=', 'maintenance')
+        $freeRooms = Room::when($targetHotelId, fn ($q) => $q->where('hotel_id', $targetHotelId))
+            ->where('status', '!=', 'maintenance')
             ->whereNotIn('id', array_unique(array_merge($busyByReservationIds, $busyByOccupationIds)))
             ->orderBy('number')
             ->get();
@@ -485,178 +522,188 @@ class ReservationController extends Controller
     }
 
 
-public function checkin(Reservation $reservation)
-{
-    if ($reservation->status !== 'confirmed') {
-        return back()->with('error', 'Cette réservation a déjà été traitée ou annulée.');
-    }
+    public function checkin(Reservation $reservation)
+    {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+        abort_if($hotelId && (int) $reservation->hotel_id !== (int) $hotelId, 403);
 
-    $room = $reservation->room;
+        if ($reservation->status !== 'confirmed') {
+            return back()->with('error', 'Cette réservation a déjà été traitée ou annulée.');
+        }
 
-    if ($room->status !== 'available') {
-        return back()->with('error', "Impossible d'effectuer le check-in : la Chambre {$room->number} est actuellement indisponible.");
-    }
+        $room = $reservation->room;
 
-    // Calcul exact des nuitées (ex: 7 nuits) et de la date de départ (ex: 20/11/2026)
-    $checkInDate  = Carbon::parse($reservation->check_in_date)->startOfDay();
-    $checkOutDate = Carbon::parse($reservation->check_out_date)->startOfDay();
-    $nights       = max(1, $checkInDate->diffInDays($checkOutDate));
-    
+        if ($room->status !== 'available') {
+            return back()->with('error', "Impossible d'effectuer le check-in : la Chambre {$room->number} est actuellement indisponible.");
+        }
+
+        $targetHotelId = $reservation->hotel_id ?? $room->hotel_id ?? $hotelId ?? 1;
+
+        // Calcul exact des nuitées (ex: 7 nuits) et de la date de départ
+        $checkInDate  = Carbon::parse($reservation->check_in_date)->startOfDay();
+        $checkOutDate = Carbon::parse($reservation->check_out_date)->startOfDay();
+        $nights       = max(1, $checkInDate->diffInDays($checkOutDate));
 
         $totalAmount  = (float) $reservation->total_amount > 0
             ? (float) $reservation->total_amount
             : ($nights * $room->price_per_night);
 
-
-
-
         $resteAPayer  = max(0, $totalAmount - $reservation->deposit_paid);
 
-    DB::transaction(function () use ($reservation, $room, $nights, $totalAmount, $checkOutDate) {
-        // 1. Désactiver toute ancienne carte active sur cette chambre
-        DB::table('magnetic_cards')
-            ->where('room_id', $room->id)
-            ->where('is_active', 1)
-            ->update([
-                'is_active'  => 0,
-                'updated_at' => now(),
-            ]);
+        DB::transaction(function () use ($reservation, $room, $nights, $totalAmount, $checkOutDate, $targetHotelId) {
+            // 1. Désactiver toute ancienne carte active sur cette chambre
+            DB::table('magnetic_cards')
+                ->where('room_id', $room->id)
+                ->where('is_active', 1)
+                ->update([
+                    'is_active'  => 0,
+                    'updated_at' => now(),
+                ]);
 
-        // 2. Créer la carte magnétique pour ce séjour (indispensable pour BillingController)
-        DB::table('magnetic_cards')->insert([
-            'card_uid'       => 'RFID_' . strtoupper(Str::random(6)),
-            'security_token' => Str::random(32),
-            'room_id'        => $room->id,
-            'duration_days'  => $nights,
-            'expires_at'     => $checkOutDate->copy()->setTime(12, 0, 0),
-            'is_active'      => 1,
-            'created_at'     => now(),
-            'updated_at'     => now(),
-        ]);
+            // 2. Créer la carte magnétique pour ce séjour rattachée à l'hôtel
+            $cardData = [
+                'card_uid'       => 'RFID_' . strtoupper(Str::random(6)),
+                'security_token' => Str::random(32),
+                'room_id'        => $room->id,
+                'duration_days'  => $nights,
+                'expires_at'     => $checkOutDate->copy()->setTime(12, 0, 0),
+                'is_active'      => 1,
+                'created_at'     => now(),
+                'updated_at'     => now(),
+            ];
+            if (\Illuminate\Support\Facades\Schema::hasColumn('magnetic_cards', 'hotel_id')) {
+                $cardData['hotel_id'] = $targetHotelId;
+            }
+            DB::table('magnetic_cards')->insert($cardData);
 
-        // 3. Passer la chambre en "occupied"
-        $room->update(['status' => 'occupied']);
+            // 3. Passer la chambre en "occupied"
+            $room->update(['status' => 'occupied']);
 
-       
+            // Activer automatiquement la climatisation (ON - 21°C)
+            \App\Http\Controllers\EnergyIotController::syncRoomEnergy($room->id);
 
-        // Activer automatiquement la climatisation (ON - 21°C)
-         \App\Http\Controllers\EnergyIotController::syncRoomEnergy($room->id);
-
-
-            // 4. Mettre à jour la réservation en "checked_in" (sans recréer de paiement dans Billing)
+            // 4. Mettre à jour la réservation en "checked_in"
             $reservation->update([
-            'nights'       => $nights,
-            'total_amount' => $totalAmount,
-            'status'       => 'checked_in',
-        ]);
-    });
+                'nights'       => $nights,
+                'total_amount' => $totalAmount,
+                'status'       => 'checked_in',
+            ]);
+        });
 
-    $acompteFormate = number_format($reservation->deposit_paid, 0, ',', ' ');
-    $resteFormate   = number_format($resteAPayer, 0, ',', ' ');
+        $acompteFormate = number_format($reservation->deposit_paid, 0, ',', ' ');
+        $resteFormate   = number_format($resteAPayer, 0, ',', ' ');
 
-    return redirect()->route('billing.index')
-        ->with('success', "Check-in validé pour {$reservation->customer->full_name} (Ch. {$room->number} - {$nights} nuits). Acompte déjà encaissé : {$acompteFormate} F. Reste à payer : {$resteFormate} F.");
-}
-
-public function rack(Request $request)
-{
-    // 1. Déterminer le mois affiché (par défaut le mois en cours, ex: 2026-11)
-    $monthParam = $request->input('month', now()->format('Y-m'));
-    try {
-        $startOfMonth = Carbon::createFromFormat('Y-m', $monthParam)->startOfMonth();
-    } catch (\Exception $e) {
-        $startOfMonth = now()->startOfMonth();
+        return redirect()->route('billing.index')
+            ->with('success', "Check-in validé pour {$reservation->customer->full_name} (Ch. {$room->number} - {$nights} nuits). Acompte déjà encaissé : {$acompteFormate} F. Reste à payer : {$resteFormate} F.");
     }
 
-    $endOfMonth = $startOfMonth->copy()->endOfMonth();
-    $prevMonth  = $startOfMonth->copy()->subMonth()->format('Y-m');
-    $nextMonth  = $startOfMonth->copy()->addMonth()->format('Y-m');
 
-    // 2. Générer la liste de tous les jours du mois
-    $days = [];
-    for ($d = 1; $d <= $startOfMonth->daysInMonth; $d++) {
-        $days[] = $startOfMonth->copy()->day($d);
-    }
+    public function rack(Request $request)
+    {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
 
-    // 3. Charger toutes les chambres triées par numéro
-    $rooms = Room::orderBy('number')->get();
-
-    // 4a. Charger les réservations (confirmées ou en cours) qui chevauchent ce mois
-    $reservations = Reservation::with('customer')
-        ->whereIn('status', ['confirmed', 'checked_in'])
-        ->whereDate('check_in_date', '<=', $endOfMonth->toDateString())
-        ->whereDate('check_out_date', '>', $startOfMonth->toDateString())
-        ->get();
-
-    // 4b. Charger les séjours directs actifs (cartes magnétiques actives sans réservation liée)
-    $activeCards = DB::table('magnetic_cards')
-        ->where('is_active', 1)
-        ->get();
-
-    // 5. Construire la matrice du Rack (Chambre x Jour)
-    $rackMatrix = [];
-
-    foreach ($rooms as $room) {
-        $row = [];
-
-        // Chercher une éventuelle carte active pour cette chambre (cas d'un check-in direct sans réservation)
-        $roomCard = $activeCards->firstWhere('room_id', $room->id);
-        $cardIn   = $roomCard ? Carbon::parse($roomCard->created_at)->toDateString() : null;
-        $cardOut  = ($roomCard && $roomCard->expires_at)
-            ? Carbon::parse($roomCard->expires_at)->toDateString()
-            : ($roomCard ? Carbon::parse($roomCard->created_at)->addDays($roomCard->duration_days ?? 1)->toDateString() : null);
-
-        foreach ($days as $day) {
-            $dateStr = $day->toDateString();
-
-            // Priorité 1 : Vérifier dans la table des réservations (confirmed ou checked_in)
-            $booking = $reservations->first(function ($res) use ($room, $dateStr) {
-                $in  = Carbon::parse($res->check_in_date)->toDateString();
-                $out = Carbon::parse($res->check_out_date)->toDateString();
-                return $res->room_id == $room->id && $dateStr >= $in && $dateStr < $out;
-            });
-
-            if ($booking) {
-                $isFirstDay = (Carbon::parse($booking->check_in_date)->toDateString() === $dateStr);
-                $row[$dateStr] = [
-                    'state'     => $booking->status, // 'checked_in' (vert) ou 'confirmed' (orange)
-                    'client'    => $booking->customer->full_name ?? 'Client',
-                    'dates_txt' => 'Du ' . Carbon::parse($booking->check_in_date)->format('d/m') . ' au ' . Carbon::parse($booking->check_out_date)->format('d/m'),
-                    'is_start'  => $isFirstDay,
-                ];
-            }
-            // Priorité 2 : Vérifier si la chambre est occupée via un check-in direct (carte RFID active)
-            elseif ($room->status === 'occupied' && $roomCard && $dateStr >= $cardIn && $dateStr < $cardOut) {
-                $isFirstDay = ($cardIn === $dateStr);
-                $row[$dateStr] = [
-                    'state'     => 'checked_in', // Affiché en vert comme séjour en cours
-                    'client'    => 'Client sur place',
-                    'dates_txt' => 'Du ' . Carbon::parse($cardIn)->format('d/m') . ' au ' . Carbon::parse($cardOut)->format('d/m'),
-                    'is_start'  => $isFirstDay,
-                ];
-            }
-            // Priorité 3 : Chambre en maintenance ou libre
-            else {
-                $row[$dateStr] = [
-                    'state' => ($room->status === 'maintenance') ? 'maintenance' : 'free',
-                ];
-            }
+        // 1. Déterminer le mois affiché (par défaut le mois en cours)
+        $monthParam = $request->input('month', now()->format('Y-m'));
+        try {
+            $startOfMonth = Carbon::createFromFormat('Y-m', $monthParam)->startOfMonth();
+        } catch (\Exception $e) {
+            $startOfMonth = now()->startOfMonth();
         }
 
-        $rackMatrix[] = [
-            'room'  => $room,
-            'cells' => $row,
-        ];
-    }
+        $endOfMonth = $startOfMonth->copy()->endOfMonth();
+        $prevMonth  = $startOfMonth->copy()->subMonth()->format('Y-m');
+        $nextMonth  = $startOfMonth->copy()->addMonth()->format('Y-m');
 
-    return view('reservations.rack', compact(
-        'startOfMonth',
-        'prevMonth',
-        'nextMonth',
-        'days',
-        'rackMatrix'
-    ));
-}
+        // 2. Générer la liste de tous les jours du mois
+        $days = [];
+        for ($d = 1; $d <= $startOfMonth->daysInMonth; $d++) {
+            $days[] = $startOfMonth->copy()->day($d);
+        }
+
+        // 3. Charger uniquement les chambres de CET hôtel triées par numéro
+        $rooms = Room::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->orderBy('number')
+            ->get();
+
+        // 4a. Charger les réservations (confirmées ou en cours) de CET hôtel qui chevauchent ce mois
+        $reservations = Reservation::with('customer')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->whereIn('status', ['confirmed', 'checked_in'])
+            ->whereDate('check_in_date', '<=', $endOfMonth->toDateString())
+            ->whereDate('check_out_date', '>', $startOfMonth->toDateString())
+            ->get();
+
+        // 4b. Charger les séjours directs actifs des chambres de CET hôtel
+        $roomIds     = $rooms->pluck('id');
+        $activeCards = DB::table('magnetic_cards')
+            ->where('is_active', 1)
+            ->when($hotelId, fn ($q) => $q->whereIn('room_id', $roomIds))
+            ->get();
+
+        // 5. Construire la matrice du Rack (Chambre x Jour)
+        $rackMatrix = [];
+
+        foreach ($rooms as $room) {
+            $row = [];
+
+            // Chercher une éventuelle carte active pour cette chambre (cas d'un check-in direct sans réservation)
+            $roomCard = $activeCards->firstWhere('room_id', $room->id);
+            $cardIn   = $roomCard ? Carbon::parse($roomCard->created_at)->toDateString() : null;
+            $cardOut  = ($roomCard && $roomCard->expires_at)
+                ? Carbon::parse($roomCard->expires_at)->toDateString()
+                : ($roomCard ? Carbon::parse($roomCard->created_at)->addDays($roomCard->duration_days ?? 1)->toDateString() : null);
+
+            foreach ($days as $day) {
+                $dateStr = $day->toDateString();
+
+                // Priorité 1 : Vérifier dans la table des réservations (confirmed ou checked_in)
+                $booking = $reservations->first(function ($res) use ($room, $dateStr) {
+                    $in  = Carbon::parse($res->check_in_date)->toDateString();
+                    $out = Carbon::parse($res->check_out_date)->toDateString();
+                    return $res->room_id == $room->id && $dateStr >= $in && $dateStr < $out;
+                });
+
+                if ($booking) {
+                    $isFirstDay = (Carbon::parse($booking->check_in_date)->toDateString() === $dateStr);
+                    $row[$dateStr] = [
+                        'state'     => $booking->status, // 'checked_in' (vert) ou 'confirmed' (orange)
+                        'client'    => $booking->customer->full_name ?? 'Client',
+                        'dates_txt' => 'Du ' . Carbon::parse($booking->check_in_date)->format('d/m') . ' au ' . Carbon::parse($booking->check_out_date)->format('d/m'),
+                        'is_start'  => $isFirstDay,
+                    ];
+                }
+                // Priorité 2 : Vérifier si la chambre est occupée via un check-in direct (carte RFID active)
+                elseif ($room->status === 'occupied' && $roomCard && $dateStr >= $cardIn && $dateStr < $cardOut) {
+                    $isFirstDay = ($cardIn === $dateStr);
+                    $row[$dateStr] = [
+                        'state'     => 'checked_in',
+                        'client'    => 'Client sur place',
+                        'dates_txt' => 'Du ' . Carbon::parse($cardIn)->format('d/m') . ' au ' . Carbon::parse($cardOut)->format('d/m'),
+                        'is_start'  => $isFirstDay,
+                    ];
+                }
+                // Priorité 3 : Chambre en maintenance ou libre
+                else {
+                    $row[$dateStr] = [
+                        'state' => ($room->status === 'maintenance') ? 'maintenance' : 'free',
+                    ];
+                }
+            }
+
+            $rackMatrix[] = [
+                'room'  => $room,
+                'cells' => $row,
+            ];
+        }
+
+        return view('reservations.rack', compact(
+            'startOfMonth',
+            'prevMonth',
+            'nextMonth',
+            'days',
+            'rackMatrix'
+        ));
+    }
 
 
 

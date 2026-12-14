@@ -1,16 +1,25 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+    @php
+        $activeSetting = $setting ?? $hotelSetting ?? \App\Models\HotelSetting::current();
+        $activeHotelId = $hotelId ?? ($activeSetting->hotel_id ?? 1);
+        $activeHotels  = $hotels ?? \App\Models\Hotel::where('status', 'active')->orderBy('id')->get();
+        $bsCss = asset('assets/bootstrap/css/bootstrap.min.css');
+        $biCss = asset('assets/bootstrap-icons/font/bootstrap-icons.min.css');
+        $bsJs  = asset('assets/bootstrap/js/bootstrap.bundle.min.js');
+    @endphp
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Réservation en Ligne — {{ $hotelSetting?->hotel_name ?? config('hotel.name') }}</title>
+    <title>Réservation en Ligne — {{ $activeSetting->hotel_name ?? config('hotel.name') }}</title>
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-    @php
-        $biCss = 'https://cdn.' . 'jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css';
-    @endphp
-    <link rel="stylesheet" href="{{ $biCss }}" media="print" onload="this.media='all'">
+    @if(!empty($activeSetting->logo))
+        <link rel="icon" type="image/png" href="{{ \Illuminate\Support\Facades\Storage::url($activeSetting->logo) }}">
+    @endif
+
+    <link rel="stylesheet" href="{{ $bsCss }}">
+    <link rel="stylesheet" href="{{ $biCss }}">
 
     <style>
         :root {
@@ -18,6 +27,9 @@
             --hotel-blue: #1e3a8a;
             --hotel-gold: #d97706;
             --hotel-gold-light: #fef3c7;
+        }
+        html {
+            scroll-behavior: smooth;
         }
         body {
             background-color: #f4f6f9;
@@ -84,53 +96,74 @@
 </head>
 <body>
 
-    <!-- Barre de Navigation Vitrine -->
-   <!-- Barre de Navigation Vitrine -->
-       <nav class="navbar navbar-expand-lg navbar-dark navbar-hotel sticky-top py-3 shadow-sm">
-        <div class="container">
-            <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ route('public.booking.index') }}">
-                @if(!empty($hotelSetting?->logo_url))
-                    <img src="{{ $hotelSetting->logo_url }}" alt="Logo" class="rounded-3 bg-white p-1" style="height: 36px; width: 36px; object-fit: contain;">
-                @else
-                    <span class="bg-warning text-dark rounded-3 px-2 py-1"><i class="bi bi-building-fill"></i></span>
+<!-- Barre de Navigation Commerciale Multi-Hôtels -->
+<nav class="navbar navbar-expand-lg navbar-dark navbar-hotel sticky-top py-3 shadow-sm border-bottom border-secondary border-opacity-25">
+    <div class="container">
+        <a class="navbar-brand fw-bold d-flex align-items-center gap-2 text-truncate" style="max-width: 300px;"
+           href="{{ route('public.booking.index', ['hotel' => $activeHotelId]) }}">
+            @if(!empty($activeSetting->logo))
+                <img src="{{ \Illuminate\Support\Facades\Storage::url($activeSetting->logo) }}" alt="Logo {{ $activeSetting->hotel_name }}"
+                     class="rounded-3 bg-white p-1 flex-shrink-0" style="height: 38px; width: 38px; object-fit: contain;">
+            @else
+                <span class="bg-warning text-dark rounded-3 px-2 py-1 flex-shrink-0"><i class="bi bi-building-fill"></i></span>
+            @endif
+            <span class="text-truncate">{{ strtoupper($activeSetting->hotel_name ?? config('hotel.name')) }}</span>
+        </a>
+
+        <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#publicNav"
+                aria-controls="publicNav" aria-expanded="false" aria-label="Menu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="publicNav">
+            <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-2 ms-auto pt-3 pt-lg-0">
+                @if(isset($activeHotels) && $activeHotels->count() > 1)
+                    <form method="GET" action="{{ route('public.booking.index') }}" class="d-flex align-items-center me-lg-1">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-dark text-warning border-warning border-opacity-50 rounded-start-pill">
+                                <i class="bi bi-geo-alt-fill"></i>
+                            </span>
+                            <select name="hotel" onchange="this.form.submit()"
+                                    class="form-select form-select-sm bg-dark text-warning border-warning border-opacity-50 fw-semibold rounded-end-pill pe-4"
+                                    aria-label="Choisir un établissement">
+                                @foreach($activeHotels as $hItem)
+                                    <option value="{{ $hItem->id }}" {{ (int) $activeHotelId === (int) $hItem->id ? 'selected' : '' }}>
+                                        {{ $hItem->name }} ({{ $hItem->city }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </form>
                 @endif
-                <span>{{ strtoupper($hotelSetting?->hotel_name ?? config('hotel.name')) }}</span>
-            </a>
-            <div class="d-flex align-items-center gap-2 ms-auto">
-                <a href="#resultats" class="btn btn-link text-light text-decoration-none btn-sm d-none d-md-inline">Nos Chambres</a>
-                <a href="#galerie" class="btn btn-link text-light text-decoration-none btn-sm d-none d-md-inline">Album & Espaces</a>
-                <a href="#localisation" class="btn btn-link text-light text-decoration-none btn-sm d-none d-md-inline">Accès & Plan</a>
+
+                <a href="#resultats" class="btn btn-link text-light text-decoration-none btn-sm">Nos Chambres</a>
+                <a href="#galerie" class="btn btn-link text-light text-decoration-none btn-sm">Album & Espaces</a>
+                <a href="#localisation" class="btn btn-link text-light text-decoration-none btn-sm">Accès & Plan</a>
+
                 <a href="{{ route('public.booking.manage') }}" class="btn btn-outline-light btn-sm rounded-pill px-3 fw-semibold">
                     <i class="bi bi-ticket-perforated me-1"></i> Ma Réservation
                 </a>
                 <a href="{{ route('login') }}" class="btn btn-outline-warning btn-sm rounded-pill px-3 fw-semibold">
-                    <i class="bi bi-person-badge me-1"></i> Espace Staff
+                    <i class="bi bi-person-lock me-1"></i> Espace Staff
                 </a>
             </div>
         </div>
-    </nav>
+    </div>
+</nav>
 
+<!-- Bannière Hero Commerciale -->
+<section class="hero-resort">
+    <div class="container text-center">
+        <span class="badge gold-badge rounded-pill px-3 py-2 mb-3 fw-semibold">
+            <i class="bi bi-stars me-1"></i> RÉSERVATION DIRECTE • MEILLEUR TARIF GARANTI
+        </span>
+        <h1 class="display-5 fw-bold mb-3">{{ $activeSetting->hotel_name ?? 'Bienvenue dans notre Établissement' }}</h1>
+        <p class="lead text-light opacity-75 mx-auto mb-0" style="max-width: 720px;">
+            {{ $activeSetting->address ?: 'Séjournez dans un cadre raffiné avec restauration gastronomique, espace événements et paiement instantané par Mobile Money.' }}
+        </p>
+    </div>
+</section>
 
-    <!-- Bannière d'Accueil -->
-    <header class="hero-resort">
-        <div class="container text-center">
-            <span class="badge gold-badge rounded-pill px-3 py-2 mb-3 fw-semibold">
-                <i class="bi bi-stars me-1"></i> HOSPITALITÉ & ÉLÉGANCE • {{ strtoupper(config('hotel.city')) }}, {{ strtoupper(config('hotel.country')) }}
-            </span>
-            <h1 class="display-5 fw-bold mb-3">Votre séjour d'exception commence ici</h1>
-            <p class="lead text-light opacity-75 mx-auto mb-4" style="max-width: 680px;">
-                Découvrez nos chambres et suites climatisées, notre restaurant gastronomique, notre piscine extérieure et nos espaces de conférence.
-            </p>
-
-            <!-- Points de réassurance -->
-            <div class="d-flex justify-content-center flex-wrap gap-4 small text-light opacity-90">
-                <span><i class="bi bi-check-circle-fill text-warning me-1"></i> Confirmation immédiate</span>
-                <span><i class="bi bi-wallet2 text-warning me-1"></i> Paiement à l'arrivée ou Mobile Money</span>
-                <span><i class="bi bi-wifi text-warning me-1"></i> Wi-Fi Fibre Haut Débit</span>
-                <span><i class="bi bi-clock-history text-warning me-1"></i> Réception 24h/24</span>
-            </div>
-        </div>
-    </header>
 
     <main class="container pb-5">
 
@@ -170,13 +203,13 @@
             </form>
         </div>
 
-        
-        
-        
+
+
+
         @if(session('error'))
         <div class="alert alert-danger border-0 rounded-4 shadow-sm mb-4">{{ session('error') }}</div>
         @endif
-        
+
         @if($errors->any())
         <div class="alert alert-danger border-0 rounded-4 shadow-sm mb-4">
             <ul class="mb-0">

@@ -14,10 +14,10 @@ class PayrollController extends Controller
      * Synchronise automatiquement les utilisateurs (`users`) et femmes de chambre (`housekeepers`)
      * non encore présents dans l'annuaire RH (`employees`).
      */
-    private function syncExistingStaff(): void
+       private function syncExistingStaff(): void
     {
-        // 1. Importer les comptes `users`
-        $users = DB::table('users')->get();
+        // 1. Importer les comptes `users` rattachés à un hôtel (ignorer le Super-Admin hotel_id = null)
+        $users = DB::table('users')->whereNotNull('hotel_id')->get();
         foreach ($users as $u) {
             $exists = DB::table('employees')->where('user_id', $u->id)->exists();
             if (!$exists) {
@@ -26,6 +26,7 @@ class PayrollController extends Controller
                     $matricule .= '-' . $u->id;
                 }
                 DB::table('employees')->insert([
+                    'hotel_id'    => $u->hotel_id,
                     'matricule'   => $matricule,
                     'full_name'   => $u->name,
                     'position'    => 'Personnel Logiciel',
@@ -40,17 +41,26 @@ class PayrollController extends Controller
             }
         }
 
-        // 2. Importer les femmes de chambre (`housekeepers`)
+        // 2. Importer les femmes de chambre (`housekeepers`) avec leur `hotel_id`
         if (DB::getSchemaBuilder()->hasTable('housekeepers')) {
             $housekeepers = DB::table('housekeepers')->get();
             foreach ($housekeepers as $hk) {
+                $hkHotelId = $hk->hotel_id ?? 1;
                 $exists = DB::table('employees')
-                    ->where('housekeeper_id', $hk->id)
-                    ->orWhere('full_name', $hk->full_name)
+                    ->where('hotel_id', $hkHotelId)
+                    ->where(function ($q) use ($hk) {
+                        $q->where('housekeeper_id', $hk->id)
+                          ->orWhere('full_name', $hk->full_name);
+                    })
                     ->exists();
+
                 if (!$exists) {
                     $matricule = 'EMP-HK' . str_pad((string) $hk->id, 3, '0', STR_PAD_LEFT);
+                    if (DB::table('employees')->where('matricule', $matricule)->exists()) {
+                        $matricule .= '-H' . $hkHotelId;
+                    }
                     DB::table('employees')->insert([
+                        'hotel_id'       => $hkHotelId,
                         'matricule'      => $matricule,
                         'full_name'      => $hk->full_name,
                         'position'       => 'Femme de Chambre',
@@ -73,23 +83,24 @@ class PayrollController extends Controller
             ->get();
 
         foreach ($orphanAdvances as $adv) {
-            $empId = DB::table('employees')->where('user_id', $adv->user_id)->value('id');
-            if ($empId) {
-                DB::table('staff_advances')->where('id', $adv->id)->update(['employee_id' => $empId]);
+            $emp = DB::table('employees')->where('user_id', $adv->user_id)->first();
+            if ($emp) {
+                DB::table('staff_advances')->where('id', $adv->id)->update([
+                    'employee_id' => $emp->id,
+                    'hotel_id'    => $emp->hotel_id,
+                ]);
             }
         }
     }
 
     /**
-     * Tableau de bord RH, Avances sur Salaire & Paie Mensuelle.
-     */
-       /**
      * Tableau de bord RH, Avances sur Salaire & Paie Mensuelle (avec Fiscalité CI configurable).
      */
     public function index(Request $request)
     {
         $this->syncExistingStaff();
 
+        $hotelId       = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
         $taxConfig     = self::getPayrollTaxConfig();
         $selectedMonth = $request->input('month', now()->format('Y-m'));
 
@@ -101,14 +112,16 @@ class PayrollController extends Controller
         }
         $monthEnd = $monthStart->copy()->endOfMonth();
 
-        // 1. Liste complète du personnel actif + avances du mois + estimation nette légale + statut bulletin
+        // 1. Liste complète du personnel actif de CET hôtel + avances du mois + estimation nette légale
         $employees = DB::table('employees')
             ->where('is_active', true)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->orderBy('department')
             ->orderBy('full_name')
             ->get()
-            ->map(function ($emp) use ($selectedMonth, $monthStart, $monthEnd) {
+            ->map(function ($emp) use ($selectedMonth, $monthStart, $monthEnd, $hotelId) {
                 $advancesMonth = (float) DB::table('staff_advances')
+                    ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
                     ->where(function ($q) use ($emp) {
                         $q->where('employee_id', $emp->id);
                         if (!empty($emp->user_id)) {
@@ -123,6 +136,7 @@ class PayrollController extends Controller
                 $payroll = DB::table('payrolls')
                     ->where('employee_id', $emp->id)
                     ->where('period', $selectedMonth)
+                    ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
                     ->first();
 
                 $taxes = self::calculateIvorianTaxes(
@@ -141,10 +155,11 @@ class PayrollController extends Controller
                 return $emp;
             });
 
-        // 2. Dernières avances accordées sur le mois
+        // 2. Dernières avances accordées sur le mois (isolées par hôtel)
         $recentAdvances = DB::table('staff_advances')
             ->leftJoin('employees', 'staff_advances.employee_id', '=', 'employees.id')
             ->leftJoin('users', 'staff_advances.user_id', '=', 'users.id')
+            ->when($hotelId, fn ($q) => $q->where('staff_advances.hotel_id', $hotelId))
             ->whereBetween('staff_advances.advance_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
             ->select(
                 'staff_advances.*',
@@ -156,12 +171,15 @@ class PayrollController extends Controller
             ->orderByDesc('staff_advances.id')
             ->get();
 
-        // 3. Indicateurs clés RH & Paie
+        // 3. Indicateurs clés RH & Paie (isolés par hôtel)
         $stats = [
             'headcount'        => $employees->count(),
             'gross_payroll'    => $employees->sum('base_salary'),
             'monthly_advances' => $employees->sum('monthly_advances'),
-            'paid_net_month'   => (float) DB::table('payrolls')->where('period', $selectedMonth)->sum('net_salary'),
+            'paid_net_month'   => (float) DB::table('payrolls')
+                ->where('period', $selectedMonth)
+                ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+                ->sum('net_salary'),
             'remaining_to_pay' => $employees->whereNull('payroll')->sum('estimated_net'),
         ];
 
@@ -179,8 +197,10 @@ class PayrollController extends Controller
     /**
      * Ajouter un nouvel employé (avec ou sans compte utilisateur logiciel).
      */
-    public function storeEmployee(Request $request)
+       public function storeEmployee(Request $request)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id ?? 1;
+
         $validated = $request->validate([
             'matricule'   => 'nullable|string|max:50|unique:employees,matricule',
             'full_name'   => 'required|string|max:191',
@@ -197,6 +217,7 @@ class PayrollController extends Controller
             : 'EMP-' . str_pad((string) (DB::table('employees')->max('id') + 1), 4, '0', STR_PAD_LEFT);
 
         DB::table('employees')->insert([
+            'hotel_id'    => $hotelId,
             'matricule'   => $matricule,
             'full_name'   => $validated['full_name'],
             'position'    => $validated['position'],
@@ -218,6 +239,8 @@ class PayrollController extends Controller
      */
     public function updateEmployee(Request $request, int $id)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
         $validated = $request->validate([
             'position'    => 'required|string|max:120',
             'department'  => 'required|string|max:120',
@@ -226,14 +249,17 @@ class PayrollController extends Controller
             'base_salary' => 'required|numeric|min:0',
         ]);
 
-        DB::table('employees')->where('id', $id)->update([
-            'position'    => $validated['position'],
-            'department'  => $validated['department'],
-            'phone'       => $validated['phone'] ?? null,
-            'cnps_number' => $validated['cnps_number'] ?? null,
-            'base_salary' => $validated['base_salary'],
-            'updated_at'  => now(),
-        ]);
+        DB::table('employees')
+            ->where('id', $id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->update([
+                'position'    => $validated['position'],
+                'department'  => $validated['department'],
+                'phone'       => $validated['phone'] ?? null,
+                'cnps_number' => $validated['cnps_number'] ?? null,
+                'base_salary' => $validated['base_salary'],
+                'updated_at'  => now(),
+            ]);
 
         return back()->with('success', "Fiche salariale mise à jour avec succès.");
     }
@@ -241,21 +267,32 @@ class PayrollController extends Controller
     /**
      * Octroyer une avance sur salaire à N'IMPORTE QUEL employé (avec bon de sortie automatique en caisse).
      */
-       public function storeAdvance(Request $request)
+    public function storeAdvance(Request $request)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
         $validated = $request->validate([
-            'employee_id'    => 'required|exists:employees,id',
+            'employee_id' => [
+                'required',
+                \Illuminate\Validation\Rule::exists('employees', 'id')->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId)),
+            ],
             'amount'         => 'required|numeric|min:500',
             'advance_date'   => 'required|date',
             'payment_method' => 'required|string|max:50',
             'reason'         => 'nullable|string|max:255',
         ]);
 
-        $employee = DB::table('employees')->where('id', $validated['employee_id'])->first();
+        $employee = DB::table('employees')
+            ->where('id', $validated['employee_id'])
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->firstOrFail();
 
-        DB::transaction(function () use ($validated, $employee) {
+        $targetHotelId = $employee->hotel_id ?? $hotelId ?? 1;
+
+        DB::transaction(function () use ($validated, $employee, $targetHotelId) {
             // 1. Enregistrement de l'avance dans staff_advances
             DB::table('staff_advances')->insert([
+                'hotel_id'       => $targetHotelId,
                 'employee_id'    => $employee->id,
                 'user_id'        => $employee->user_id ?? null,
                 'amount'         => $validated['amount'],
@@ -269,10 +306,14 @@ class PayrollController extends Controller
 
             // 2. Bon de sortie automatique dans expenses
             $datePrefix    = \Carbon\Carbon::parse($validated['advance_date'])->format('Ymd');
-            $countToday    = DB::table('expenses')->whereDate('expense_date', $validated['advance_date'])->count() + 1;
+            $countToday    = DB::table('expenses')
+                ->where('hotel_id', $targetHotelId)
+                ->whereDate('expense_date', $validated['advance_date'])
+                ->count() + 1;
             $voucherNumber = 'DEP-' . $datePrefix . '-' . str_pad((string) $countToday, 3, '0', STR_PAD_LEFT);
 
             DB::table('expenses')->insert([
+                'hotel_id'       => $targetHotelId,
                 'voucher_number' => $voucherNumber,
                 'category'       => 'autre',
                 'description'    => "Avance sur salaire : {$employee->full_name} ({$employee->matricule})" . (!empty($validated['reason']) ? " — {$validated['reason']}" : ''),
@@ -300,8 +341,10 @@ class PayrollController extends Controller
        /**
      * Valider et payer le bulletin de paie mensuel (avec déduction automatique des avances du mois et fiscalité CI).
      */
-    public function paySalary(Request $request, int $employeeId)
+       public function paySalary(Request $request, int $employeeId)
     {
+        $hotelId = Auth::user()?->hotel_id;
+
         $validated = $request->validate([
             'period'           => 'required|date_format:Y-m',
             'fiscal_parts'     => 'nullable|numeric|min:1|max:5',
@@ -315,8 +358,13 @@ class PayrollController extends Controller
             'payment_method'   => 'required|string|max:50',
         ]);
 
-        $employee = DB::table('employees')->where('id', $employeeId)->first();
+        $employee = DB::table('employees')
+            ->where('id', $employeeId)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->first();
         abort_if(!$employee, 404);
+
+        $targetHotelId = $employee->hotel_id ?? $hotelId ?? 1;
 
         $alreadyPaid = DB::table('payrolls')
             ->where('employee_id', $employee->id)
@@ -332,6 +380,7 @@ class PayrollController extends Controller
 
         // Récupérer automatiquement le cumul des avances du mois depuis staff_advances
         $advancesDeducted = (float) DB::table('staff_advances')
+            ->where('hotel_id', $targetHotelId)
             ->where(function ($q) use ($employee) {
                 $q->where('employee_id', $employee->id);
                 if (!empty($employee->user_id)) {
@@ -365,17 +414,21 @@ class PayrollController extends Controller
         $payrollId = DB::transaction(function () use (
             $employee, $validated, $fiscalParts, $baseSalary, $bonuses, $cnpsDeduction,
             $itsDeduction, $otherDeductions, $advancesDeducted, $fdfpEmployer,
-            $cnpsEmployer, $netSalary, $periodLabel
+            $cnpsEmployer, $netSalary, $periodLabel, $targetHotelId
         ) {
             $voucher = null;
 
             // Générer le bon de sortie caisse uniquement pour le reliquat Net à Payer
             if ($netSalary > 0) {
                 $today      = today()->toDateString();
-                $countToday = DB::table('expenses')->whereDate('expense_date', $today)->count() + 1;
-                $voucher    = 'DEP-' . now()->format('Ymd') . '-' . str_pad((string) $countToday, 3, '0', STR_PAD_LEFT);
+                $countToday = DB::table('expenses')
+                    ->where('hotel_id', $targetHotelId)
+                    ->whereDate('expense_date', $today)
+                    ->count() + 1;
+                $voucher = 'DEP-' . now()->format('Ymd') . '-' . str_pad((string) $countToday, 3, '0', STR_PAD_LEFT);
 
                 DB::table('expenses')->insert([
+                    'hotel_id'       => $targetHotelId,
                     'voucher_number' => $voucher,
                     'category'       => 'autre',
                     'description'    => "Solde Salaire ({$periodLabel}) : {$employee->full_name} ({$employee->matricule})",
@@ -394,6 +447,7 @@ class PayrollController extends Controller
             }
 
             return DB::table('payrolls')->insertGetId([
+                'hotel_id'          => $targetHotelId,
                 'employee_id'       => $employee->id,
                 'period'            => $validated['period'],
                 'fiscal_parts'      => $fiscalParts,
@@ -426,9 +480,12 @@ class PayrollController extends Controller
      */
     public function printPayslip(int $id)
     {
+        $hotelId = Auth::user()?->hotel_id;
+
         $payroll = DB::table('payrolls')
             ->join('employees', 'payrolls.employee_id', '=', 'employees.id')
             ->where('payrolls.id', $id)
+            ->when($hotelId, fn ($q) => $q->where('payrolls.hotel_id', $hotelId))
             ->select(
                 'payrolls.*',
                 'employees.matricule',
@@ -447,6 +504,7 @@ class PayrollController extends Controller
 
         return view('hr.payslip_print', compact('payroll', 'periodStart', 'setting'));
     }
+
 
         /**
      * Retourne les paramètres fiscaux et sociaux actifs depuis `hotel_settings`.

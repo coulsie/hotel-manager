@@ -12,10 +12,12 @@ use Illuminate\Support\Facades\DB;
 class CompanyController extends Controller
 {
     /**
+       /**
      * Tableau de bord des Comptes Entreprises (B2B), Remises Négociées & Facturation Mensuelle.
      */
     public function index(Request $request)
     {
+        $hotelId       = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
         $selectedMonth = $request->input('month', now()->format('Y-m'));
         $companyFilter = $request->input('company_id');
 
@@ -27,15 +29,17 @@ class CompanyController extends Controller
         }
         $monthEnd = $monthStart->copy()->endOfMonth();
 
-        // 1. Liste des entreprises avec encours global & solde du mois sélectionné
+        // 1. Liste des entreprises avec encours global & solde du mois sélectionné (isolée par hôtel)
         $companies = DB::table('companies')
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
             ->orderByDesc('is_active')
             ->orderBy('name')
             ->get()
-            ->map(function ($comp) use ($monthStart, $monthEnd) {
+            ->map(function ($comp) use ($monthStart, $monthEnd, $hotelId) {
                 // Encours total non soldé toutes périodes confondues
                 $unpaidTotal = DB::table('reservations')
                     ->where('company_id', $comp->id)
+                    ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
                     ->where('status', '!=', 'cancelled')
                     ->whereNull('corporate_settled_at')
                     ->get();
@@ -47,6 +51,7 @@ class CompanyController extends Controller
                 // Dossiers du mois sélectionné
                 $monthlyRes = DB::table('reservations')
                     ->where('company_id', $comp->id)
+                    ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
                     ->where('status', '!=', 'cancelled')
                     ->whereBetween('check_in_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
                     ->get();
@@ -69,11 +74,12 @@ class CompanyController extends Controller
                 return $comp;
             });
 
-        // 2. Détail chronologique des séjours corporates du mois
+        // 2. Détail chronologique des séjours corporates du mois (isolé par hôtel)
         $staysQuery = DB::table('reservations')
             ->join('companies', 'reservations.company_id', '=', 'companies.id')
             ->join('customers', 'reservations.customer_id', '=', 'customers.id')
             ->join('rooms', 'reservations.room_id', '=', 'rooms.id')
+            ->when($hotelId, fn($q) => $q->where('reservations.hotel_id', $hotelId))
             ->where('reservations.status', '!=', 'cancelled')
             ->whereBetween('reservations.check_in_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
             ->select(
@@ -129,6 +135,7 @@ class CompanyController extends Controller
         ]);
 
         DB::table('companies')->insert([
+            'hotel_id'            => \Illuminate\Support\Facades\Auth::user()?->hotel_id ?? 1,
             'name'                => $validated['name'],
             'tax_id'              => $validated['tax_id'] ?? null,
             'contact_name'        => $validated['contact_name'] ?? null,
@@ -146,17 +153,22 @@ class CompanyController extends Controller
         return back()->with('success', "Compte Entreprise « {$validated['name']} » créé (Remise négociée : {$validated['negotiated_discount']} %).");
     }
 
-    /**
+     /**
      * Régler en 1 clic le relevé mensuel consolidé d'une entreprise et encaisser dans le Grand Livre (`billings`).
      */
     public function settleMonthlyStatement(Request $request, int $id)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
         $validated = $request->validate([
             'month'          => 'required|date_format:Y-m',
             'payment_method' => 'required|string|max:50',
         ]);
 
-        $company = DB::table('companies')->where('id', $id)->first();
+        $company = DB::table('companies')
+            ->where('id', $id)
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
+            ->first();
         abort_if(!$company, 404);
 
         $monthStart = Carbon::createFromFormat('Y-m', $validated['month'])->startOfMonth();
@@ -164,6 +176,7 @@ class CompanyController extends Controller
 
         $unpaidStays = DB::table('reservations')
             ->where('company_id', $company->id)
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
             ->where('status', '!=', 'cancelled')
             ->whereNull('corporate_settled_at')
             ->whereBetween('check_in_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
@@ -179,7 +192,7 @@ class CompanyController extends Controller
         $staysCount  = $unpaidStays->count();
         $periodLabel = $monthStart->translatedFormat('F Y');
 
-        $billing = DB::transaction(function () use ($company, $unpaidStays, $totalDue, $validated) {
+        $billing = DB::transaction(function () use ($company, $unpaidStays, $totalDue, $validated, $hotelId) {
             $rawMethod = mb_strtolower(trim((string) $validated['payment_method']));
             $normalizedMethod = match (true) {
                 str_contains($rawMethod, 'wave')                       => 'wave',
@@ -192,6 +205,7 @@ class CompanyController extends Controller
 
             // 1. Créer le reçu d'encaissement consolidé dans le Grand Livre (`billings`)
             $newBilling = Billing::create([
+                'hotel_id'       => $hotelId ?? 1,
                 'receipt_number' => Billing::generateReceiptNumber(),
                 'room_id'        => $unpaidStays->first()->room_id,
                 'service_type'   => 'room_booking',
@@ -232,7 +246,12 @@ class CompanyController extends Controller
      */
     public function printStatement(Request $request, int $id)
     {
-        $company = DB::table('companies')->where('id', $id)->first();
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+        $company = DB::table('companies')
+            ->where('id', $id)
+            ->when($hotelId, fn($q) => $q->where('hotel_id', $hotelId))
+            ->first();
         abort_if(!$company, 404);
 
         $selectedMonth = $request->input('month', now()->format('Y-m'));
@@ -243,6 +262,7 @@ class CompanyController extends Controller
             ->join('customers', 'reservations.customer_id', '=', 'customers.id')
             ->join('rooms', 'reservations.room_id', '=', 'rooms.id')
             ->where('reservations.company_id', $company->id)
+            ->when($hotelId, fn($q) => $q->where('reservations.hotel_id', $hotelId))
             ->where('reservations.status', '!=', 'cancelled')
             ->whereBetween('reservations.check_in_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
             ->select(
@@ -260,4 +280,5 @@ class CompanyController extends Controller
 
         return view('companies.statement_print', compact('company', 'stays', 'monthStart', 'monthEnd', 'selectedMonth', 'setting'));
     }
+
 }

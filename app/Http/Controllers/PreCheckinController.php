@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Customer;
 use App\Models\HotelSetting;
 use App\Models\Reservation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -16,7 +16,11 @@ class PreCheckinController extends Controller
      */
     public function sendWhatsAppLink(int $reservationId)
     {
-        $reservation = Reservation::with(['customer', 'room'])->findOrFail($reservationId);
+        $hotelId = Auth::user()?->hotel_id;
+
+        $reservation = Reservation::with(['customer', 'room'])
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->findOrFail($reservationId);
 
         if (empty($reservation->pre_checkin_token)) {
             $reservation->pre_checkin_token = Str::random(40);
@@ -24,7 +28,7 @@ class PreCheckinController extends Controller
         }
 
         $link      = route('pre_checkin.show', $reservation->pre_checkin_token);
-        $hotelName = HotelSetting::current()?->hotel_name ?? 'Grand Hôtel Lagune Abidjan';
+        $hotelName = HotelSetting::current()?->hotel_name ?? 'Hotel Manager Resort';
         $guestName = $reservation->customer->full_name;
         $checkIn   = $reservation->check_in_date->format('d/m/Y');
 
@@ -39,13 +43,10 @@ class PreCheckinController extends Controller
             $rawPhone = '225' . $rawPhone;
         }
 
-       
         if (!empty($rawPhone)) {
-            $waUrl = 'https://whatsapp.com' . $rawPhone . '&text=' . urlencode($message);
+            $waUrl = 'https://whatsapp.com' . $rawPhone . '&text=' . rawurlencode($message);
             return redirect()->away($waUrl);
         }
-
-
 
         return back()->with('success', "Lien de pré-check-in généré : {$link}");
     }
@@ -55,11 +56,17 @@ class PreCheckinController extends Controller
      */
     public function show(string $token)
     {
-        $reservation = Reservation::with(['customer', 'room'])
+        $reservation = Reservation::withoutGlobalScope('hotel')
+            ->with([
+                'customer' => fn ($q) => $q->withoutGlobalScope('hotel'),
+                'room'     => fn ($q) => $q->withoutGlobalScope('hotel'),
+            ])
             ->where('pre_checkin_token', $token)
             ->firstOrFail();
 
-        $setting = HotelSetting::current();
+        $setting = HotelSetting::withoutGlobalScope('hotel')
+            ->where('hotel_id', $reservation->hotel_id)
+            ->first() ?? HotelSetting::current();
 
         return view('public.pre_checkin', compact('reservation', 'setting'));
     }
@@ -69,7 +76,11 @@ class PreCheckinController extends Controller
      */
     public function submit(Request $request, string $token)
     {
-        $reservation = Reservation::with(['customer', 'room'])
+        $reservation = Reservation::withoutGlobalScope('hotel')
+            ->with([
+                'customer' => fn ($q) => $q->withoutGlobalScope('hotel'),
+                'room'     => fn ($q) => $q->withoutGlobalScope('hotel'),
+            ])
             ->where('pre_checkin_token', $token)
             ->firstOrFail();
 
@@ -85,7 +96,6 @@ class PreCheckinController extends Controller
             'preferences'            => 'nullable|string|max:500',
             'id_front'               => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
             'id_back'                => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
-
         ]);
 
         DB::transaction(function () use ($request, $validated, $reservation) {

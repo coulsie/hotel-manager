@@ -17,8 +17,12 @@ class ShowController extends Controller
      */
     public function venueIndex()
     {
-        // Récupère toutes les salles avec le nombre de spectacles qui y sont programmés
-        $venues = Show::withCount('events')->get();
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+        $venues = Show::withCount('events')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->get();
+
         return view('admin.shows.venues', compact('venues'));
     }
 
@@ -27,15 +31,23 @@ class ShowController extends Controller
      */
     public function venueStore(Request $request)
     {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id ?? 1;
+
         $request->validate([
-            'title' => 'required|string|max:191|unique:shows,title',
+            'title'          => [
+                'required',
+                'string',
+                'max:191',
+                \Illuminate\Validation\Rule::unique('shows', 'title')->where('hotel_id', $hotelId),
+            ],
             'total_capacity' => 'required|integer|min:1',
-            'description' => 'nullable|string',
+            'description'    => 'nullable|string',
         ]);
 
         Show::create([
-            'title' => $request->title, // Nom de la salle (ex: Salle Opéra)
-            'description' => $request->description ?? 'Espace culturel configuré.', // Histoire / Emplacement
+            'hotel_id'       => $hotelId,
+            'title'          => $request->title,
+            'description'    => $request->description ?? 'Espace culturel configuré.',
             'total_capacity' => $request->total_capacity,
         ]);
 
@@ -47,117 +59,135 @@ class ShowController extends Controller
      */
     public function create()
     {
-        $venues = Show::all(); // Nécessaire pour lier le spectacle à une salle physique
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+        $venues = Show::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))->get();
         return view('admin.shows.create', compact('venues'));
     }
 
     /**
-     * Enregistrer un spectacle (Lié à une salle, prix de ticket optionnel)
+     * Enregistrer une nouvelle salle de spectacle (Infrastructure dans la table 'shows').
      */
-   /**
- * Enregistrer une nouvelle salle de spectacle (Infrastructure dans la table 'shows').
- */
-public function store(Request $request)
-{
-    // 1. Validation des champs propres à la salle physique
-    $validated = $request->validate([
-        'title'          => 'required|string|max:191',
-        'total_capacity' => 'required|integer|min:1',
-        'description'    => 'nullable|string',
-    ]);
+    public function store(Request $request)
+    {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id ?? 1;
 
-    // 2. Insertion de la salle dans la table 'shows'
-    Show::create([
-        'title'          => $validated['title'],
-        'total_capacity' => $validated['total_capacity'],
-        'description'    => $validated['description'],
-    ]);
+        $validated = $request->validate([
+            'title'          => [
+                'required',
+                'string',
+                'max:191',
+                \Illuminate\Validation\Rule::unique('shows', 'title')->where('hotel_id', $hotelId),
+            ],
+            'total_capacity' => 'required|integer|min:1',
+            'description'    => 'nullable|string',
+        ]);
 
-    // 3. Redirection vers la liste des salles (admin.shows.index)
-    return redirect()->route('admin.shows.index')
-        ->with('success', 'La nouvelle salle de spectacle a été ajoutée avec succès !');
-}
+        Show::create([
+            'hotel_id'       => $hotelId,
+            'title'          => $validated['title'],
+            'total_capacity' => $validated['total_capacity'],
+            'description'    => $validated['description'],
+        ]);
+
+        return redirect()->route('admin.shows.index')
+            ->with('success', 'La nouvelle salle de spectacle a été ajoutée avec succès !');
+    }
 
     /**
      * Mettre à jour les informations d'une salle de spectacle existante.
      */
     public function update(Request $request, $id)
     {
-        // 1. Récupération de la salle concernée (table: shows)
-        $venue = Show::findOrFail($id);
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
 
-        // 2. Validation des données reçues depuis la fenêtre modale
+        $venue = Show::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->findOrFail($id);
+
         $validated = $request->validate([
-            'title'          => 'required|string|max:191',
+            'title'          => [
+                'required',
+                'string',
+                'max:191',
+                \Illuminate\Validation\Rule::unique('shows', 'title')
+                    ->where('hotel_id', $venue->hotel_id ?? $hotelId ?? 1)
+                    ->ignore($venue->id),
+            ],
             'total_capacity' => 'required|integer|min:1',
             'description'    => 'nullable|string',
         ]);
 
-        // 3. Mise à jour en base de données
         $venue->update([
             'title'          => $validated['title'],
             'total_capacity' => $validated['total_capacity'],
             'description'    => $validated['description'],
         ]);
 
-        // 4. Redirection vers la liste avec un message de confirmation
         return redirect()->route('admin.shows.index')
             ->with('success', "La salle « {$venue->title} » a été mise à jour avec succès.");
     }
 
-
     /**
      * Afficher le formulaire de réservation de billet pour un spectacle
      */
-
-
     public function showBookingForm()
     {
-        // 1. Récupération des spectacles à venir non archivés avec leurs tickets ET leur salle (venue)
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+        // 1. Récupération des spectacles à venir non archivés de CET hôtel
         $shows = Event::with(['tickets', 'venue'])
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
             ->where('is_archived', false)
             ->where('performance_date', '>', now())
             ->get();
 
-        // 2. Récupération des chambres occupées pour l'imputation sur note
-        $rooms = Room::where('status', 'occupied')->get();
+        // 2. Récupération des chambres occupées de CET hôtel pour l'imputation sur note
+        $rooms = Room::where('status', 'occupied')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->get();
 
-        // 3. Récupération de tous les utilisateurs pour l'association client
-        $users = User::all();
+        // 3. Récupération des utilisateurs de CET hôtel
+        $users = User::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))->get();
 
-        // 4. Envoi unique et propre des variables à la vue Blade
         return view('bookings.shows', compact('shows', 'rooms', 'users'));
     }
 
-
-    /**
-     * Traiter la réservation du billet pour un spectacle donné
-     */
-
-        public function venueCreate()
+    public function venueCreate()
     {
-        return view('admin.shows.create_venue'); // Une vue dédiée à la création de salle
+        return view('admin.shows.create_venue');
     }
-
 
         // Traiter la réservation du billet avec multi-tarifs
     // Traiter la réservation du billet avec multi-tarifs + Encaissement & Ticket QR Code
         // Traiter la réservation multi-billets avec encaissement direct ou imputation chambre
-    public function processShowBooking(Request $request)
+      public function processShowBooking(Request $request)
     {
-        // 1. Validation conditionnelle rigoureuse (multi-catégories)
-        $request->validate([
-            'event_id'         => 'required|exists:events,id',
-            'beneficiary_type' => 'required|string|in:existing,manual',
-            'user_id'          => 'required_if:beneficiary_type,existing|exclude_if:beneficiary_type,manual|nullable|exists:users,id',
-            'customer_name'    => 'required_if:beneficiary_type,manual|exclude_if:beneficiary_type,existing|nullable|string|max:191',
-            'tickets'          => 'required|array',
-            'tickets.*'        => 'nullable|integer|min:0|max:1000',
-            'charge_type'      => 'required|string|in:direct,room',
-            'room_id'          => 'required_if:charge_type,room|nullable|exists:rooms,id',
-            'payment_method'   => 'nullable|string|max:50',
-        ]);
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
 
+        // 1. Validation conditionnelle rigoureuse (multi-catégories, isolée par hôtel)
+        $request->validate([
+            'event_id' => [
+                'required',
+                \Illuminate\Validation\Rule::exists('events', 'id')->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId)),
+            ],
+            'beneficiary_type' => 'required|string|in:existing,manual',
+            'user_id'          => [
+                'required_if:beneficiary_type,existing',
+                'exclude_if:beneficiary_type,manual',
+                'nullable',
+                \Illuminate\Validation\Rule::exists('users', 'id')->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId)),
+            ],
+            'customer_name' => 'required_if:beneficiary_type,manual|exclude_if:beneficiary_type,existing|nullable|string|max:191',
+            'tickets'       => 'required|array',
+            'tickets.*'     => 'nullable|integer|min:0|max:1000',
+            'charge_type'   => 'required|string|in:direct,room',
+            'room_id'       => [
+                'required_if:charge_type,room',
+                'nullable',
+                \Illuminate\Validation\Rule::exists('rooms', 'id')->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId)),
+            ],
+            'payment_method' => 'nullable|string|max:50',
+        ]);
 
         // Filtrer uniquement les catégories avec quantité > 0
         $selectedTickets = array_filter($request->input('tickets', []), fn ($qty) => (int) $qty > 0);
@@ -166,9 +196,13 @@ public function store(Request $request)
             return back()->withErrors(['tickets' => 'Veuillez sélectionner au moins 1 billet.'])->withInput();
         }
 
-        // 2. Récupération du spectacle (Event) et de sa salle physique (Venue)
-        $event = Event::with('venue')->findOrFail($request->event_id);
-        $venue = $event->venue;
+        // 2. Récupération du spectacle (Event) de CET hôtel et de sa salle physique (Venue)
+        $event = Event::with('venue')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->findOrFail($request->event_id);
+
+        $venue         = $event->venue;
+        $targetHotelId = $event->hotel_id ?? $hotelId ?? 1;
 
         // 3. Vérification globale des stocks et calcul du montant total
         $totalAmount   = 0;
@@ -195,8 +229,9 @@ public function store(Request $request)
 
         // 4. Détermination du nom du client bénéficiaire
         $clientName = 'Client Externe';
+        $user       = null;
         if ($request->beneficiary_type === 'existing') {
-            $user = User::find($request->user_id);
+            $user = User::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))->find($request->user_id);
             if ($user) {
                 $clientName = $user->name;
             }
@@ -204,7 +239,7 @@ public function store(Request $request)
             $clientName = $request->customer_name;
         }
 
-               // 5. Transaction SQL sécurisée : décrémente les stocks, crée le reçu comptable et chaque IssuedTicket
+        // 5. Transaction SQL sécurisée : décrémente les stocks, crée le reçu comptable et chaque IssuedTicket
         $seatNumbers = [];
         $billing     = null;
 
@@ -213,12 +248,10 @@ public function store(Request $request)
             : ($request->input('customer_phone') ?: 'Guichet Caisse');
         $clientEmail = $request->beneficiary_type === 'existing' ? ($user->email ?? null) : null;
 
-
-
-
-        \Illuminate\Support\Facades\DB::transaction(function () use ($event, $venue, $request, $selectedTickets, $clientName, $clientPhone, $clientEmail, $totalAmount, $firstTicketId, &$seatNumbers, &$billing) {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($event, $venue, $request, $selectedTickets, $clientName, $clientPhone, $clientEmail, $totalAmount, $firstTicketId, $targetHotelId, &$seatNumbers, &$billing) {
             if ($request->charge_type === 'direct') {
                 $billing = \App\Models\Billing::create([
+                    'hotel_id'        => $targetHotelId,
                     'receipt_number'  => \App\Models\Billing::generateReceiptNumber(),
                     'room_id'         => null,
                     'event_ticket_id' => $firstTicketId,
@@ -229,18 +262,20 @@ public function store(Request $request)
                 ]);
             }
 
-            $ticketCounter = 1;
+            $hasShowBookingHotelId  = \Illuminate\Support\Facades\Schema::hasColumn('show_bookings', 'hotel_id');
+            $hasIssuedTicketHotelId = \Illuminate\Support\Facades\Schema::hasColumn('issued_tickets', 'hotel_id');
+            $ticketCounter          = 1;
 
             foreach ($selectedTickets as $ticketId => $qty) {
-                $qty = (int) $qty;
+                $qty         = (int) $qty;
                 $ticketStock = \App\Models\EventTicket::lockForUpdate()->findOrFail($ticketId);
 
                 for ($i = 0; $i < $qty; $i++) {
                     $ticketStock->decrement('available_seats');
-                    $seat = strtoupper(substr($ticketStock->ticket_type, 0, 1)) . '-' . ($ticketStock->total_capacity - $ticketStock->available_seats);
+                    $seat          = strtoupper(substr($ticketStock->ticket_type, 0, 1)) . '-' . ($ticketStock->total_capacity - $ticketStock->available_seats);
                     $seatNumbers[] = $seat;
 
-                    ShowBooking::create([
+                    $bookingData = [
                         'billing_id'    => $billing?->id,
                         'event_id'      => $event->id,
                         'show_id'       => $venue->id,
@@ -251,28 +286,34 @@ public function store(Request $request)
                         'seat_number'   => $seat,
                         'ticket_type'   => $ticketStock->ticket_type,
                         'amount_paid'   => (float) $ticketStock->price,
-                    ]);
+                    ];
+                    if ($hasShowBookingHotelId) {
+                        $bookingData['hotel_id'] = $targetHotelId;
+                    }
+                    ShowBooking::create($bookingData);
 
                     // Générer le billet individuel scannable (IssuedTicket)
                     if ($billing) {
-                        \App\Models\IssuedTicket::create([
+                        $issuedData = [
                             'billing_id'      => $billing->id,
                             'event_ticket_id' => $ticketStock->id,
                             'ticket_code'     => $billing->receipt_number . '-P' . str_pad($ticketCounter, 2, '0', STR_PAD_LEFT),
                             'holder_name'     => $clientName,
                             'holder_phone'    => $clientPhone,
                             'holder_email'    => $clientEmail,
-                        ]);
+                        ];
+                        if ($hasIssuedTicketHotelId) {
+                            $issuedData['hotel_id'] = $targetHotelId;
+                        }
+                        \App\Models\IssuedTicket::create($issuedData);
                         $ticketCounter++;
                     }
                 }
             }
         });
 
-      $seatsList = implode(', ', $seatNumbers);
+        $seatsList = implode(', ', $seatNumbers);
 
-
-        // 6. Si règlement direct : ouvrir le Grand Livre des Recettes + ouvrir la planche des billets
         // 6. Si règlement direct : archiver en PDF + ouvrir la planche des billets
         if ($billing) {
             try {
@@ -293,7 +334,7 @@ public function store(Request $request)
         // Sinon (imputation sur chambre) : retour au guichet avec message de confirmation
         $formattedPrice = number_format($totalAmount, 0, ',', ' ');
         $msg = "{$totalQuantity} billet(s) émis pour {$clientName} (\"{$event->title}\"). Places : {$seatsList} ({$formattedPrice} F CFA).";
-        $room = Room::find($request->room_id);
+        $room = Room::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))->find($request->room_id);
         if ($room) {
             $msg .= " Frais imputés sur la chambre {$room->number}.";
         }
@@ -302,13 +343,16 @@ public function store(Request $request)
     }
 
 
-public function index()
-{
-    // Récupère toutes les salles de spectacle (table show)
-    $venues = \App\Models\Show::all();
 
-    return view('admin.shows.index', compact('venues'));
-}
+    public function index()
+    {
+        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+
+        // Récupère uniquement les salles de spectacle de CET hôtel (table shows)
+        $venues = \App\Models\Show::when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))->get();
+
+        return view('admin.shows.index', compact('venues'));
+    }
 
     /**
      * Déclenche manuellement l'archivage et la purge des billets expirés selon le réglage de /settings.

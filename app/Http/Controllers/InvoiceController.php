@@ -2,34 +2,47 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Room;
 use App\Models\Order;
+use App\Models\Room;
 use App\Models\ShowBooking;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class InvoiceController extends Controller
 {
     // 1. Liste des chambres occupées avec encours financier
     public function index()
     {
-        $occupiedRooms = Room::where('status', 'occupied')->get();
+        $hotelId = Auth::user()?->hotel_id;
+
+        $occupiedRooms = Room::where('status', 'occupied')
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->get();
+
         return view('billing.index', compact('occupiedRooms'));
     }
 
     // 2. Génération et affichage de la facture détaillée d'une chambre
-    // CORRIGÉ : Ajout du symbole $ devant room pour le typage correct de Laravel (Route Model Binding)
     public function showRoomInvoice(Room $room)
     {
+        $hotelId = Auth::user()?->hotel_id;
+        abort_if($hotelId && (int) $room->hotel_id !== (int) $hotelId, 403);
+
         // Récupérer les commandes du restaurant facturées sur la chambre
-        $orders = Order::where('room_id', $room->id)->with('restaurantTable')->get();
+        $orders = Order::where('room_id', $room->id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->with('restaurantTable')
+            ->get();
 
         // Récupérer les billets de spectacles imputés sur la chambre
-        $showBookings = ShowBooking::where('room_id', $room->id)->with('show')->get();
+        $showBookings = ShowBooking::where('room_id', $room->id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->with('show')
+            ->get();
 
         // Calcul des totaux
-        $roomCost = $room->price_per_night; // Exemple simplifié pour 1 nuitée de test
+        $roomCost        = $room->price_per_night;
         $restaurantTotal = $orders->sum('total_amount');
-        $showsTotal = $showBookings->sum(function($booking) {
+        $showsTotal      = $showBookings->sum(function ($booking) {
             return $booking->show->ticket_price ?? 0;
         });
 
@@ -41,8 +54,14 @@ class InvoiceController extends Controller
     // 3. Historique global de tous les paiements enregistrés dans l'hôtel
     public function paymentsHistory()
     {
-        // Récupérer toutes les ventes payées au comptoir ou imputées
-        $restaurantOrders = Order::with(['restaurantTable', 'room'])->orderBy('created_at', 'desc')->get();
+        $hotelId = Auth::user()?->hotel_id;
+
+        // Récupérer toutes les ventes payées au comptoir ou imputées de CET hôtel
+        $restaurantOrders = Order::with(['restaurantTable', 'room'])
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->orderBy('created_at', 'desc')
+            ->get();
+
         return view('billing.payments', compact('restaurantOrders'));
     }
 }
