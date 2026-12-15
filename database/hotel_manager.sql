@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Hôte : 127.0.0.1:3307
--- Généré le : lun. 14 déc. 2026 à 15:53
+-- Généré le : mar. 15 déc. 2026 à 14:39
 -- Version du serveur : 11.4.9-MariaDB
 -- Version de PHP : 8.3.28
 
@@ -83,7 +83,7 @@ CREATE TABLE IF NOT EXISTS `audit_logs` (
   KEY `audit_logs_action_index` (`action`),
   KEY `audit_logs_module_index` (`module`),
   KEY `audit_logs_hotel_id_index` (`hotel_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `audit_logs`
@@ -113,7 +113,9 @@ INSERT INTO `audit_logs` (`id`, `hotel_id`, `user_id`, `user_name`, `user_role`,
 (21, 1, 1, 'Admin', 'admin', 'MODIFICATION_PERMISSIONS_ROLE', 'Sécurité & RBAC', 'Rôle : receptionniste', '15 permission(s) actives : gerer_activites, gerer_billetterie, gerer_checkin, gerer_conferences, gerer_crm, gerer_depenses, gerer_encours, gerer_menage, gerer_restauration, gerer_services, voir_chambres, voir_dashboard, voir_iot, voir_rack, voir_rapport_z', '127.0.0.1', '2026-12-10 14:14:43', '2026-12-10 14:14:43'),
 (22, 1, 1, 'Admin', 'admin', 'MODIFICATION_PERMISSIONS_ROLE', 'Sécurité & RBAC', 'Rôle : receptionniste', '15 permission(s) actives : gerer_activites, gerer_billetterie, gerer_checkin, gerer_conferences, gerer_crm, gerer_depenses, gerer_encours, gerer_menage, gerer_restauration, gerer_services, voir_chambres, voir_dashboard, voir_iot, voir_rack, voir_rapport_z', '127.0.0.1', '2026-12-10 14:14:54', '2026-12-10 14:14:54'),
 (23, 1, 1, 'Admin', 'admin', 'ENCAISSEMENT_CHAMBRE', 'Facturation', 'Reçu REC-20261212-0001 • Ch. Chambre 102', 'Encaissement de 150 000 F CFA (Mode : cash).', '127.0.0.1', '2026-12-12 22:41:13', '2026-12-12 22:41:13'),
-(24, 1, 1, 'Admin', 'admin', 'ENCAISSEMENT_CHAMBRE', 'Facturation', 'Reçu REC-20261212-0002 • Ch. Chambre 103', 'Encaissement de 90 000 F CFA (Mode : cash).', '127.0.0.1', '2026-12-12 22:41:50', '2026-12-12 22:41:50');
+(24, 1, 1, 'Admin', 'admin', 'ENCAISSEMENT_CHAMBRE', 'Facturation', 'Reçu REC-20261212-0002 • Ch. Chambre 103', 'Encaissement de 90 000 F CFA (Mode : cash).', '127.0.0.1', '2026-12-12 22:41:50', '2026-12-12 22:41:50'),
+(25, 1, 1, 'Admin', 'admin', 'ENCAISSEMENT_CHAMBRE', 'Facturation', 'Reçu REC-20261215-0001 • Ch. Chambre 105', 'Encaissement de 45 000 F CFA (Mode : cash).', '127.0.0.1', '2026-12-15 10:29:23', '2026-12-15 10:29:23'),
+(26, 1, 1, 'Admin', 'admin', 'ENCAISSEMENT_CHAMBRE', 'Facturation', 'Reçu REC-20261215-0002 • Ch. Chambre 109', 'Encaissement de 45 000 F CFA (Mode : cash).', '127.0.0.1', '2026-12-15 10:30:45', '2026-12-15 10:30:45');
 
 -- --------------------------------------------------------
 
@@ -124,7 +126,7 @@ INSERT INTO `audit_logs` (`id`, `hotel_id`, `user_id`, `user_name`, `user_role`,
 DROP TABLE IF EXISTS `billings`;
 CREATE TABLE IF NOT EXISTS `billings` (
   `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `hotel_id` bigint(20) UNSIGNED NOT NULL DEFAULT 1,
+  `hotel_id` bigint(20) UNSIGNED DEFAULT NULL,
   `invoice_id` bigint(20) UNSIGNED DEFAULT NULL,
   `receipt_number` varchar(191) NOT NULL,
   `room_id` bigint(20) UNSIGNED DEFAULT NULL,
@@ -148,7 +150,7 @@ CREATE TABLE IF NOT EXISTS `billings` (
   KEY `idx_billings_status_created_at` (`status`,`created_at`),
   KEY `idx_billings_service_type` (`service_type`),
   KEY `billings_hotel_id_index` (`hotel_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=97 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=104 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `billings`
@@ -247,7 +249,14 @@ INSERT INTO `billings` (`id`, `hotel_id`, `invoice_id`, `receipt_number`, `room_
 (93, 1, NULL, 'REC-20261211-0001', 15, NULL, NULL, NULL, 'room_booking', 100000.00, 'wave', 'completed', '2026-12-11 16:22:12', '2026-12-11 16:22:12'),
 (94, 1, NULL, 'REC-20261211-0002', 5, NULL, NULL, NULL, 'room_booking', 150000.00, 'card', 'completed', '2026-12-11 16:29:31', '2026-12-11 16:29:31'),
 (95, 1, NULL, 'REC-20261212-0001', 2, NULL, NULL, NULL, 'room_booking', 150000.00, 'cash', 'completed', '2026-12-12 22:41:13', '2026-12-12 22:41:13'),
-(96, 1, NULL, 'REC-20261212-0002', 3, NULL, NULL, NULL, 'room_booking', 90000.00, 'cash', 'completed', '2026-12-12 22:41:50', '2026-12-12 22:41:50');
+(96, 1, NULL, 'REC-20261212-0002', 3, NULL, NULL, NULL, 'room_booking', 90000.00, 'cash', 'completed', '2026-12-12 22:41:50', '2026-12-12 22:41:50'),
+(97, 1, NULL, 'REC-20261215-0001', 5, NULL, NULL, NULL, 'room_booking', 45000.00, 'cash', 'completed', '2026-12-15 10:29:23', '2026-12-15 10:29:23'),
+(98, 1, NULL, 'REC-20261215-0002', 9, NULL, NULL, NULL, 'room_booking', 45000.00, 'cash', 'completed', '2026-12-15 10:30:45', '2026-12-15 10:30:45'),
+(99, NULL, 41, 'SUB-20261215-0003', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'completed', '2026-12-15 13:37:50', '2026-12-15 13:37:50'),
+(100, NULL, 42, 'SUB-20261215-0004', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'completed', '2026-12-15 13:37:54', '2026-12-15 13:37:54'),
+(101, NULL, 43, 'SUB-20261215-0005', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'completed', '2026-12-15 13:37:59', '2026-12-15 13:37:59'),
+(102, NULL, 44, 'SUB-20261215-0006', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'completed', '2026-12-15 13:40:09', '2026-12-15 13:40:09'),
+(103, NULL, 45, 'SUB-20261215-0007', NULL, NULL, NULL, NULL, 'saas_subscription', 78000.00, 'wave', 'completed', '2026-12-15 13:40:17', '2026-12-15 13:40:17');
 
 -- --------------------------------------------------------
 
@@ -269,7 +278,7 @@ CREATE TABLE IF NOT EXISTS `cache` (
 --
 
 INSERT INTO `cache` (`key`, `value`, `expiration`) VALUES
-('laravel-cache-spatie.permission.cache', 'a:3:{s:5:\"alias\";a:4:{s:1:\"a\";s:2:\"id\";s:1:\"b\";s:4:\"name\";s:1:\"c\";s:10:\"guard_name\";s:1:\"r\";s:5:\"roles\";}s:11:\"permissions\";a:23:{i:0;a:4:{s:1:\"a\";i:27;s:1:\"b\";s:15:\"voir_audit_logs\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:1;a:4:{s:1:\"a\";i:26;s:1:\"b\";s:15:\"modifier_tarifs\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:2;a:4:{s:1:\"a\";i:25;s:1:\"b\";s:14:\"supprimer_recu\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:3;a:4:{s:1:\"a\";i:5;s:1:\"b\";s:17:\"configurer_salles\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:4;a:4:{s:1:\"a\";i:24;s:1:\"b\";s:17:\"gerer_conferences\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:5;a:4:{s:1:\"a\";i:7;s:1:\"b\";s:14:\"voir_dashboard\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:4:{i:0;i:1;i:1;i:2;i:2;i:3;i:3;i:4;}}i:6;a:4:{s:1:\"a\";i:8;s:1:\"b\";s:13:\"gerer_checkin\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:7;a:4:{s:1:\"a\";i:9;s:1:\"b\";s:8:\"voir_iot\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:8;a:4:{s:1:\"a\";i:10;s:1:\"b\";s:13:\"voir_chambres\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:9;a:4:{s:1:\"a\";i:11;s:1:\"b\";s:12:\"gerer_menage\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:10;a:4:{s:1:\"a\";i:12;s:1:\"b\";s:18:\"gerer_restauration\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:11;a:4:{s:1:\"a\";i:13;s:1:\"b\";s:14:\"gerer_services\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:12;a:4:{s:1:\"a\";i:14;s:1:\"b\";s:13:\"gerer_encours\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:13;a:4:{s:1:\"a\";i:15;s:1:\"b\";s:16:\"voir_grand_livre\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:14;a:4:{s:1:\"a\";i:16;s:1:\"b\";s:14:\"voir_rapport_z\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:15;a:4:{s:1:\"a\";i:17;s:1:\"b\";s:17:\"gerer_billetterie\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:16;a:4:{s:1:\"a\";i:18;s:1:\"b\";s:9:\"voir_rack\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:17;a:4:{s:1:\"a\";i:19;s:1:\"b\";s:15:\"gerer_activites\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:18;a:4:{s:1:\"a\";i:20;s:1:\"b\";s:14:\"gerer_depenses\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:19;a:4:{s:1:\"a\";i:21;s:1:\"b\";s:11:\"gerer_stock\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:20;a:4:{s:1:\"a\";i:22;s:1:\"b\";s:9:\"gerer_crm\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:21;a:4:{s:1:\"a\";i:23;s:1:\"b\";s:8:\"gerer_rh\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:22;a:4:{s:1:\"a\";i:28;s:1:\"b\";s:15:\"scanner_billets\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:5;}}}s:5:\"roles\";a:5:{i:0;a:3:{s:1:\"a\";i:1;s:1:\"b\";s:5:\"admin\";s:1:\"c\";s:3:\"web\";}i:1;a:3:{s:1:\"a\";i:2;s:1:\"b\";s:14:\"receptionniste\";s:1:\"c\";s:3:\"web\";}i:2;a:3:{s:1:\"a\";i:3;s:1:\"b\";s:12:\"restauration\";s:1:\"c\";s:3:\"web\";}i:3;a:3:{s:1:\"a\";i:4;s:1:\"b\";s:11:\"gouvernante\";s:1:\"c\";s:3:\"web\";}i:4;a:3:{s:1:\"a\";i:5;s:1:\"b\";s:10:\"controleur\";s:1:\"c\";s:3:\"web\";}}}', 1797324328);
+('laravel-cache-spatie.permission.cache', 'a:3:{s:5:\"alias\";a:4:{s:1:\"a\";s:2:\"id\";s:1:\"b\";s:4:\"name\";s:1:\"c\";s:10:\"guard_name\";s:1:\"r\";s:5:\"roles\";}s:11:\"permissions\";a:23:{i:0;a:4:{s:1:\"a\";i:27;s:1:\"b\";s:15:\"voir_audit_logs\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:1;a:4:{s:1:\"a\";i:26;s:1:\"b\";s:15:\"modifier_tarifs\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:2;a:4:{s:1:\"a\";i:25;s:1:\"b\";s:14:\"supprimer_recu\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:3;a:4:{s:1:\"a\";i:5;s:1:\"b\";s:17:\"configurer_salles\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:4;a:4:{s:1:\"a\";i:24;s:1:\"b\";s:17:\"gerer_conferences\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:5;a:4:{s:1:\"a\";i:7;s:1:\"b\";s:14:\"voir_dashboard\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:4:{i:0;i:1;i:1;i:2;i:2;i:3;i:3;i:4;}}i:6;a:4:{s:1:\"a\";i:8;s:1:\"b\";s:13:\"gerer_checkin\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:7;a:4:{s:1:\"a\";i:9;s:1:\"b\";s:8:\"voir_iot\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:8;a:4:{s:1:\"a\";i:10;s:1:\"b\";s:13:\"voir_chambres\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:9;a:4:{s:1:\"a\";i:11;s:1:\"b\";s:12:\"gerer_menage\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:10;a:4:{s:1:\"a\";i:12;s:1:\"b\";s:18:\"gerer_restauration\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:11;a:4:{s:1:\"a\";i:13;s:1:\"b\";s:14:\"gerer_services\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:12;a:4:{s:1:\"a\";i:14;s:1:\"b\";s:13:\"gerer_encours\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:13;a:4:{s:1:\"a\";i:15;s:1:\"b\";s:16:\"voir_grand_livre\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:14;a:4:{s:1:\"a\";i:16;s:1:\"b\";s:14:\"voir_rapport_z\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:15;a:4:{s:1:\"a\";i:17;s:1:\"b\";s:17:\"gerer_billetterie\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:16;a:4:{s:1:\"a\";i:18;s:1:\"b\";s:9:\"voir_rack\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:17;a:4:{s:1:\"a\";i:19;s:1:\"b\";s:15:\"gerer_activites\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:18;a:4:{s:1:\"a\";i:20;s:1:\"b\";s:14:\"gerer_depenses\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:19;a:4:{s:1:\"a\";i:21;s:1:\"b\";s:11:\"gerer_stock\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:20;a:4:{s:1:\"a\";i:22;s:1:\"b\";s:9:\"gerer_crm\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:21;a:4:{s:1:\"a\";i:23;s:1:\"b\";s:8:\"gerer_rh\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:22;a:4:{s:1:\"a\";i:28;s:1:\"b\";s:15:\"scanner_billets\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:5;}}}s:5:\"roles\";a:5:{i:0;a:3:{s:1:\"a\";i:1;s:1:\"b\";s:5:\"admin\";s:1:\"c\";s:3:\"web\";}i:1;a:3:{s:1:\"a\";i:2;s:1:\"b\";s:14:\"receptionniste\";s:1:\"c\";s:3:\"web\";}i:2;a:3:{s:1:\"a\";i:3;s:1:\"b\";s:12:\"restauration\";s:1:\"c\";s:3:\"web\";}i:3;a:3:{s:1:\"a\";i:4;s:1:\"b\";s:11:\"gouvernante\";s:1:\"c\";s:3:\"web\";}i:4;a:3:{s:1:\"a\";i:5;s:1:\"b\";s:10:\"controleur\";s:1:\"c\";s:3:\"web\";}}}', 1797422124);
 
 -- --------------------------------------------------------
 
@@ -778,9 +787,9 @@ CREATE TABLE IF NOT EXISTS `hotels` (
 --
 
 INSERT INTO `hotels` (`id`, `name`, `city`, `phone`, `email`, `deployment_mode`, `plan_type`, `monthly_fee`, `max_rooms`, `status`, `expires_at`, `machine_fingerprint`, `license_key`, `created_at`, `updated_at`) VALUES
-(1, 'Grand Hôtel Lagune Abidjan', 'Abidjan', NULL, 'reception@grandhotellagune.ci', 'local', 'lifetime', 0, 50, 'active', NULL, NULL, NULL, '2026-12-12 22:57:04', '2026-12-14 13:46:51'),
-(2, 'Hôtel Assinie Beach', 'Abidjan', NULL, NULL, 'cloud', 'monthly', 78000, 30, 'active', '2027-02-12', '', 'eyJpdiI6IllJTERHRWVURVoxNWpWai9vQ0F1UFE9PSIsInZhbHVlIjoiamtjUDZVeTJnYnR4TjdIbEtJc3Z6MVBiV3RVdDR2ZU83YXNjaVYzVHIyTG81M0RTb2tabzRYWHVxRElSaHRsMEExbjkrRm5xNW9FcjVzK2JDc20xb09HZW41dEhjUzBrQW5HWjVJK1hqeStmT3ZROSsyaHNsa2ZJMy9ucUZWODF5UUVwbjkyUWVESkVJTXFPVDN3akJZOExZS0NkRGtVTE1MWlZra3NlY0xjZktLREJpSFh6NWdZM0owb3JPaXU4emZzK0FsZ0p2MmttWStzMWRYc3Z0SlRLWUovclMxajE3ZmlmclVCUWZvYz0iLCJtYWMiOiJkMGY0NzI1Mjg3NjAyZjllOWQzYzViOTA2YTBkMjM0MTYyNGZkMTA0OTE4YzE0NGUzYjY1MzZjODNlNGQwYzRlIiwidGFnIjoiIn0=', '2026-12-12 23:49:56', '2026-12-14 13:57:59'),
-(3, 'Hotel Wochouon de Tafiré', 'Tafiré', NULL, NULL, 'cloud', 'monthly', 100000, 30, 'active', '2028-02-14', '', 'eyJpdiI6ImhUWjBPTHVvMXR1Skc3eSszdWdiNGc9PSIsInZhbHVlIjoiYlVDZ3VlcDhFTmRZb2xJK3VZUkZKSkllektTbzdrcGdBWGRHTlVNQTJjRnJqOURhc2FTR1dOS3lmQ2FrOU53RWNpYm5VNVhSK3hVaGpVWHphS0kyRTUwdElBSjl0aFk5dlZldk9pZWdYWVQ0WlJXY08zVnZXcjZPTmtwdUh1L3J5ak93VVZWSzdJc2RyTEMycTdlTzRBVG5QTmdEZmVnWGIwSWNnWHRFd1dodXljVlpMNlVPMkttRlc4WGNlS0c4VzJ0QUpOc0dUcEh1SjlDZHRvQ2ZXSmdVdmxTY3pReGpzaE5NUG9JNjhNbz0iLCJtYWMiOiIxZjFiMzlmYjI1ZWE1MzgyZTExMTA4NmVjMDE0MzNiMGIzNTk4MTkxZWZhNjZjZTk3MGRlNTE0ZjRkMWI5YjI0IiwidGFnIjoiIn0=', '2026-12-14 12:58:46', '2026-12-14 14:29:18');
+(1, 'Grand Hôtel Lagune Abidjan', 'Abidjan', NULL, 'reception@grandhotellagune.ci', 'local', 'lifetime', 0, 50, 'active', NULL, NULL, NULL, '2026-12-12 22:57:04', '2026-12-15 12:09:58'),
+(2, 'Hôtel Assinie Beach', 'Abidjan', NULL, NULL, 'cloud', 'monthly', 78000, 30, 'active', '2027-04-12', '', 'eyJpdiI6InNJUWJEOW03MVpkT0xhVmpBR3dSN2c9PSIsInZhbHVlIjoiOFFPRHBtS1VEOVRnZUpnNGNZYTFYWFFRbmMrVzRCYmFBSzYzME1BcWd2eit2RDNnY2tTZ21RQXZmUDcvbzVLakptZnBydjZyNWU2YThldnRxRWQyeHByQStGM2ZiMDQwZnlsaHFXM0pjb1dJY3FJeXBxZ0JCT2VuZk5IeFJhZkZIUFR1Q293NVZBdnlIZnZRT2ZBZ0RlUW5RNS96ZFY3TWNEeWtXZVljdUN4Syt3N0w3SDJ3TXZUR0o3cUZLRmZFK1FWbUdSRDliSTFDSXd0NGtqN2xXSncxZkFXU0RMRVQ3NmUyeFVOTVRNRT0iLCJtYWMiOiJkYThkYTY1YjYwOTYzZmE3YWNjNDFkN2Y2OGI1ZjQxNTFmMjFmZGY4ZjdmY2EzYTBhNTUxYTY2NTk3NTRmMTA5IiwidGFnIjoiIn0=', '2026-12-12 23:49:56', '2026-12-15 13:40:17'),
+(3, 'Hotel Wochouon de Tafiré', 'Tafiré', NULL, NULL, 'cloud', 'monthly', 100000, 30, 'active', '2028-06-14', '', 'eyJpdiI6Ik5vaTBUY1lqMFJBNi9BVTZxd1FkZnc9PSIsInZhbHVlIjoiZDRrWWptb2lrdnlXSVpOUlZEV0d6dUtDdFdoWklwckQwb0gxNjZ0R1hoZGsxYldaUWI5dWpOazlrQUcvVUVKc1JyeE1Rekx6Z0tOc2FJTTcxbTdseXFya21YQzZnM2RGMUJOcEcyUzViZDZmSWtnYURoNnJWQTVWNGs1Sno5eStMZDNzU0dENVo4QVh6OEt4VFg0d3hOQlVuNENCTHZwU1JTcGhHK3dPdy81ZzFXMHdhRmVLRW5TeHFRUVBkVTZlaWtDYjEwbEtWeDdQRHlHVFhXbnExRHNWWW9IK1k2M1NBUVJ6QW5ITmU0UT0iLCJtYWMiOiJmNzBmOWE5ZjIxMzUyYmFlMDhkZTQ0MWE4ZTM1ZDFlNDBlNjI4YzQxZTI4YTU4ODVhMjJhNDY5ZjBkODNmZWIwIiwidGFnIjoiIn0=', '2026-12-14 12:58:46', '2026-12-15 13:40:09');
 
 -- --------------------------------------------------------
 
@@ -831,19 +840,30 @@ CREATE TABLE IF NOT EXISTS `hotel_payments` (
   `period_start` date NOT NULL,
   `period_end` date NOT NULL,
   `notes` text DEFAULT NULL,
+  `invoice_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `fne_reference` varchar(100) DEFAULT NULL,
+  `fne_qr_data` text DEFAULT NULL,
+  `fne_token` text DEFAULT NULL,
+  `fne_status` varchar(30) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `hotel_payments_receipt_number_unique` (`receipt_number`),
   KEY `hotel_payments_hotel_id_index` (`hotel_id`)
-) ENGINE=Aria AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=Aria AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `hotel_payments`
 --
 
-INSERT INTO `hotel_payments` (`id`, `hotel_id`, `receipt_number`, `months_count`, `amount`, `payment_method`, `reference`, `period_start`, `period_end`, `notes`, `created_at`, `updated_at`) VALUES
-(1, 3, 'SUB-20261214-0001', 2, 200000, 'wave', 'n°145', '2027-12-14', '2028-02-14', NULL, '2026-12-14 14:29:18', '2026-12-14 14:29:18');
+INSERT INTO `hotel_payments` (`id`, `hotel_id`, `receipt_number`, `months_count`, `amount`, `payment_method`, `reference`, `period_start`, `period_end`, `notes`, `invoice_id`, `fne_reference`, `fne_qr_data`, `fne_token`, `fne_status`, `created_at`, `updated_at`) VALUES
+(1, 3, 'SUB-20261214-0001', 2, 200000, 'wave', 'n°145', '2027-12-14', '2028-02-14', NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-14 14:29:18', '2026-12-14 14:29:18'),
+(2, 2, 'SUB-20261215-0002', 1, 78000, 'wave', NULL, '2027-02-12', '2027-03-12', NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-15 13:32:38', '2026-12-15 13:32:38'),
+(3, 3, 'SUB-20261215-0003', 1, 100000, 'wave', NULL, '2028-02-14', '2028-03-14', NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-15 13:37:50', '2026-12-15 13:37:50'),
+(4, 3, 'SUB-20261215-0004', 1, 100000, 'wave', NULL, '2028-03-14', '2028-04-14', NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-15 13:37:54', '2026-12-15 13:37:54'),
+(5, 3, 'SUB-20261215-0005', 1, 100000, 'wave', NULL, '2028-04-14', '2028-05-14', NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-15 13:37:59', '2026-12-15 13:37:59'),
+(6, 3, 'SUB-20261215-0006', 1, 100000, 'wave', NULL, '2028-05-14', '2028-06-14', NULL, 44, 'FNE-MOCK-20261215-6HQQJLXW', 'https://dgi.gouv.ci8525329e-a06a-4f22-b44a-91696f0acfe8', NULL, 'certified', '2026-12-15 13:40:09', '2026-12-15 13:40:09'),
+(7, 2, 'SUB-20261215-0007', 1, 78000, 'wave', NULL, '2027-03-12', '2027-04-12', NULL, 45, 'FNE-MOCK-20261215-ICJ0MDXO', 'https://dgi.gouv.cia2ef54c4-a3a9-4f27-a287-8c5304a936b8', NULL, 'certified', '2026-12-15 13:40:17', '2026-12-15 13:40:17');
 
 -- --------------------------------------------------------
 
@@ -854,7 +874,7 @@ INSERT INTO `hotel_payments` (`id`, `hotel_id`, `receipt_number`, `months_count`
 DROP TABLE IF EXISTS `hotel_settings`;
 CREATE TABLE IF NOT EXISTS `hotel_settings` (
   `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `hotel_id` bigint(20) UNSIGNED NOT NULL DEFAULT 1,
+  `hotel_id` bigint(20) UNSIGNED DEFAULT NULL,
   `hotel_name` varchar(255) NOT NULL DEFAULT 'Hotel Manager Resort',
   `address` text DEFAULT NULL,
   `phones` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`phones`)),
@@ -890,7 +910,7 @@ CREATE TABLE IF NOT EXISTS `hotel_settings` (
   `its_brackets` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`its_brackets`)),
   PRIMARY KEY (`id`),
   KEY `hotel_settings_hotel_id_index` (`hotel_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=142 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=MyISAM AUTO_INCREMENT=144 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 --
 -- Déchargement des données de la table `hotel_settings`
@@ -899,7 +919,9 @@ CREATE TABLE IF NOT EXISTS `hotel_settings` (
 INSERT INTO `hotel_settings` (`id`, `hotel_id`, `hotel_name`, `address`, `phones`, `email`, `website`, `logo`, `ncc`, `rccm`, `vat_rate`, `tourist_tax_per_night`, `ticket_retention_days`, `bank_accounts`, `fne_enabled`, `fne_mode`, `fne_api_url`, `fne_api_key`, `fne_point_of_sale`, `payment_gateway_enabled`, `payment_gateway_provider`, `payment_gateway_mode`, `payment_site_id`, `payment_api_key`, `payment_secret_key`, `created_at`, `updated_at`, `cnps_employee_rate`, `cnps_ceiling`, `cnps_employer_retirement_rate`, `cnps_employer_pf_at_rate`, `cnps_pf_at_ceiling`, `fdfp_rate`, `its_ricf_per_part`, `its_brackets`) VALUES
 (1, 1, 'Grand Hôtel Lagune Abidjan', 'Boulevard Lagunaire, Cocody, Abidjan', '[\"\\u2022 +225 0707 58 43 96\",\"+225 05 84 36 58 58\"]', 'reception@grandhotellagune.ci', 'https://grandhotellagune.ci', 'logos/ILUn5Ks18MyFmKcV9dse8HhODXokWym865NiXp8P.jpg', '1948520 K', 'CI-ABJ-2026-B-12345', 18.00, 1500.00, 2, '[{\"bank\":\"NSIA Banque CI\",\"iban\":\"CI93 CI04 2012 3400 5678 9012 34\"},{\"bank\":\"SGBCI\",\"iban\":\"CI93 CI00 8011 1100 2233 4455 66\"}]', 1, 'mock', NULL, NULL, 'CAISSE-01', 1, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-05 00:12:43', '2026-12-14 13:46:51', 6.30, 3375000.00, 7.70, 7.75, 70000.00, 1.20, 11000.00, NULL),
 (124, 1, 'Hotel Wochouon de Tafiré', NULL, '[]', NULL, NULL, 'logos/MHJOsUhpXxmOJlUK4WlpHiB7rPCUNnElYCvgkmgM.jpg', NULL, NULL, 18.00, 0.00, 2, '[]', 1, 'mock', 'http://54.247.95.218', NULL, 'CAISSE-01', 1, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-14 13:13:00', '2026-12-14 13:13:00', 6.30, 3375000.00, 7.70, 7.75, 70000.00, 1.20, 11000.00, NULL),
-(141, 2, 'Hôtel Assinie Beach', NULL, '[]', NULL, NULL, 'logos/bpGHSBFciyoCBPGGao1rNHa9bFPCfeLUeFW8sKrW.jpg', NULL, NULL, 18.00, 0.00, 2, '[]', 0, 'mock', 'http://54.247.95.218', NULL, 'CAISSE-01', 0, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-14 13:57:59', '2026-12-14 13:57:59', 6.30, 3375000.00, 7.70, 7.75, 70000.00, 1.20, 11000.00, NULL);
+(142, 3, 'Hotel Wochouon de Tafiré', 'Tafiré', '[\"\",\"\",\"\"]', NULL, NULL, NULL, NULL, NULL, 18.00, 0.00, 2, '[{\"bank\":\"\",\"iban\":\"\"}]', 0, 'mock', 'http://54.247.95.218', NULL, 'CAISSE-01', 0, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-15 11:58:06', '2026-12-15 11:58:06', 6.30, 3375000.00, 7.70, 7.75, 70000.00, 1.20, 11000.00, NULL),
+(141, 2, 'Hôtel Assinie Beach', NULL, '[]', NULL, NULL, 'logos/bpGHSBFciyoCBPGGao1rNHa9bFPCfeLUeFW8sKrW.jpg', NULL, NULL, 18.00, 0.00, 2, '[]', 0, 'mock', 'http://54.247.95.218', NULL, 'CAISSE-01', 0, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-14 13:57:59', '2026-12-14 13:57:59', 6.30, 3375000.00, 7.70, 7.75, 70000.00, 1.20, 11000.00, NULL),
+(143, NULL, 'HOTEL MANAGER SAAS', 'Plateau, Abidjan, Côte d\'Ivoire', '[]', NULL, NULL, 'logos/PToOg0if664pDn7tLOW0NSe6ShDRfK5Ld1tqyIMz.jpg', NULL, NULL, 18.00, 0.00, 2, '[]', 1, 'mock', 'http://54.247.95.218', NULL, 'CAISSE-SAAS-01', 1, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-15 12:53:41', '2026-12-15 13:36:47', 6.30, 3375000.00, 7.70, 7.75, 70000.00, 1.20, 11000.00, NULL);
 
 -- --------------------------------------------------------
 
@@ -1023,7 +1045,7 @@ CREATE TABLE IF NOT EXISTS `housekeeping_schedules` (
 DROP TABLE IF EXISTS `invoices`;
 CREATE TABLE IF NOT EXISTS `invoices` (
   `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `hotel_id` bigint(20) UNSIGNED NOT NULL DEFAULT 1,
+  `hotel_id` bigint(20) UNSIGNED DEFAULT NULL,
   `invoice_number` varchar(255) NOT NULL,
   `reservation_id` bigint(20) UNSIGNED DEFAULT NULL,
   `user_id` bigint(20) UNSIGNED DEFAULT NULL,
@@ -1062,7 +1084,7 @@ CREATE TABLE IF NOT EXISTS `invoices` (
   KEY `idx_invoices_fne_status` (`fne_status`),
   KEY `idx_invoices_client_ncc` (`client_ncc`(250)),
   KEY `invoices_hotel_id_index` (`hotel_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=39 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=MyISAM AUTO_INCREMENT=46 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 --
 -- Déchargement des données de la table `invoices`
@@ -1106,7 +1128,14 @@ INSERT INTO `invoices` (`id`, `hotel_id`, `invoice_number`, `reservation_id`, `u
 (35, 1, 'FAC-20261212-0973', 21, 1, 'Admin', 'Adama Kamara', NULL, '0105696969', NULL, 'B2C', 124576.27, 22423.73, 3000.00, 150000.00, 'cash', 'certified', 'FNE-MOCK-20261212-EETDZZOF', 'b21522e5-bb27-426b-b7bd-36eef2399a29', 'https://dgi.gouv.cib21522e5-bb27-426b-b7bd-36eef2399a29', NULL, 'CAISSE-01', '2026-12-12 22:40:35', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261212-EETDZZOF\",\"token\":\"b21522e5-bb27-426b-b7bd-36eef2399a29\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.cib21522e5-bb27-426b-b7bd-36eef2399a29\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-12T22:40:35+00:00\"}', NULL, NULL, 0, '2026-12-12 22:40:35', '2026-12-12 22:40:35'),
 (36, 1, 'FAC-20261212-0443', 17, 1, 'Admin', 'Kouadio Seraphin', NULL, '2135999', NULL, 'B2C', 184322.03, 33177.97, 7500.00, 225000.00, 'mobile_money', 'certified', 'FNE-MOCK-20261212-4DIIRIXW', '49324e56-aa63-44a3-bda6-279ce4c10b5e', 'https://dgi.gouv.ci49324e56-aa63-44a3-bda6-279ce4c10b5e', NULL, 'CAISSE-01', '2026-12-12 22:40:43', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261212-4DIIRIXW\",\"token\":\"49324e56-aa63-44a3-bda6-279ce4c10b5e\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci49324e56-aa63-44a3-bda6-279ce4c10b5e\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-12T22:40:43+00:00\"}', NULL, NULL, 0, '2026-12-12 22:40:43', '2026-12-12 22:40:43'),
 (37, 1, 'FAC-20261212-8223', 19, 1, 'Admin', 'Yeo Doulourou', NULL, '0104020607', 'doulourou@gmail.com', 'B2C', 186864.41, 33635.59, 4500.00, 225000.00, 'cash', 'certified', 'FNE-MOCK-20261212-G37RGIVZ', '327f5bc9-a551-48b5-9114-89ffab683319', 'https://dgi.gouv.ci327f5bc9-a551-48b5-9114-89ffab683319', NULL, 'CAISSE-01', '2026-12-12 22:41:57', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261212-G37RGIVZ\",\"token\":\"327f5bc9-a551-48b5-9114-89ffab683319\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci327f5bc9-a551-48b5-9114-89ffab683319\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-12T22:41:57+00:00\"}', NULL, NULL, 0, '2026-12-12 22:41:57', '2026-12-12 22:41:57'),
-(38, 1, 'FAC-20261212-2009', 20, 1, 'Admin', 'Kouassi Jean-Marc', NULL, '07 08 09 10 11', NULL, 'B2C', 73728.81, 13271.19, 3000.00, 90000.00, 'cash', 'certified', 'FNE-MOCK-20261212-9R3DEWKA', '01d7e549-4102-43e6-b0d1-c8c1f463750b', 'https://dgi.gouv.ci01d7e549-4102-43e6-b0d1-c8c1f463750b', NULL, 'CAISSE-01', '2026-12-12 22:42:00', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261212-9R3DEWKA\",\"token\":\"01d7e549-4102-43e6-b0d1-c8c1f463750b\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci01d7e549-4102-43e6-b0d1-c8c1f463750b\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-12T22:42:00+00:00\"}', NULL, NULL, 0, '2026-12-12 22:42:00', '2026-12-12 22:42:00');
+(38, 1, 'FAC-20261212-2009', 20, 1, 'Admin', 'Kouassi Jean-Marc', NULL, '07 08 09 10 11', NULL, 'B2C', 73728.81, 13271.19, 3000.00, 90000.00, 'cash', 'certified', 'FNE-MOCK-20261212-9R3DEWKA', '01d7e549-4102-43e6-b0d1-c8c1f463750b', 'https://dgi.gouv.ci01d7e549-4102-43e6-b0d1-c8c1f463750b', NULL, 'CAISSE-01', '2026-12-12 22:42:00', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261212-9R3DEWKA\",\"token\":\"01d7e549-4102-43e6-b0d1-c8c1f463750b\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci01d7e549-4102-43e6-b0d1-c8c1f463750b\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-12T22:42:00+00:00\"}', NULL, NULL, 0, '2026-12-12 22:42:00', '2026-12-12 22:42:00'),
+(39, 1, 'FAC-20261215-3112', 24, 1, 'Admin', 'KOFFI YAO', NULL, '0708091011', NULL, 'B2C', 36864.41, 6635.59, 1500.00, 45000.00, 'cash', 'certified', 'FNE-MOCK-20261215-RK3UOD7R', '33786f17-4c98-4cc0-b64b-8b0fcd5ab5d3', 'https://dgi.gouv.ci33786f17-4c98-4cc0-b64b-8b0fcd5ab5d3', NULL, 'CAISSE-01', '2026-12-15 10:29:45', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261215-RK3UOD7R\",\"token\":\"33786f17-4c98-4cc0-b64b-8b0fcd5ab5d3\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci33786f17-4c98-4cc0-b64b-8b0fcd5ab5d3\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-15T10:29:45+00:00\"}', NULL, NULL, 0, '2026-12-15 10:29:45', '2026-12-15 10:29:45'),
+(40, 1, 'FAC-20261215-8336', 25, 1, 'Admin', 'KAMAGATé MOUSSA', NULL, '0584365858', 'coulsie@live.fr', 'B2C', 36864.41, 6635.59, 1500.00, 45000.00, 'cash', 'certified', 'FNE-MOCK-20261215-A2TU2UOX', '42a1dce6-c5ca-4e39-a903-69d3770838e1', 'https://dgi.gouv.ci42a1dce6-c5ca-4e39-a903-69d3770838e1', NULL, 'CAISSE-01', '2026-12-15 10:31:03', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261215-A2TU2UOX\",\"token\":\"42a1dce6-c5ca-4e39-a903-69d3770838e1\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci42a1dce6-c5ca-4e39-a903-69d3770838e1\",\"ncc\":\"1948520 K\",\"certified_at\":\"2026-12-15T10:31:03+00:00\"}', NULL, NULL, 0, '2026-12-15 10:31:03', '2026-12-15 10:31:03'),
+(41, 1, 'FAC-20261215-7572', NULL, 8, 'Super Administrateur', 'Hotel Wochouon de Tafiré', NULL, NULL, NULL, 'B2C', 84745.76, 15254.24, 0.00, 100000.00, 'wave', 'certified', 'FNE-MOCK-20261215-MZP3VBKN', '2d505d30-7a79-4808-8dbe-e40164f6c161', 'https://dgi.gouv.ci2d505d30-7a79-4808-8dbe-e40164f6c161', NULL, 'CAISSE-SAAS-01', '2026-12-15 13:37:50', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261215-MZP3VBKN\",\"token\":\"2d505d30-7a79-4808-8dbe-e40164f6c161\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci2d505d30-7a79-4808-8dbe-e40164f6c161\",\"ncc\":\"0000000A\",\"certified_at\":\"2026-12-15T13:37:50+00:00\"}', NULL, NULL, 0, '2026-12-15 13:37:50', '2026-12-15 13:37:50'),
+(42, 1, 'FAC-20261215-4677', NULL, 8, 'Super Administrateur', 'Hotel Wochouon de Tafiré', NULL, NULL, NULL, 'B2C', 84745.76, 15254.24, 0.00, 100000.00, 'wave', 'certified', 'FNE-MOCK-20261215-LQTF1DQW', 'a59a8533-e486-4bef-87d1-f1a995ecb091', 'https://dgi.gouv.cia59a8533-e486-4bef-87d1-f1a995ecb091', NULL, 'CAISSE-SAAS-01', '2026-12-15 13:37:54', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261215-LQTF1DQW\",\"token\":\"a59a8533-e486-4bef-87d1-f1a995ecb091\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.cia59a8533-e486-4bef-87d1-f1a995ecb091\",\"ncc\":\"0000000A\",\"certified_at\":\"2026-12-15T13:37:54+00:00\"}', NULL, NULL, 0, '2026-12-15 13:37:54', '2026-12-15 13:37:54'),
+(43, NULL, 'FAC-20261215-6925', NULL, 8, 'Super Administrateur', 'Hotel Wochouon de Tafiré', NULL, NULL, NULL, 'B2C', 84745.76, 15254.24, 0.00, 100000.00, 'wave', 'certified', 'FNE-MOCK-20261215-WWUILHRV', 'edab2b6e-c467-401b-89eb-2eff8a66a37d', 'https://dgi.gouv.ciedab2b6e-c467-401b-89eb-2eff8a66a37d', NULL, 'CAISSE-SAAS-01', '2026-12-15 13:37:59', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261215-WWUILHRV\",\"token\":\"edab2b6e-c467-401b-89eb-2eff8a66a37d\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ciedab2b6e-c467-401b-89eb-2eff8a66a37d\",\"ncc\":\"0000000A\",\"certified_at\":\"2026-12-15T13:37:59+00:00\"}', NULL, NULL, 0, '2026-12-15 13:37:59', '2026-12-15 13:37:59'),
+(44, NULL, 'FAC-20261215-3303', NULL, 8, 'Super Administrateur', 'Hotel Wochouon de Tafiré', NULL, NULL, NULL, 'B2C', 84745.76, 15254.24, 0.00, 100000.00, 'wave', 'certified', 'FNE-MOCK-20261215-6HQQJLXW', '8525329e-a06a-4f22-b44a-91696f0acfe8', 'https://dgi.gouv.ci8525329e-a06a-4f22-b44a-91696f0acfe8', NULL, 'CAISSE-SAAS-01', '2026-12-15 13:40:09', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261215-6HQQJLXW\",\"token\":\"8525329e-a06a-4f22-b44a-91696f0acfe8\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci8525329e-a06a-4f22-b44a-91696f0acfe8\",\"ncc\":\"0000000A\",\"certified_at\":\"2026-12-15T13:40:09+00:00\"}', NULL, NULL, 0, '2026-12-15 13:40:09', '2026-12-15 13:40:09'),
+(45, NULL, 'FAC-20261215-8759', NULL, 8, 'Super Administrateur', 'Hôtel Assinie Beach', NULL, NULL, NULL, 'B2C', 66101.69, 11898.31, 0.00, 78000.00, 'wave', 'certified', 'FNE-MOCK-20261215-ICJ0MDXO', 'a2ef54c4-a3a9-4f27-a287-8c5304a936b8', 'https://dgi.gouv.cia2ef54c4-a3a9-4f27-a287-8c5304a936b8', NULL, 'CAISSE-SAAS-01', '2026-12-15 13:40:17', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261215-ICJ0MDXO\",\"token\":\"a2ef54c4-a3a9-4f27-a287-8c5304a936b8\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.cia2ef54c4-a3a9-4f27-a287-8c5304a936b8\",\"ncc\":\"0000000A\",\"certified_at\":\"2026-12-15T13:40:17+00:00\"}', NULL, NULL, 0, '2026-12-15 13:40:17', '2026-12-15 13:40:17');
 
 -- --------------------------------------------------------
 
@@ -1129,7 +1158,7 @@ CREATE TABLE IF NOT EXISTS `invoice_items` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `invoice_items_invoice_id_foreign` (`invoice_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=52 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=MyISAM AUTO_INCREMENT=61 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 --
 -- Déchargement des données de la table `invoice_items`
@@ -1186,7 +1215,16 @@ INSERT INTO `invoice_items` (`id`, `invoice_id`, `code`, `description`, `quantit
 (48, 37, 'CH-Chambre 102', 'Hébergement Chambre Chambre 102 - LUXE (3 nuit(s))', 3.00, 62288.14, 0.00, '[\"TVA\"]', 186864.41, '2026-12-12 22:41:57', '2026-12-12 22:41:57'),
 (49, 37, 'TAX-SEJOUR', 'Taxe touristique / de séjour (3 nuit(s))', 3.00, 1500.00, 0.00, '[\"EXO\"]', 4500.00, '2026-12-12 22:41:57', '2026-12-12 22:41:57'),
 (50, 38, 'CH-Chambre 103', 'Hébergement Chambre Chambre 103 - STANDARD (2 nuit(s))', 2.00, 36864.41, 0.00, '[\"TVA\"]', 73728.81, '2026-12-12 22:42:00', '2026-12-12 22:42:00'),
-(51, 38, 'TAX-SEJOUR', 'Taxe touristique / de séjour (2 nuit(s))', 2.00, 1500.00, 0.00, '[\"EXO\"]', 3000.00, '2026-12-12 22:42:00', '2026-12-12 22:42:00');
+(51, 38, 'TAX-SEJOUR', 'Taxe touristique / de séjour (2 nuit(s))', 2.00, 1500.00, 0.00, '[\"EXO\"]', 3000.00, '2026-12-12 22:42:00', '2026-12-12 22:42:00'),
+(52, 39, 'CH-Chambre 105', 'Hébergement Chambre Chambre 105 - STANDARD (1 nuit(s))', 1.00, 36864.41, 0.00, '[\"TVA\"]', 36864.41, '2026-12-15 10:29:45', '2026-12-15 10:29:45'),
+(53, 39, 'TAX-SEJOUR', 'Taxe touristique / de séjour (1 nuit(s))', 1.00, 1500.00, 0.00, '[\"EXO\"]', 1500.00, '2026-12-15 10:29:45', '2026-12-15 10:29:45'),
+(54, 40, 'CH-Chambre 109', 'Hébergement Chambre Chambre 109 - STANDARD (1 nuit(s))', 1.00, 36864.41, 0.00, '[\"TVA\"]', 36864.41, '2026-12-15 10:31:03', '2026-12-15 10:31:03'),
+(55, 40, 'TAX-SEJOUR', 'Taxe touristique / de séjour (1 nuit(s))', 1.00, 1500.00, 0.00, '[\"EXO\"]', 1500.00, '2026-12-15 10:31:03', '2026-12-15 10:31:03'),
+(56, 41, 'SAAS_SUBSCRIPTION', 'Abonnement Logiciel Hotel Manager (1 mois : 14/02/2028 au 14/03/2028)', 1.00, 84745.76, 0.00, '[\"TVA\"]', 84745.76, '2026-12-15 13:37:50', '2026-12-15 13:37:50'),
+(57, 42, 'SAAS_SUBSCRIPTION', 'Abonnement Logiciel Hotel Manager (1 mois : 14/03/2028 au 14/04/2028)', 1.00, 84745.76, 0.00, '[\"TVA\"]', 84745.76, '2026-12-15 13:37:54', '2026-12-15 13:37:54'),
+(58, 43, 'SAAS_SUBSCRIPTION', 'Abonnement Logiciel Hotel Manager (1 mois : 14/04/2028 au 14/05/2028)', 1.00, 84745.76, 0.00, '[\"TVA\"]', 84745.76, '2026-12-15 13:37:59', '2026-12-15 13:37:59'),
+(59, 44, 'SAAS_SUBSCRIPTION', 'Abonnement Logiciel Hotel Manager (1 mois : 14/05/2028 au 14/06/2028)', 1.00, 84745.76, 0.00, '[\"TVA\"]', 84745.76, '2026-12-15 13:40:09', '2026-12-15 13:40:09'),
+(60, 45, 'SAAS_SUBSCRIPTION', 'Abonnement Logiciel Hotel Manager (1 mois : 12/03/2027 au 12/04/2027)', 1.00, 66101.69, 0.00, '[\"TVA\"]', 66101.69, '2026-12-15 13:40:17', '2026-12-15 13:40:17');
 
 -- --------------------------------------------------------
 
@@ -1678,7 +1716,7 @@ CREATE TABLE IF NOT EXISTS `migrations` (
   `migration` varchar(191) NOT NULL,
   `batch` int(11) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=84 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=86 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `migrations`
@@ -1766,7 +1804,9 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES
 (80, '2026_12_14_112331_add_hotel_id_to_hr_and_payroll_tables', 61),
 (81, '2026_12_14_113653_add_hotel_id_to_gallery_and_audit_tables', 62),
 (82, '2026_12_14_115106_add_hotel_id_to_service_catalogs_table', 63),
-(83, '2026_12_14_140202_create_hotel_payments_table', 64);
+(83, '2026_12_14_140202_create_hotel_payments_table', 64),
+(84, '2026_12_15_121220_add_fne_columns_to_hotel_payments_table', 65),
+(85, '2026_12_15_125301_make_hotel_id_nullable_in_hotel_settings_table', 66);
 
 -- --------------------------------------------------------
 
@@ -2247,8 +2287,8 @@ INSERT INTO `reservations` (`id`, `hotel_id`, `customer_id`, `room_id`, `company
 (21, 1, 42, 4, 1, NULL, '2026-12-09', '2026-12-11', 2, 135000.00, 135000.00, 'completed', NULL, NULL, NULL, '2026-12-09 11:33:11', 89, NULL, 'Londre', 'Abidjan', NULL, '2026-12-09 11:30:29', '2026-12-12 22:40:35'),
 (22, 1, 43, 15, NULL, NULL, '2026-12-17', '2026-12-21', 4, 415000.00, 100000.00, 'confirmed', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Abidjan', NULL, '2026-12-11 16:22:12', '2026-12-11 16:22:12'),
 (23, 1, 44, 5, NULL, 1, '2026-12-17', '2026-12-22', 5, 231750.00, 150000.00, 'confirmed', '1r1OuXVfuhuCSCF2R6wESZen13viM1ItvF3rGCNc', '2026-12-12 10:54:50', NULL, NULL, NULL, NULL, NULL, 'Abidjan', NULL, '2026-12-11 16:29:31', '2026-12-12 10:20:07'),
-(24, 1, 45, 5, NULL, NULL, '2026-12-13', '2026-12-14', 1, 45000.00, 0.00, 'checked_in', '6ilkmwds5UC9YoXBtfB07xHP3ywFascDhCZpTuKs', '2026-12-12 12:04:35', '14:00', NULL, NULL, NULL, 'Divo', 'Abidjan', NULL, '2026-12-12 09:54:25', '2026-12-12 12:04:35'),
-(25, 1, 46, 9, NULL, NULL, '2026-12-13', '2026-12-14', 1, 45000.00, 0.00, 'confirmed', 'uk9CsAp0Wh5yisKjOWFzHEGBZsCWFy97oDDcqGOF', '2026-12-12 13:08:48', '14:00', NULL, NULL, NULL, 'Sassandra', 'Abidjan', '16h30\nRèglement prévu à l\'arrivée (Site Web)', '2026-12-12 13:07:46', '2026-12-12 13:08:48');
+(24, 1, 45, 5, NULL, NULL, '2026-12-13', '2026-12-14', 1, 45000.00, 0.00, 'completed', '6ilkmwds5UC9YoXBtfB07xHP3ywFascDhCZpTuKs', '2026-12-12 12:04:35', '14:00', NULL, NULL, NULL, 'Divo', 'Abidjan', NULL, '2026-12-12 09:54:25', '2026-12-15 10:29:45'),
+(25, 1, 46, 9, NULL, NULL, '2026-12-13', '2026-12-14', 1, 45000.00, 0.00, 'completed', 'uk9CsAp0Wh5yisKjOWFzHEGBZsCWFy97oDDcqGOF', '2026-12-12 13:08:48', '14:00', NULL, NULL, NULL, 'Sassandra', 'Abidjan', '16h30\nRèglement prévu à l\'arrivée (Site Web)', '2026-12-12 13:07:46', '2026-12-15 10:31:03');
 
 -- --------------------------------------------------------
 
@@ -2423,11 +2463,11 @@ INSERT INTO `rooms` (`id`, `hotel_id`, `number`, `type`, `status`, `ac_power_sta
 (2, 1, 'Chambre 102', 'Luxe', 'available', 'off', 28, NULL, 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-12 22:42:59'),
 (3, 1, 'Chambre 103', 'Standard', 'available', 'off', 28, NULL, 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-12 22:43:01'),
 (4, 1, 'Chambre 104', 'Luxe', 'available', 'off', 28, NULL, 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-12 22:43:03'),
-(5, 1, 'Chambre 105', 'Standard', 'occupied', 'on', 21, NULL, 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-12 11:04:50'),
+(5, 1, 'Chambre 105', 'Standard', 'cleaning', 'eco', 26, NULL, 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-15 10:29:45'),
 (6, 1, 'Chambre 106', 'Luxe', 'available', 'off', 28, NULL, 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-12 22:43:08'),
 (7, 1, 'Chambre 107', 'Standard', 'available', 'eco', 26, NULL, 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-12 11:14:22'),
 (8, 1, 'Chambre 108', 'Luxe', 'available', 'off', 28, NULL, 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-12 11:04:50'),
-(9, 1, 'Chambre 109', 'Standard', 'available', 'off', 28, NULL, 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-12 22:43:14'),
+(9, 1, 'Chambre 109', 'Standard', 'cleaning', 'eco', 26, NULL, 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-15 10:31:03'),
 (10, 1, 'Chambre 110', 'Luxe', 'available', 'off', 28, NULL, 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-12 22:43:20'),
 (11, 1, 'Chambre 111', 'Suite Junior', 'available', 'off', 28, NULL, 25000.00, 5000.00, 1, 'rooms/suite-junior.jpg', '2026-11-13 08:56:51', '2026-12-12 11:04:50'),
 (12, 1, 'Chambre 112', 'Standard', 'available', 'off', 28, NULL, 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-11-13 08:57:16', '2026-12-12 11:04:50'),
@@ -2556,7 +2596,7 @@ CREATE TABLE IF NOT EXISTS `sessions` (
 --
 
 INSERT INTO `sessions` (`id`, `user_id`, `ip_address`, `user_agent`, `payload`, `last_activity`) VALUES
-('VPUl3Fl2zC15W9Jz5t6lWf2zKd418KMIGnLjtPBL', 1, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiI3SldQU0dZdUhYZUViQ1RPaDZicVB0OHZTQlc3QTVhenpxcW9qZURQIiwiX2ZsYXNoIjp7Im5ldyI6W10sIm9sZCI6W119LCJfcHJldmlvdXMiOnsidXJsIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDBcL3Jlc2VydmVyIiwicm91dGUiOiJwdWJsaWMuYm9va2luZy5pbmRleCJ9LCJsb2dpbl93ZWJfNTliYTM2YWRkYzJiMmY5NDAxNTgwZjAxNGM3ZjU4ZWE0ZTMwOTg5ZCI6MSwicGFzc3dvcmRfaGFzaF93ZWIiOiJmZjA4ODdiYjMyMWExNjliOWE5NTc5MjVhOWU5NGQzMzBkYTMxM2QxYzJiMzUyNTE5ZmZlOTI5OGFjMTc2ZWNkIn0=', 1797263361);
+('Euj09b7kly30ADkQ9ppA8umz8CEgy6clNlmwIXG5', 8, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiJaNnlJVUw0ZTBJQ3VncEZGUjFRemlNckJTT1p5VzdxNUMxdHdnSUM1IiwiX2ZsYXNoIjp7Im5ldyI6W10sIm9sZCI6W119LCJfcHJldmlvdXMiOnsidXJsIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDBcL3N1cGVyYWRtaW5cL2hvdGVscyIsInJvdXRlIjoic3VwZXJhZG1pbi5ob3RlbHMuaW5kZXgifSwibG9naW5fd2ViXzU5YmEzNmFkZGMyYjJmOTQwMTU4MGYwMTRjN2Y1OGVhNGUzMDk4OWQiOjgsInBhc3N3b3JkX2hhc2hfd2ViIjoiODcxM2I4MmI3Y2YyNmRkMGRlZmVlZWViM2NhNWZmYzMwZTdkYjZlMGE4N2JiZWE0ZDFmY2IwZTBiNmI5NmYxNyJ9', 1797344377);
 
 -- --------------------------------------------------------
 
@@ -3525,20 +3565,21 @@ CREATE TABLE IF NOT EXISTS `users` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `users_email_unique` (`email`),
   UNIQUE KEY `users_matricule_unique` (`matricule`)
-) ENGINE=MyISAM AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `users`
 --
 
 INSERT INTO `users` (`id`, `hotel_id`, `matricule`, `name`, `email`, `email_verified_at`, `password`, `must_change_password`, `password_reset_requested`, `remember_token`, `created_at`, `updated_at`) VALUES
-(1, NULL, NULL, 'Admin', 'admin@hotel.com', NULL, '$2y$12$htvzO0U02arS0zHdgZ/8v.QklB7jL6ulIVwMgTH.LTVtq0G5nBXC2', 0, 0, 'Zgav7RibqMG4F9BrnT3z7z7qc6rTMd8Kr2HL5pqSEXXmKJYZj64gtcQbHPvV', '2026-10-31 09:07:47', '2026-12-14 12:44:25'),
+(1, NULL, NULL, 'Admin', 'admin@hotel.com', NULL, '$2y$12$htvzO0U02arS0zHdgZ/8v.QklB7jL6ulIVwMgTH.LTVtq0G5nBXC2', 0, 0, 'b9VFZx2xLJW0AW9mCYJUZmJ9KjFcYEkv5xhWZB8QLYkGSmQ3WsuSC0rx1TsT', '2026-10-31 09:07:47', '2026-12-14 12:44:25'),
 (2, 1, NULL, 'Koné Nafata', 'nafie@gmail.com', NULL, '$2y$12$XM05cWyuEEjPsHuUVGrS9ucrDRHDAP3GuoH2MkreRMsAgcZoe2z/W', 0, 0, NULL, '2026-11-09 11:18:06', '2026-12-10 14:20:30'),
 (3, 1, NULL, 'Coulibaly Youssef', 'youssef@yahoo.fr', NULL, '$2y$12$O5ng2kcBQvkdgGkdaYdKAeIQtUxduugJva2GLNnv7SL1Msd9ofAbW', 0, 0, NULL, '2026-11-17 09:23:23', '2026-12-10 14:20:30'),
 (4, 1, NULL, 'Doumbia Awa', 'coulsie@live.fr', NULL, '$2y$12$6jPNOAPvb7AFnIDQPdHiWOYHTZYxUMuMbvFetu3pq77OGI2xrA9Me', 0, 0, NULL, '2026-12-10 13:50:23', '2026-12-10 14:20:30'),
 (5, 1, '287688C', 'COULIBALY SIE YACOUBA', 'coulsie@gmail.com', NULL, '$2y$12$fQVReBRpqIq9M2vRr.M6S.MR6POz.FZ6bVZbQTPj.PYcDjQHoWHGe', 0, 0, NULL, '2026-12-10 15:25:50', '2026-12-11 09:44:31'),
 (6, 2, 'ASS01', 'adminAssinie', 'assinie@hotel.ci', NULL, '$2y$12$nScJjdo3cWt37lklr82Hwe0X/oMo/0oXITujh7/uQQVBV4Axb1N4G', 0, 0, NULL, '2026-12-12 23:49:57', '2026-12-13 00:15:41'),
-(7, 3, '287688D', 'Coulibaly Abou Gozana', 'yacouba.coulibaly@dgi.gouv.ci', NULL, '$2y$12$9TWcxjvkkxyxjSnmaSeun.Ym4m5W/7AKsmGsO0bEoVclCDtbetwva', 0, 0, NULL, '2026-12-14 12:58:46', '2026-12-14 13:12:19');
+(7, 3, '287688D', 'Coulibaly Abou Gozana', 'yacouba.coulibaly@dgi.gouv.ci', NULL, '$2y$12$9TWcxjvkkxyxjSnmaSeun.Ym4m5W/7AKsmGsO0bEoVclCDtbetwva', 0, 0, NULL, '2026-12-14 12:58:46', '2026-12-14 13:12:19'),
+(8, NULL, 'SADMIN01', 'Super Administrateur', 'superadmin@hotel.ci', NULL, '$2y$12$wqiKyI3kQp2bzCwpT.WSKeVXOK0f.gEQV8nZmcivM8pEAyVkf5DpW', 0, 0, NULL, '2026-12-15 12:58:48', '2026-12-15 12:58:48');
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
