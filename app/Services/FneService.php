@@ -18,6 +18,7 @@ class FneService
     public function __construct()
     {
         $this->settings = HotelSetting::current();
+        
     }
 
     /**
@@ -285,7 +286,10 @@ class FneService
             return $this->certifyInvoice($billing->invoice);
         }
 
-        $vatRate    = (float) ($this->settings->vat_rate ?? 18);
+      
+        $this->settings = HotelSetting::current();
+        $vatRate        = (float) ($this->settings->vat_rate ?? 18);
+
         $vatDivider = 1 + ($vatRate / 100);
         $taxCodes   = $vatRate > 0 ? ['TVA'] : ['EXO'];
 
@@ -316,7 +320,7 @@ class FneService
             $description,
             $taxCodes
         ) {
-                        $invoice = Invoice::create([
+            $invoice = Invoice::create([
                 'invoice_number' => 'FAC-' . now()->format('Ymd') . '-' . str_pad((string) random_int(1, 9999), 4, '0', STR_PAD_LEFT),
                 'user_id'        => Auth::id(),
                 'cashier_name'   => Auth::user()?->name ?? 'Caisse',
@@ -351,5 +355,6 @@ class FneService
         return $this->certifyInvoice($invoice);
     }
 
+ 
 
 }

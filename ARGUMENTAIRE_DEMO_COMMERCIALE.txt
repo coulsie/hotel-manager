@@ -1,0 +1,33 @@
+================================================================================
+SCENARIO DE DEMONSTRATION COMMERCIALE (10 MINUTES) - HOTEL MANAGER
+================================================================================
+
+PREPARATION (2 MIN AVANT LE RDV) :
+- Onglet 1 : Vitrine publique de reservation (/)
+- Onglet 2 : Rack Hotelier (/reservations/rack)
+- Onglet 3 : Tableau de Bord Direction (/dashboard)
+- Smartphone connecte au meme Wi-Fi pret pour montrer l'acces mobile.
+
+1. [0:00 - 2:00] VITRINE & RESERVATION DIRECTE (ZERO COMMISSION)
+   Action   : Simuler une reservation en ligne + paiement Wave / Orange Money.
+   Argument : "Vos clients reservent en direct sans les 15 a 20% de commission
+              des plateformes etrangeres."
+
+2. [2:00 - 4:00] RACK HOTELIER, CHECK-IN & LIVRE DE POLICE
+   Action   : Montrer le planning visuel et valider une arrivee client.
+   Argument : "Zero double reservation et registre de police genere en 1 clic."
+
+3. [4:00 - 6:00] RESTAURANT, BAR & CONTROLE DES STOCKS
+   Action   : Imputer une consommation restaurant sur une chambre.
+   Argument : "Note unique au depart du client et deduction automatique des
+              stocks pour stopper le coulage."
+
+4. [6:00 - 8:00] CONFORMITE FISCALE FNE (DGI COTE D'IVOIRE) & RAPPORT Z
+   Action   : Editer une facture normalisee FNE avec QR Code + cloture caisse.
+   Argument : "100% conforme a la DGI sans logiciel tiers ni boitier externe."
+
+5. [8:00 - 10:00] PILOTAGE MOBILE & CONTINUITE HORS-LIGNE (WI-FI LOCAL)
+   Action   : Montrer le CA du jour sur smartphone et expliquer le mode Wi-Fi.
+   Argument : "Meme en cas de coupure Internet, tout l'hotel continue de
+              facturer et d'encaisser sans interruption."
+================================================================================

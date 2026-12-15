@@ -139,12 +139,29 @@
                     <td class="text-end fw-bold text-success">{{ number_format((float) $payment->amount, 0, ',', ' ') }} F CFA</td>
                 </tr>
             </tbody>
+                        @php
+                $vatRate    = (float) ($editor->vat_rate ?? 0);
+                $totalTtc   = (float) $payment->amount;
+                $subtotalHt = $vatRate > 0 ? round($totalTtc / (1 + ($vatRate / 100)), 0) : $totalTtc;
+                $taxAmount  = $totalTtc - $subtotalHt;
+            @endphp
             <tfoot>
+                @if($vatRate > 0)
+                    <tr>
+                        <th colspan="3" class="text-end text-muted fw-semibold">Total Hors Taxes (HT)</th>
+                        <th class="text-end fw-semibold">{{ number_format($subtotalHt, 0, ',', ' ') }} F CFA</th>
+                    </tr>
+                    <tr>
+                        <th colspan="3" class="text-end text-muted fw-semibold">TVA ({{ rtrim(rtrim(number_format($vatRate, 2, ',', ' '), '0'), ',') }} %)</th>
+                        <th class="text-end fw-semibold">{{ number_format($taxAmount, 0, ',', ' ') }} F CFA</th>
+                    </tr>
+                @endif
                 <tr class="table-light">
-                    <th colspan="3" class="text-end text-uppercase">Total Net Encaissé</th>
-                    <th class="text-end fs-5 text-primary">{{ number_format((float) $payment->amount, 0, ',', ' ') }} F CFA</th>
+                    <th colspan="3" class="text-end text-uppercase">Total Net Encaissé (TTC)</th>
+                    <th class="text-end fs-5 text-primary">{{ number_format($totalTtc, 0, ',', ' ') }} F CFA</th>
                 </tr>
             </tfoot>
+
         </table>
 
         @if(!empty($payment->notes))

@@ -115,24 +115,30 @@
             </tbody>
         </table>
 
-        <div class="row justify-content-end mb-4">
-            <div class="col-sm-6">
-                <table class="table table-sm table-bordered mb-0">
-                    <tr>
-                        <td class="bg-light fw-semibold">Total Hors Taxes (HT)</td>
-                        <td class="text-end fw-bold">{{ number_format((float) $invoice->subtotal_ht, 0, ',', ' ') }} F CFA</td>
-                    </tr>
-                    <tr>
-                        <td class="bg-light fw-semibold">TVA ({{ number_format((float) ($editor->vat_rate ?? 18), 0) }} %)</td>
-                        <td class="text-end fw-bold">{{ number_format((float) $invoice->tax_amount, 0, ',', ' ') }} F CFA</td>
-                    </tr>
-                    <tr class="table-success">
-                        <td class="fw-bold text-uppercase">Total Net à Payer (TTC)</td>
-                        <td class="text-end fw-bold fs-5 text-success">{{ number_format((float) $invoice->total_ttc, 0, ',', ' ') }} F CFA</td>
-                    </tr>
-                </table>
-            </div>
-        </div>
+              <div class="row justify-content-end mb-4">
+                    <div class="col-sm-6">
+                        @php
+                            $effectiveVatRate = (float) ($editor->vat_rate ?? 0);
+                            if ($effectiveVatRate <= 0 && (float) $invoice->subtotal_ht > 0 && (float) $invoice->tax_amount > 0) {
+                                $effectiveVatRate = round(((float) $invoice->tax_amount / (float) $invoice->subtotal_ht) * 100, 2);
+                            }
+                        @endphp
+                        <table class="table table-sm table-bordered mb-0">
+                            <tr>
+                                <td class="bg-light fw-semibold">Total Hors Taxes (HT)</td>
+                                <td class="text-end fw-bold">{{ number_format((float) $invoice->subtotal_ht, 0, ',', ' ') }} F CFA</td>
+                            </tr>
+                            <tr>
+                                <td class="bg-light fw-semibold">TVA ({{ rtrim(rtrim(number_format($effectiveVatRate, 2, ',', ' '), '0'), ',') ?: '0' }} %)</td>
+                                <td class="text-end fw-bold">{{ number_format((float) $invoice->tax_amount, 0, ',', ' ') }} F CFA</td>
+                            </tr>
+                            <tr class="table-success">
+                                <td class="fw-bold text-uppercase">Total Net à Payer (TTC)</td>
+                                <td class="text-end fw-bold fs-5 text-success">{{ number_format((float) $invoice->total_ttc, 0, ',', ' ') }} F CFA</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
 
         <div class="d-flex justify-content-between align-items-center small text-muted border-top pt-3">
             <div>Mode de règlement : <strong>{{ strtoupper(str_replace('_', ' ', $payment->payment_method)) }}</strong> (Reçu {{ $payment->receipt_number }})</div>
