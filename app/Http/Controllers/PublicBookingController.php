@@ -25,9 +25,28 @@ class PublicBookingController extends Controller
             ?? \Illuminate\Support\Facades\Auth::user()?->hotel_id
             ?? ($hotels->first()->id ?? 1));
 
-        $setting = \App\Models\HotelSetting::withoutGlobalScope('hotel')
-            ->where('hotel_id', $hotelId)
-            ->first() ?? \App\Models\HotelSetting::current();
+        $selectedHotel = $hotels->firstWhere('id', $hotelId) ?? \App\Models\Hotel::find($hotelId);
+
+        $setting = \App\Models\HotelSetting::withoutGlobalScope('hotel')->firstOrCreate(
+            ['hotel_id' => $hotelId],
+            [
+                'hotel_name'               => $selectedHotel?->name ?? 'Établissement Hôtelier',
+                'address'                  => $selectedHotel?->city ?? 'Abidjan, Côte d\'Ivoire',
+                'email'                    => $selectedHotel?->email,
+                'phones'                   => !empty($selectedHotel?->phone) ? [$selectedHotel->phone, '', ''] : ['', '', ''],
+                'bank_accounts'            => [['bank' => '', 'iban' => '']],
+                'vat_rate'                 => 18.00,
+                'tourist_tax_per_night'    => 0,
+                'ticket_retention_days'    => 2,
+                'fne_enabled'              => false,
+                'fne_mode'                 => 'mock',
+                'fne_api_url'              => 'http://54.247.95.218',
+                'fne_point_of_sale'        => 'CAISSE-01',
+                'payment_gateway_enabled'  => false,
+                'payment_gateway_provider' => 'cinetpay',
+                'payment_gateway_mode'     => 'sandbox',
+            ]
+        );
 
         $checkIn  = $request->input('check_in_date', Carbon::tomorrow()->toDateString());
         $checkOut = $request->input('check_out_date', Carbon::tomorrow()->addDay()->toDateString());
@@ -80,17 +99,22 @@ class PublicBookingController extends Controller
             ->orderBy('performance_date', 'asc')
             ->get();
 
-        return view('public.booking', compact(
-            'availableRooms',
-            'checkIn',
-            'checkOut',
-            'nights',
-            'galleryItems',
-            'upcomingEvents',
-            'hotels',
-            'hotelId',
-            'setting'
-        ));
+       
+
+        return view('public.booking', [
+            'availableRooms' => $availableRooms,
+            'checkIn'        => $checkIn,
+            'checkOut'       => $checkOut,
+            'nights'         => $nights,
+            'galleryItems'   => $galleryItems,
+            'upcomingEvents' => $upcomingEvents,
+            'hotels'         => $hotels,
+            'hotelId'        => $hotelId,
+            'setting'        => $setting,
+            'hotelSetting'   => $setting,
+        ]);
+
+
     }
 
 

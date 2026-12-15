@@ -162,7 +162,26 @@ class SuperAdminController extends Controller
             }
         }
 
-        return back()->with('success', "Paiement enregistré ({$receiptNumber} : " . number_format($amount, 0, ',', ' ') . " F CFA) — Abonnement de « {$hotel->name} » prolongé jusqu'au " . $newEnd->format('d/m/Y') . ".{$fneNotice}");
+        // Envoi automatique de l'e-mail de confirmation (Reçu + référence FNE DGI)
+        $mailNotice     = '';
+        $recipientEmail = $hotel->email
+            ?: User::where('hotel_id', $hotel->id)->orderBy('id')->value('email');
+
+        if (!empty($recipientEmail)) {
+            try {
+                \Illuminate\Support\Facades\Mail::to($recipientEmail)
+                    ->send(new \App\Mail\SaasPaymentReceiptMail($payment->fresh('hotel'), $editorSetting));
+                $mailNotice = " • E-mail envoyé à {$recipientEmail}.";
+            } catch (\Throwable $e) {
+                $mailNotice = ' • E-mail non envoyé (vérifier config SMTP dans .env).';
+            }
+        }
+
+        return back()->with('success', "Paiement enregistré ({$receiptNumber} : " . number_format($amount, 0, ',', ' ') . " F CFA) — Abonnement de « {$hotel->name} » prolongé jusqu'au " . $newEnd->format('d/m/Y') . ".{$fneNotice}{$mailNotice}");
+
+
+
+       
     }
 
 
