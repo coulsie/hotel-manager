@@ -1,0 +1,142 @@
+﻿================================================================================
+MANUEL COMPLET DE PREPARATION, INSTALLATION & MISE A JOUR CLIENT
+LOGICIEL : HOTEL MANAGER (CLOUD SAAS & LOCAL WI-FI)
+================================================================================
+
+--------------------------------------------------------------------------------
+PARTIE 1 : SUR VOTRE ORDINATEUR DE DEVELOPPEMENT (AVANT DE PARTIR)
+Emplacement : C:\wamp64\www\hotel-manager
+--------------------------------------------------------------------------------
+Ne lancez jamais CREER_PACKAGE_USB.ps1 ou EXPORT_MODELE_VIERGE.ps1 chez le client.
+Ces scripts servent uniquement sur VOTRE PC pour fabriquer une version propre.
+
+Etape 1.1 : Vider les caches temporaires de votre poste
+    Ouvrez PowerShell dans C:\wamp64\www\hotel-manager et tapez :
+    php artisan optimize:clear
+
+Etape 1.2 : Fabriquer le dossier de livraison propre pour cle USB
+    Dans le meme terminal PowerShell, tapez :
+    .\CREER_PACKAGE_USB.ps1
+
+    Ce que fait automatiquement ce script :
+    1. Il appelle EXPORT_MODELE_VIERGE.ps1 pour generer un fichier SQL propre
+       (modele_vierge_hotel_manager.sql) contenant toute la structure des tables,
+       les roles/permissions et un compte Admin vierge (admin@hotel.ci / ADM001),
+       SANS aucune donnee de vos tests (ni chambres, ni factures, ni clients).
+    2. Il cree le dossier propre : C:\Livraison_Hotel_Manager\hotel-manager
+    3. Il y copie tout votre code a jour, les librairies hors-ligne (public\assets)
+       et tous les scripts d'installation, tout en excluant automatiquement vos
+       sauvegardes, logs, photos de test, .git et node_modules.
+
+Etape 1.3 : Copier sur votre cle USB
+    Copiez le dossier C:\Livraison_Hotel_Manager\hotel-manager sur votre cle USB.
+
+
+--------------------------------------------------------------------------------
+PARTIE 2 : CHEZ UN NOUVEAU CLIENT EN MODE LOCAL WI-FI (SANS INTERNET)
+Emplacement cible : C:\wamp64\www\hotel-manager
+--------------------------------------------------------------------------------
+
+Etape 2.1 : Preparer le mini-PC serveur Windows du client
+    1. Installer WampServer 64 bits (Apache + PHP 8.2+ + MariaDB/MySQL).
+    2. Verifier que l'icone WampServer dans la barre des taches est VERTE.
+    3. Fixer une adresse IP locale statique sur le PC serveur dans le routeur
+       Wi-Fi de l'hotel (ex: 192.168.1.100) pour que l'adresse ne change jamais
+       apres une coupure d'electricite.
+
+Etape 2.2 : Installer les fichiers de l'application
+    1. Copier le dossier hotel-manager depuis votre cle USB vers :
+       C:\wamp64\www\hotel-manager
+    2. Ouvrir le fichier C:\wamp64\www\hotel-manager\.env avec le Bloc-notes et
+       verifier que DB_PORT (3306 ou 3307), DB_DATABASE=hotel_manager,
+       DB_USERNAME=root et DB_PASSWORD correspondent au WampServer du client.
+
+Etape 2.3 : Creer et importer la base de donnees vierge
+    1. Ouvrir http://localhost/phpmyadmin sur le PC du client.
+    2. Creer une nouvelle base de donnees nommee : hotel_manager
+       (Interclassement : utf8mb4_unicode_ci).
+    3. Cliquer sur l'onglet "Importer", selectionner le fichier :
+       C:\wamp64\www\hotel-manager\modele_vierge_hotel_manager.sql
+       puis cliquer sur "Executer".
+
+Etape 2.4 : Lancer l'installateur automatique en 1 clic
+    1. Ouvrir PowerShell EN TANT QU'ADMINISTRATEUR sur le PC du client.
+    2. Executer les commandes suivantes :
+       cd C:\wamp64\www\hotel-manager
+       Set-ExecutionPolicy Bypass -Scope Process -Force
+       .\INSTALLER_SERVEUR_HOTEL.ps1
+
+    Ce que fait automatiquement INSTALLER_SERVEUR_HOTEL.ps1 :
+    - Configure le VirtualHost Apache (acces direct via http://localhost sans :8000).
+    - Ouvre les ports 80 et 443 du Pare-feu Windows pour le Wi-Fi de l'hotel.
+    - Programme la sauvegarde automatique quotidienne MySQL a 23h30.
+    - Optimise les caches Laravel et redemarre Apache.
+
+Etape 2.5 : Activer la licence materielle anti-copie de l'hotel
+    1. Ouvrir le navigateur sur http://localhost et se connecter avec :
+       - Email        : admin@hotel.ci
+       - Mot de passe : ADM001 (le logiciel demandera de choisir un mot de passe
+                        definitif des la 1ere connexion).
+    2. Si l'ecran affiche "ACCES SUSPENDU / LICENCE INVALIDE", relever le code
+       "Empreinte Serveur" affiche a l'ecran (ex: A8F3C91E4B207D11).
+    3. Depuis votre espace Super-Admin (/superadmin/hotels), creer l'hotel en mode
+       "Local Wi-Fi", coller son Empreinte Serveur et generer sa cle de licence.
+       (Si le PC client n'a pas d'acces Internet, copier la valeur generee dans
+       la colonne license_key de la table hotels via phpMyAdmin chez le client).
+
+Etape 2.6 : Connecter les postes et smartphones de l'hotel en Wi-Fi
+    1. Ouvrir le menu Parametres (/settings) -> Section "Acces Smartphones & Tablettes".
+    2. Imprimer ou faire scanner les deux QR Codes generes automatiquement :
+       - Postes Reception, Bar, Economat & Gouvernante : http://[IP-SERVEUR]
+       - Smartphones Controleurs Billets Spectacles   : http://[IP-SERVEUR]/tickets/scanner
+
+
+--------------------------------------------------------------------------------
+PARTIE 3 : METTRE A JOUR UN CLIENT LOCAL DEJA INSTALLE (SANS PERTE DE DONNEES)
+--------------------------------------------------------------------------------
+Lorsque vous avez ameliore le logiciel et souhaitez l'installer chez un hotel
+qui travaille deja avec l'application :
+
+Etape 3.1 : Sur VOTRE PC, executez .\CREER_PACKAGE_USB.ps1 et copiez le dossier
+            C:\Livraison_Hotel_Manager\hotel-manager sur votre cle USB.
+Etape 3.2 : Branchez la cle USB sur le PC serveur de l'hotel.
+Etape 3.3 : Ouvrez PowerShell EN TANT QU'ADMINISTRATEUR, placez-vous sur la cle USB
+            (ex: cd D:\hotel-manager) et lancez :
+            Set-ExecutionPolicy Bypass -Scope Process -Force
+            .\METTRE_A_JOUR_CLIENT.ps1
+
+    Ce que fait automatiquement METTRE_A_JOUR_CLIENT.ps1 :
+    1. Sauvegarde integralement la base MySQL et les fichiers du client avant
+       toute modification (dans storage\app\backups).
+    2. Remplace uniquement les fichiers de code en PRESERVANT le fichier .env,
+       le logo, les scans CNI et les recus PDF du client (dossier storage).
+    3. Execute les nouvelles migrations SQL (php artisan migrate --force).
+    4. Regenere les caches Laravel et redemarre Apache.
+
+
+--------------------------------------------------------------------------------
+PARTIE 4 : DEPLOYER OU METTRE A JOUR EN MODE CLOUD SAAS
+--------------------------------------------------------------------------------
+1. Nouveau client Cloud :
+   - Connectez-vous sur /superadmin/hotels -> Formulaire "Deployer un Nouvel Hotel".
+   - Choisissez le mode "Cloud SaaS", saisissez les infos de l'hotel et du Directeur.
+   - Transmettez au Directeur l'URL, son Email et son Matricule (mot de passe initial).
+   - Chaque mois, enregistrez son reglement via le bouton "Encaisser" ou bloquez
+     l'acces en cas d'impaye via le bouton "Suspendre".
+
+2. Mise a jour du code sur le serveur Cloud :
+   - Transferez les fichiers modifies sur le serveur central et executez :
+     php artisan migrate --force
+     php artisan optimize
+
+
+--------------------------------------------------------------------------------
+PARTIE 5 : RECAPITULATIF DES FICHIERS DU KIT DANS C:\wamp64\www\hotel-manager
+--------------------------------------------------------------------------------
+- CREER_PACKAGE_USB.ps1               : [VOTRE PC] Prepare le dossier propre USB
+- EXPORT_MODELE_VIERGE.ps1            : [VOTRE PC] Exporte la base SQL vierge
+- modele_vierge_hotel_manager.sql     : [CLIENT]   Base SQL vierge a importer
+- INSTALLER_SERVEUR_HOTEL.ps1         : [CLIENT]   Installation 1-clic serveur Wi-Fi
+- METTRE_A_JOUR_CLIENT.ps1            : [CLIENT]   Mise a jour securisee sans perte
+- MANUEL_COMPLET_LIVRAISON_CLIENT.txt : Ce manuel de reference complet
+================================================================================

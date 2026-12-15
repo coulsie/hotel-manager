@@ -1,24 +1,33 @@
 ﻿@extends('layouts.app')
 
-@section('title', 'Paramètres de l\'Établissement & FNE - ' . ($hotelSetting?->hotel_name ?? 'Hotel Manager'))
+@section('title', ($isSuperAdmin ?? false ? 'Configuration Société SaaS & FNE' : 'Paramètres de l\'Établissement & FNE') . ' - ' . ($setting->hotel_name ?? 'Hotel Manager'))
 
 @section('content')
+@php
+    $isSuperAdmin = auth()->check() && is_null(auth()->user()->hotel_id);
+@endphp
+
 <!-- En-tête de la page -->
 <div class="p-4 mb-4 rounded-4 text-white shadow-sm d-flex justify-content-between flex-wrap align-items-center gap-3"
      style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #1d4ed8 100%);">
     <div>
         <span class="badge bg-warning text-dark rounded-pill px-3 py-1 fw-bold mb-2 text-uppercase" style="font-size: 0.7rem;">
-            <i class="bi bi-sliders me-1"></i> Configuration Globale & Conformité DGI
+            <i class="bi bi-sliders me-1"></i>
+            {{ $isSuperAdmin ? 'Configuration Société Éditrice SaaS & Conformité DGI' : 'Configuration Globale & Conformité DGI' }}
         </span>
         <h1 class="h3 fw-bold mb-1">
-            <i class="bi bi-gear-fill text-warning me-2"></i>Paramètres de l'Établissement & FNE
+            <i class="bi bi-gear-fill text-warning me-2"></i>
+            {{ $isSuperAdmin ? 'Paramètres de ma Société SaaS & Facturation FNE' : "Paramètres de l'Établissement & FNE" }}
         </h1>
         <p class="text-white-50 small mb-0">
-            Personnalisez l'identité visuelle de votre hôtel, vos paramètres fiscaux (TVA, taxe de séjour) et la liaison API DGI Côte d'Ivoire.
+            {{ $isSuperAdmin
+                ? 'Configurez la raison sociale, le logo, le NCC/RCCM et la liaison FNE DGI pour vos reçus d\'abonnements SaaS.'
+                : 'Personnalisez l\'identité visuelle de votre hôtel, vos paramètres fiscaux (TVA, taxe de séjour) et la liaison API DGI Côte d\'Ivoire.' }}
         </p>
     </div>
-    <a href="{{ route('billing.index') }}" class="btn btn-light rounded-pill px-4 fw-bold shadow-sm">
-        <i class="bi bi-arrow-left me-1 text-primary"></i> Retour Facturation
+    <a href="{{ $isSuperAdmin ? route('superadmin.hotels.index') : route('billing.index') }}" class="btn btn-light rounded-pill px-4 fw-bold shadow-sm">
+        <i class="bi bi-arrow-left me-1 text-primary"></i>
+        {{ $isSuperAdmin ? 'Retour Tour de Contrôle' : 'Retour Facturation' }}
     </a>
 </div>
 
@@ -59,7 +68,10 @@
     <div class="card shadow-sm border-0 rounded-4 overflow-hidden mb-4">
         <div class="card-header text-white fw-bold py-3 px-4 d-flex align-items-center justify-content-between"
              style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);">
-            <span><i class="bi bi-building-fill text-warning me-2 fs-5"></i>1. Identité & Coordonnées de l'Établissement</span>
+            <span>
+                <i class="bi bi-building-fill text-warning me-2 fs-5"></i>
+                {{ $isSuperAdmin ? '1. Identité & Coordonnées de votre Société Éditrice' : "1. Identité & Coordonnées de l'Établissement" }}
+            </span>
             <span class="badge bg-white bg-opacity-25 text-white rounded-pill px-3">En-têtes & PDF</span>
         </div>
         <div class="card-body p-4 bg-white">
@@ -68,7 +80,9 @@
                 <div class="col-lg-8">
                     <div class="row g-3">
                         <div class="col-md-12">
-                            <label for="hotel_name" class="form-label fw-bold small text-uppercase text-primary">Nom de l'établissement *</label>
+                            <label for="hotel_name" class="form-label fw-bold small text-uppercase text-primary">
+                                {{ $isSuperAdmin ? 'Raison Sociale / Nom de votre Société *' : "Nom de l'établissement *" }}
+                            </label>
                             <div class="input-group">
                                 <span class="input-group-text bg-primary-subtle text-primary border-primary-subtle"><i class="bi bi-building"></i></span>
                                 <input type="text" name="hotel_name" id="hotel_name" class="form-control fw-bold border-primary-subtle"
@@ -97,7 +111,7 @@
                         <div class="col-12">
                             <label for="address" class="form-label fw-bold small text-uppercase text-secondary">Adresse géographique</label>
                             <textarea name="address" id="address" rows="2" class="form-control"
-                                      placeholder="Cocody Riviera, Abidjan, Côte d'Ivoire">{{ old('address', $setting->address) }}</textarea>
+                                      placeholder="Plateau, Abidjan, Côte d'Ivoire">{{ old('address', $setting->address) }}</textarea>
                         </div>
                     </div>
                 </div>
@@ -107,7 +121,8 @@
                     <div class="h-100 p-3 rounded-4 border border-primary-subtle d-flex flex-column align-items-center justify-content-center text-center"
                          style="background-color: #f8fafc;">
                         <label for="logo" class="form-label fw-bold small text-uppercase text-primary mb-2">
-                            <i class="bi bi-image me-1"></i>Logo Officiel de l'Hôtel
+                            <i class="bi bi-image me-1"></i>
+                            {{ $isSuperAdmin ? 'Logo de votre Société' : "Logo Officiel de l'Hôtel" }}
                         </label>
 
                         <div class="position-relative mb-3 d-flex align-items-center justify-content-center bg-white rounded-4 border shadow-sm p-2"
@@ -131,16 +146,7 @@
                         <input type="file" name="logo" id="logo" class="form-control form-control-sm mb-2"
                                accept="image/png,image/jpeg,image/webp">
 
-                        <div class="d-flex align-items-center justify-content-center gap-2">
-                            <span class="text-muted" style="font-size: 0.72rem;">PNG, JPG ou WEBP (Max 2 Mo)</span>
-                            <button type="button" id="resetLogoBtn" class="btn btn-link btn-sm text-danger p-0 text-decoration-none d-none" style="font-size: 0.75rem;">
-                                Annuler
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Téléphones dynamiques --}}
+                             {{-- Téléphones dynamiques --}}
                 <div class="col-12 pt-2 border-top">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <label class="form-label fw-bold small text-uppercase text-secondary mb-0">Numéros de téléphone affichés sur les reçus</label>
@@ -175,7 +181,10 @@
     <div class="card shadow-sm border-0 rounded-4 overflow-hidden mb-4">
         <div class="card-header text-white fw-bold py-3 px-4 d-flex align-items-center justify-content-between"
              style="background: linear-gradient(135deg, #065f46 0%, #059669 100%);">
-            <span><i class="bi bi-bank2 text-warning me-2 fs-5"></i>2. Mentions Légales, Fiscalité Hôtelière & Comptes Bancaires (RIB)</span>
+            <span>
+                <i class="bi bi-bank2 text-warning me-2 fs-5"></i>
+                {{ $isSuperAdmin ? '2. Mentions Légales, TVA & Comptes Bancaires (RIB)' : '2. Mentions Légales, Fiscalité Hôtelière & Comptes Bancaires (RIB)' }}
+            </span>
             <span class="badge bg-white bg-opacity-25 text-white rounded-pill px-3">DGI & Taxes</span>
         </div>
         <div class="card-body p-4 bg-white">
@@ -199,29 +208,31 @@
                                value="{{ old('vat_rate', $setting->vat_rate ?? 18) }}" required>
                         <span class="input-group-text fw-bold bg-success-subtle text-success">%</span>
                     </div>
-                    <div class="form-text small">Taux normal en Côte d'Ivoire : 18 % (mettre 0 si établissement exonéré).</div>
+                    <div class="form-text small">Taux normal en Côte d'Ivoire : 18 % (mettre 0 si exonéré).</div>
                 </div>
 
-                <div class="col-md-6">
-                    <label for="tourist_tax_per_night" class="form-label fw-bold small text-uppercase text-secondary">Taxe Touristique / Séjour par nuit (FCFA) *</label>
-                    <div class="input-group">
-                        <input type="number" step="1" min="0" name="tourist_tax_per_night" id="tourist_tax_per_night" class="form-control fw-bold"
-                               value="{{ old('tourist_tax_per_night', $setting->tourist_tax_per_night ?? 0) }}" required>
-                        <span class="input-group-text fw-bold bg-success-subtle text-success">FCFA / nuit</span>
+                @unless($isSuperAdmin)
+                    <div class="col-md-6">
+                        <label for="tourist_tax_per_night" class="form-label fw-bold small text-uppercase text-secondary">Taxe Touristique / Séjour par nuit (FCFA) *</label>
+                        <div class="input-group">
+                            <input type="number" step="1" min="0" name="tourist_tax_per_night" id="tourist_tax_per_night" class="form-control fw-bold"
+                                   value="{{ old('tourist_tax_per_night', $setting->tourist_tax_per_night ?? 0) }}" required>
+                            <span class="input-group-text fw-bold bg-success-subtle text-success">FCFA / nuit</span>
+                        </div>
+                        <div class="form-text small">Montant fixe par nuitée (exonéré de TVA) selon le classement de l'hôtel.</div>
                     </div>
-                    <div class="form-text small">Montant fixe par nuitée (exonéré de TVA) selon le classement de l'hôtel.</div>
-                </div>
 
-                <div class="col-md-6">
-                    <label for="ticket_retention_days" class="form-label fw-bold small text-uppercase">Archivage & Purge des billets après concert *</label>
-                    <select name="ticket_retention_days" id="ticket_retention_days" class="form-select fw-bold">
-                        <option value="0" {{ old('ticket_retention_days', $setting->ticket_retention_days ?? 2) == 0 ? 'selected' : '' }}>⚡ Immédiatement (Dès la fin du concert)</option>
-                        <option value="2" {{ old('ticket_retention_days', $setting->ticket_retention_days ?? 2) == 2 ? 'selected' : '' }}>🕒 2 jours après le concert (Recommandé)</option>
-                        <option value="14" {{ old('ticket_retention_days', $setting->ticket_retention_days ?? 2) == 14 ? 'selected' : '' }}>📅 2 semaines (14 jours) après le concert</option>
-                        <option value="30" {{ old('ticket_retention_days', $setting->ticket_retention_days ?? 2) == 30 ? 'selected' : '' }}>🗓️ 1 mois (30 jours) après le concert</option>
-                    </select>
-                    <div class="form-text small">Archive les concerts passés et libère les tickets expirés tout en conservant les reçus financiers.</div>
-                </div>
+                    <div class="col-md-6">
+                        <label for="ticket_retention_days" class="form-label fw-bold small text-uppercase">Archivage & Purge des billets après concert *</label>
+                        <select name="ticket_retention_days" id="ticket_retention_days" class="form-select fw-bold">
+                            <option value="0" {{ old('ticket_retention_days', $setting->ticket_retention_days ?? 2) == 0 ? 'selected' : '' }}>⚡ Immédiatement (Dès la fin du concert)</option>
+                            <option value="2" {{ old('ticket_retention_days', $setting->ticket_retention_days ?? 2) == 2 ? 'selected' : '' }}>🕒 2 jours après le concert (Recommandé)</option>
+                            <option value="14" {{ old('ticket_retention_days', $setting->ticket_retention_days ?? 2) == 14 ? 'selected' : '' }}>📅 2 semaines (14 jours) après le concert</option>
+                            <option value="30" {{ old('ticket_retention_days', $setting->ticket_retention_days ?? 2) == 30 ? 'selected' : '' }}>🗓️ 1 mois (30 jours) après le concert</option>
+                        </select>
+                        <div class="form-text small">Archive les concerts passés et libère les tickets expirés tout en conservant les reçus financiers.</div>
+                    </div>
+                @endunless
 
                 {{-- Comptes bancaires dynamiques --}}
                 <div class="col-12 mt-3 pt-2 border-top">
@@ -246,7 +257,7 @@
                                            value="{{ $account['iban'] ?? '' }}" placeholder="RIB / IBAN (ex: CI93 CI04 2012 ...)">
                                 </div>
                                 <div class="col-md-1 text-end">
-                                    <button type="button" class="btn btn-sm btn-outline-danger remove-bank-btn" title="Retirer">
+                                                                       <button type="button" class="btn btn-sm btn-outline-danger remove-bank-btn" title="Supprimer">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </div>
@@ -257,6 +268,7 @@
             </div>
         </div>
     </div>
+ 
 
     <!-- ===================================================================== -->
     <!-- 3. PARAMÈTRES API FNE (DGI CÔTE D'IVOIRE)                             -->
@@ -400,7 +412,7 @@
                            placeholder="{{ $setting->payment_secret_key ? '•••••••••••••••• (laisser vide pour conserver)' : 'Collez votre Secret Key' }}">
                 </div>
 
-                {{-- URL Webhook à copier dans le portail marchand --}}
+                              {{-- URL Webhook à copier dans le portail marchand --}}
                 <div class="col-12 mt-3 pt-3 border-top">
                     <label class="form-label fw-bold small text-uppercase text-dark mb-1">
                         <i class="bi bi-link-45deg text-primary me-1"></i>URL de Notification (Webhook) à renseigner sur votre compte marchand :
@@ -421,94 +433,94 @@
         </div>
     </div>
 
-  <!-- 5. Accès Smartphones & Tablettes (Wi-Fi de l'Hôtel) -->
-<div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
-    <div class="card-header bg-primary text-white py-3 d-flex justify-content-between align-items-center">
-        <h6 class="fw-bold mb-0">
-            <i class="bi bi-wifi me-2"></i>5. Accès Smartphones & Tablettes (Wi-Fi de l'Hôtel)
-        </h6>
-        <span class="badge bg-white text-primary rounded-pill px-3 fw-bold">
-            IP Serveur : {{ $localIp }}
-        </span>
-    </div>
-    <div class="card-body">
-        <div class="row g-4 align-items-center">
-            <div class="col-lg-7">
-                <p class="small text-muted mb-3">
-                    Permet aux réceptionnistes, serveurs, gouvernantes et contrôleurs de billets d'accéder à <strong>{{ $setting->hotel_name }}</strong> depuis leur smartphone ou tablette connecté au même Wi-Fi.
-                    <br><span class="text-dark fw-semibold"><i class="bi bi-shield-lock text-success me-1"></i>Chaque appareil devra saisir son identifiant et son mot de passe.</span>
-                </p>
-
-                <div class="mb-2">
-                    <label class="form-label small fw-bold mb-1">1. Lien Général (Réception, Restaurant, Ménage)</label>
-                    <div class="input-group input-group-sm">
-                        <input type="text" id="wifiMobileUrl" class="form-control font-monospace bg-light" value="{{ $mobileUrl }}" readonly>
-                        <button class="btn btn-outline-primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('wifiMobileUrl').value); alert('Lien général copié !');">
-                            <i class="bi bi-clipboard"></i> Copier
-                        </button>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label small fw-bold mb-1">2. Lien Direct Contrôle des Billets (Spectacles)</label>
-                    <div class="input-group input-group-sm">
-                        <input type="text" id="wifiScannerUrl" class="form-control font-monospace bg-light" value="{{ $scannerUrl }}" readonly>
-                        <button class="btn btn-outline-primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('wifiScannerUrl').value); alert('Lien scanner copié !');">
-                            <i class="bi bi-clipboard"></i> Copier
-                        </button>
-                    </div>
-                </div>
-
-                <div class="p-2 px-3 rounded-3 bg-light border d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <div class="small text-muted">
-                        <i class="bi bi-info-circle text-primary me-1"></i> Première installation sur ce PC Windows ?
-                    </div>
-                    <a href="{{ route('settings.wifi-assistant') }}" class="btn btn-sm btn-dark rounded-pill fw-semibold">
-                        <i class="bi bi-download text-warning me-1"></i> Télécharger l'assistant Wi-Fi (.bat)
-                    </a>
-                </div>
-            </div>
-
-            <div class="col-lg-5">
-                <div class="row g-2 text-center">
-                    <div class="col-6">
-                        <div class="p-2 border rounded-3 bg-white shadow-sm">
-                            <img src="{{ route('qr.generate', ['text' => $mobileUrl]) }}" alt="QR Connexion Générale" class="img-fluid mb-1" style="max-height: 120px;">
-                            <div class="fw-bold small">Application Complète</div>
-                            <div class="text-muted" style="font-size: 0.72rem;">Tous services</div>
-                        </div>
-                    </div>
-                    <div class="col-6">
-                        <div class="p-2 border rounded-3 bg-white shadow-sm">
-                            <img src="{{ route('qr.generate', ['text' => $scannerUrl]) }}" alt="QR Scanner Billets" class="img-fluid mb-1" style="max-height: 120px;">
-                            <div class="fw-bold small">Scanner Billets</div>
-                            <div class="text-muted" style="font-size: 0.72rem;">Entrée spectacle</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-  <!-- Raccourci vers le Paramétrage Fiscal & Social de la Paie (CI) -->
-    <div class="card border-0 shadow-sm rounded-4 mb-4">
-        <div class="card-body p-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
-            <div>
-                <h6 class="fw-bold mb-1 text-dark">
-                    <i class="bi bi-sliders text-primary me-2"></i>Paramètres Fiscaux & Sociaux de la Paie (Côte d'Ivoire)
+    @unless($isSuperAdmin)
+        <!-- 5. Accès Smartphones & Tablettes (Wi-Fi de l'Hôtel) -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
+            <div class="card-header bg-primary text-white py-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0">
+                    <i class="bi bi-wifi me-2"></i>5. Accès Smartphones & Tablettes (Wi-Fi de l'Hôtel)
                 </h6>
-                <p class="small text-muted mb-0">
-                    Taux CNPS ({{ $setting->cnps_employee_rate ?? 6.3 }}%), Plafond Retraite ({{ number_format($setting->cnps_ceiling ?? 3375000, 0, ',', ' ') }} F), FDFP ({{ $setting->fdfp_rate ?? 1.2 }}%) et barème progressif ITS.
-                </p>
+                <span class="badge bg-white text-primary rounded-pill px-3 fw-bold">
+                    IP Serveur : {{ $localIp }}
+                </span>
             </div>
-            <a href="{{ route('hr.payroll.index') }}" class="btn btn-outline-primary rounded-pill px-4 fw-bold">
-                Configurer les Taux de Paie
-            </a>
-        </div>
-    </div>
-</div>
+            <div class="card-body">
+                <div class="row g-4 align-items-center">
+                    <div class="col-lg-7">
+                        <p class="small text-muted mb-3">
+                            Permet aux réceptionnistes, serveurs, gouvernantes et contrôleurs de billets d'accéder à <strong>{{ $setting->hotel_name }}</strong> depuis leur smartphone ou tablette connecté au même Wi-Fi.
+                            <br><span class="text-dark fw-semibold"><i class="bi bi-shield-lock text-success me-1"></i>Chaque appareil devra saisir son identifiant et son mot de passe.</span>
+                        </p>
 
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold mb-1">1. Lien Général (Réception, Restaurant, Ménage)</label>
+                            <div class="input-group input-group-sm">
+                                <input type="text" id="wifiMobileUrl" class="form-control font-monospace bg-light" value="{{ $mobileUrl }}" readonly>
+                                <button class="btn btn-outline-primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('wifiMobileUrl').value); alert('Lien général copié !');">
+                                    <i class="bi bi-clipboard"></i> Copier
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold mb-1">2. Lien Direct Contrôle des Billets (Spectacles)</label>
+                            <div class="input-group input-group-sm">
+                                <input type="text" id="wifiScannerUrl" class="form-control font-monospace bg-light" value="{{ $scannerUrl }}" readonly>
+                                <button class="btn btn-outline-primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('wifiScannerUrl').value); alert('Lien scanner copié !');">
+                                    <i class="bi bi-clipboard"></i> Copier
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="p-2 px-3 rounded-3 bg-light border d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div class="small text-muted">
+                                <i class="bi bi-info-circle text-primary me-1"></i> Première installation sur ce PC Windows ?
+                            </div>
+                            <a href="{{ route('settings.wifi-assistant') }}" class="btn btn-sm btn-dark rounded-pill fw-semibold">
+                                <i class="bi bi-download text-warning me-1"></i> Télécharger l'assistant Wi-Fi (.bat)
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-5">
+                        <div class="row g-2 text-center">
+                            <div class="col-6">
+                                <div class="p-2 border rounded-3 bg-white shadow-sm">
+                                    <img src="{{ route('qr.generate', ['text' => $mobileUrl]) }}" alt="QR Connexion Générale" class="img-fluid mb-1" style="max-height: 120px;">
+                                    <div class="fw-bold small">Application Complète</div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">Tous services</div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-2 border rounded-3 bg-white shadow-sm">
+                                    <img src="{{ route('qr.generate', ['text' => $scannerUrl]) }}" alt="QR Scanner Billets" class="img-fluid mb-1" style="max-height: 120px;">
+                                    <div class="fw-bold small">Scanner Billets</div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">Entrée spectacle</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Raccourci vers le Paramétrage Fiscal & Social de la Paie (CI) -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-body p-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <h6 class="fw-bold mb-1 text-dark">
+                        <i class="bi bi-sliders text-primary me-2"></i>Paramètres Fiscaux & Sociaux de la Paie (Côte d'Ivoire)
+                    </h6>
+                    <p class="small text-muted mb-0">
+                        Taux CNPS ({{ $setting->cnps_employee_rate ?? 6.3 }}%), Plafond Retraite ({{ number_format($setting->cnps_ceiling ?? 3375000, 0, ',', ' ') }} F), FDFP ({{ $setting->fdfp_rate ?? 1.2 }}%) et barème progressif ITS.
+                    </p>
+                </div>
+                <a href="{{ route('hr.payroll.index') }}" class="btn btn-outline-primary rounded-pill px-4 fw-bold">
+                    Configurer les Taux de Paie
+                </a>
+            </div>
+        </div>
+    @endunless
 
     {{-- Section Archivage & Sauvegarde + Enregistrement --}}
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-5">

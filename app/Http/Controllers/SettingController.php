@@ -43,8 +43,8 @@ class SettingController extends Controller
             'ncc'                   => ['nullable', 'string', 'max:50'],
             'rccm'                  => ['nullable', 'string', 'max:50'],
             'vat_rate'              => ['required', 'numeric', 'min:0', 'max:100'],
-            'tourist_tax_per_night' => ['required', 'numeric', 'min:0'],
-            'ticket_retention_days' => ['required', 'integer', 'min:0', 'max:365'],
+            'tourist_tax_per_night' => ['nullable', 'numeric', 'min:0'],
+            'ticket_retention_days' => ['nullable', 'integer', 'min:0', 'max:365'],
             'bank_accounts'         => ['nullable', 'array'],
             'bank_accounts.*.bank'  => ['required_with:bank_accounts.*.iban', 'nullable', 'string', 'max:100'],
             'bank_accounts.*.iban'  => ['required_with:bank_accounts.*.bank', 'nullable', 'string', 'max:100'],
@@ -64,6 +64,10 @@ class SettingController extends Controller
             'payment_api_key'          => ['nullable', 'string'],
             'payment_secret_key'       => ['nullable', 'string'],
         ]);
+
+        // Valeurs par défaut si champs hôteliers masqués en mode Super-Admin
+        $validated['tourist_tax_per_night'] = $validated['tourist_tax_per_night'] ?? 0;
+        $validated['ticket_retention_days'] = $validated['ticket_retention_days'] ?? 2;
 
         // Gestion des cases à cocher (non envoyées si décochées)
         $validated['fne_enabled']             = $request->boolean('fne_enabled');
@@ -101,7 +105,7 @@ class SettingController extends Controller
 
         $setting->update($validated);
 
-        // Synchroniser le nom et l'e-mail de l'hôtel dans la table centrale `hotels`
+        // Synchroniser le nom et l'e-mail de l'hôtel dans la table centrale `hotels` (uniquement pour un hôtel)
         if (!empty($setting->hotel_id)) {
             \App\Models\Hotel::where('id', $setting->hotel_id)->update([
                 'name'  => $validated['hotel_name'],
@@ -109,8 +113,13 @@ class SettingController extends Controller
             ]);
         }
 
-        return back()->with('success', 'Les paramètres de l\'hôtel ont été mis à jour avec succès.');
+        $msg = is_null($setting->hotel_id)
+            ? 'Les paramètres de votre société éditrice SaaS ont été enregistrés.'
+            : 'Les paramètres de l\'hôtel ont été mis à jour avec succès.';
+
+        return back()->with('success', $msg);
     }
+
 
     /**
      * Teste la connexion à l'API FNE (Mock, Sandbox ou Production).

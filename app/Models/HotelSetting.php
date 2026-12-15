@@ -64,14 +64,52 @@ class HotelSetting extends Model
         'payment_secret_key',
     ];
 
-    /**
-     * Récupère l'instance unique des paramètres de l'hôtel (mise en cache sur la requête en cours).
-     */
-
-        public static function current(): self
+   
+    public function getLogoUrlAttribute(): ?string
     {
-        $hotelId = \Illuminate\Support\Facades\Auth::user()?->hotel_id;
+        return $this->logo ? Storage::url($this->logo) : null;
+    }
 
+    /**
+     * Récupère les paramètres propres à la société éditrice SaaS (Super-Admin, hotel_id = null).
+     */
+    public static function saasEditor(): self
+    {
+        return self::withoutGlobalScope('hotel')->firstOrCreate(
+            ['hotel_id' => null],
+            [
+                'hotel_name'               => 'HOTEL MANAGER SAAS',
+                'address'                  => 'Plateau, Abidjan, Côte d\'Ivoire',
+                'phones'                   => ['', '', ''],
+                'bank_accounts'            => [['bank' => '', 'iban' => '']],
+                'vat_rate'                 => 18.00,
+                'tourist_tax_per_night'    => 0,
+                'ticket_retention_days'    => 2,
+                'fne_enabled'              => false,
+                'fne_mode'                 => 'mock',
+                'fne_api_url'              => 'http://54.247.95.218',
+                'fne_point_of_sale'        => 'CAISSE-SAAS-01',
+                'payment_gateway_enabled'  => false,
+                'payment_gateway_provider' => 'cinetpay',
+                'payment_gateway_mode'     => 'sandbox',
+            ]
+        );
+    }
+
+    /**
+     * Récupère l'instance unique des paramètres de l'établissement actif (ou de l'éditeur SaaS pour le Super-Admin).
+     */
+    public static function current(): self
+    {
+        $user = \Illuminate\Support\Facades\Auth::user();
+
+        // 1. Si Super-Admin connecté (hotel_id null), charger sa propre fiche éditeur SaaS
+        if ($user && is_null($user->hotel_id)) {
+            return self::saasEditor();
+        }
+
+        // 2. Si utilisateur d'un hôtel connecté
+        $hotelId = $user?->hotel_id;
         if ($hotelId) {
             $hotel = \App\Models\Hotel::find($hotelId);
 
@@ -97,10 +135,10 @@ class HotelSetting extends Model
             );
         }
 
+        // 3. Visiteur public non connecté (fallback sur l'hôtel #1)
         return self::withoutGlobalScope('hotel')->firstOrCreate(
-            ['id' => 1],
+            ['hotel_id' => 1],
             [
-                'hotel_id'                 => 1,
                 'hotel_name'               => 'Hotel Manager Resort',
                 'phones'                   => ['', '', ''],
                 'bank_accounts'            => [['bank' => '', 'iban' => '']],
@@ -119,11 +157,6 @@ class HotelSetting extends Model
     }
 
 
-    /**
-     * URL publique du logo pour les vues et factures PDF.
-     */
-    public function getLogoUrlAttribute(): ?string
-    {
-        return $this->logo ? Storage::url($this->logo) : null;
-    }
+
+
 }

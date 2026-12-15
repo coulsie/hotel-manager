@@ -1,0 +1,64 @@
+﻿================================================================================
+PROCEDURE DE MISE A JOUR DU CODE & DE LIVRAISON CLIENT - HOTEL MANAGER
+================================================================================
+
+1. PREPARER UN NOUVEAU KIT D'INSTALLATION (POUR FUTURS CLIENTS)
+--------------------------------------------------------------------------------
+Des que vous avez modifie des fichiers PHP, Blade, JS ou ajoute une migration
+sur votre PC principal (C:\wamp64\www\hotel-manager) :
+
+Etape 1.1 : Vider les anciens caches Laravel
+    php artisan optimize:clear
+
+Etape 1.2 : Regenerer la base SQL vierge (si vous avez ajoute/modifie une table)
+    .\EXPORT_MODELE_VIERGE.ps1
+
+Etape 1.3 : Copier le dossier hotel-manager sur votre cle USB
+    (Exclure les dossiers storage\app\backups\* et .git).
+    Le dossier contient automatiquement :
+    - Le code applicatif a jour
+    - Les fichiers hors-ligne (public\assets\)
+    - L'installateur automatique (INSTALLER_SERVEUR_HOTEL.ps1)
+    - Le script de mise a jour (METTRE_A_JOUR_CLIENT.ps1)
+    - La base SQL vierge (modele_vierge_hotel_manager.sql)
+
+
+2. METTRE A JOUR UN CLIENT DEJA INSTALLE EN MODE CLOUD SAAS
+--------------------------------------------------------------------------------
+Tous les hotels Cloud partagent le meme code source sur votre serveur central :
+
+Etape 2.1 : Transferer les fichiers modifies sur le serveur central.
+Etape 2.2 : Executer dans le terminal du serveur :
+    php artisan migrate --force
+    php artisan optimize
+
+Resultat : 100 % des hotels Cloud beneficient immediatement de la mise a jour
+sans perte de donnees.
+
+
+3. METTRE A JOUR UN CLIENT DEJA INSTALLE EN MODE LOCAL WI-FI (SANS INTERNET)
+--------------------------------------------------------------------------------
+Pour mettre a jour un hotel deja en exploitation SANS ecraser sa base de
+donnees, ses logos, ses recus PDF ni son fichier .env :
+
+Etape 3.1 : Copier votre dossier hotel-manager a jour sur une cle USB.
+Etape 3.2 : Brancher la cle USB sur le PC serveur de l'hotel.
+Etape 3.3 : Faire un clic droit sur le fichier METTRE_A_JOUR_CLIENT.ps1 de la cle
+            USB -> "Executer avec PowerShell" (en tant qu'Administrateur).
+
+Ce que fait automatiquement METTRE_A_JOUR_CLIENT.ps1 :
+  1. Cree une sauvegarde complete de securite avant toute modification.
+  2. Copie le nouveau code en ignorant .env et le dossier storage du client.
+  3. Execute les nouvelles migrations SQL (php artisan migrate --force).
+  4. Vide et regenere les caches Laravel (config, routes, vues).
+  5. Redemarre le service Apache (wampapache64).
+
+
+4. RAPPEL DES SCRIPTS DISPONIBLES DANS VOTRE PROJET
+--------------------------------------------------------------------------------
+- INSTALLER_SERVEUR_HOTEL.ps1         : Premiere installation serveur local Wi-Fi
+- METTRE_A_JOUR_CLIENT.ps1            : Mise a jour securisee d'un client local
+- EXPORT_MODELE_VIERGE.ps1            : Generation du fichier SQL vierge client
+- GUIDE_DEPLOIEMENT_CLIENT.md         : Guide commercial Cloud & Local Wi-Fi
+- PROCEDURE_MISE_A_JOUR_ET_LIVRAISON.txt : Ce document recapitulatif
+================================================================================

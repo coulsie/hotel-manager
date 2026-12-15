@@ -8,6 +8,9 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use App\Models\HotelPayment;
+
+
 
 class SuperAdminController extends Controller
 {
@@ -16,33 +19,70 @@ class SuperAdminController extends Controller
         abort_if(!Auth::check() || !is_null(Auth::user()->hotel_id), 403, 'Accès réservé au Super-Administrateur.');
     }
 
-       public function index()
+       public function index(Request $request)
     {
         $this->ensureSuperAdmin();
 
-        $hotels = Hotel::with(['payments'])
-            ->withCount('users')
-            ->orderByDesc('id')
-            ->get();
+        $search = trim((string) $request->input('q', ''));
+        $status = $request->input('status', 'all');
+        $mode   = $request->input('mode', 'all');
 
-        $collectedThisMonth = \App\Models\HotelPayment::whereMonth('created_at', now()->month)
-            ->whereYear('created_at', now()->year)
-            ->sum('amount');
+        $hotels = Hotel::withCount(['users', 'payments'])
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('name', 'like', "%{$search}%")
+                        ->orWhere('city', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('phone', 'like', "%{$search}%");
+                });
+            })
+            ->when($status === 'active', fn ($q) => $q->where('status', 'active'))
+            ->when($status === 'suspended', fn ($q) => $q->where('status', 'suspended'))
+            ->when($status === 'expiring', function ($q) {
+                $q->where('plan_type', '!=', 'lifetime')
+                  ->where('status', 'active')
+                  ->whereNotNull('expires_at')
+                  ->whereDate('expires_at', '<=', now()->addDays(7));
+            })
+            ->when(in_array($mode, ['cloud', 'local'], true), fn ($q) => $q->where('deployment_mode', $mode))
+            ->orderByDesc('id')
+            ->paginate(25)
+            ->withQueryString();
 
         $stats = [
-            'total_hotels'         => $hotels->count(),
-            'cloud_active'         => $hotels->where('deployment_mode', 'cloud')->where('status', 'active')->count(),
-            'local_licenses'       => $hotels->where('deployment_mode', 'local')->count(),
-            'monthly_mrr'          => $hotels->where('deployment_mode', 'cloud')->where('status', 'active')->sum('monthly_fee'),
-            'collected_this_month' => $collectedThisMonth,
+            'total_hotels'         => Hotel::count(),
+            'cloud_active'         => Hotel::where('deployment_mode', 'cloud')->where('status', 'active')->count(),
+            'local_licenses'       => Hotel::where('deployment_mode', 'local')->count(),
+            'monthly_mrr'          => (int) Hotel::where('deployment_mode', 'cloud')->where('status', 'active')->sum('monthly_fee'),
+            'collected_this_month' => (int) HotelPayment::whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->sum('amount'),
+            'collected_this_year'  => (int) HotelPayment::whereYear('created_at', now()->year)->sum('amount'),
+            'expiring_soon_count'  => Hotel::where('plan_type', '!=', 'lifetime')
+                ->where('status', 'active')
+                ->whereNotNull('expires_at')
+                ->whereDate('expires_at', '<=', now()->addDays(7))
+                ->count(),
         ];
+
+        $recentPayments = HotelPayment::with('hotel:id,name,city')
+            ->orderByDesc('id')
+            ->limit(15)
+            ->get();
 
         $currentFingerprint = Hotel::currentMachineFingerprint();
 
-        return view('superadmin.hotels', compact('hotels', 'stats', 'currentFingerprint'));
+        return view('superadmin.hotels', compact(
+            'hotels',
+            'stats',
+            'recentPayments',
+            'currentFingerprint',
+            'search',
+            'status',
+            'mode'
+        ));
     }
 
-    public function renewMonth(Request $request, Hotel $hotel)
+
+          public function renewMonth(Request $request, Hotel $hotel, \App\Services\FneService $fneService)
     {
         $this->ensureSuperAdmin();
 
@@ -60,9 +100,9 @@ class SuperAdminController extends Controller
         ]);
         $hotel->generateLicenseKey();
 
-        $receiptNumber = 'SUB-' . now()->format('Ymd') . '-' . str_pad((string) (\App\Models\HotelPayment::max('id') + 1), 4, '0', STR_PAD_LEFT);
+        $receiptNumber = 'SUB-' . now()->format('Ymd') . '-' . str_pad((string) (HotelPayment::max('id') + 1), 4, '0', STR_PAD_LEFT);
 
-        \App\Models\HotelPayment::create([
+        $payment = HotelPayment::create([
             'hotel_id'       => $hotel->id,
             'receipt_number' => $receiptNumber,
             'months_count'   => $months,
@@ -74,8 +114,57 @@ class SuperAdminController extends Controller
             'notes'          => $request->input('notes'),
         ]);
 
-        return back()->with('success', "Paiement enregistré ({$receiptNumber} : " . number_format($amount, 0, ',', ' ') . " F CFA) — Abonnement de « {$hotel->name} » prolongé jusqu'au " . $newEnd->format('d/m/Y') . ".");
+        // Certification FNE DGI (si activée dans /settings de votre société)
+      $editorSetting = HotelSetting::saasEditor();
+
+      $fneNotice     = '';
+
+        if ($editorSetting && $editorSetting->fne_enabled) {
+            try {
+                $clientSetting = HotelSetting::withoutGlobalScope('hotel')->where('hotel_id', $hotel->id)->first();
+
+                $billing = \App\Models\Billing::create([
+                    'hotel_id'       => 1,
+                    'receipt_number' => $receiptNumber,
+                    'service_type'   => 'saas_subscription',
+                    'amount_paid'    => $amount,
+                    'payment_method' => $paymentMethod,
+                    'status'         => 'completed',
+                ]);
+
+                $desc = "Abonnement Logiciel Hotel Manager ({$months} mois : " . $baseDate->format('d/m/Y') . ' au ' . $newEnd->format('d/m/Y') . ')';
+
+                $invoice = $fneService->issueInvoiceFromBilling(
+                    $billing,
+                    $hotel->name,
+                    $clientSetting?->ncc,
+                    $hotel->phone,
+                    $hotel->email,
+                    $desc
+                );
+
+                $invoice->update(['hotel_id' => null]);
+                $billing->update(['hotel_id' => null]);
+
+                $payment->update([
+                    'invoice_id'    => $invoice->id,
+                    'fne_status'    => $invoice->fne_status,
+                    'fne_reference' => $invoice->fne_reference,
+                    'fne_qr_data'   => $invoice->fne_qr_data,
+                ]);
+
+                if ($invoice->fne_status === 'certified') {
+                    $fneNotice = " • Facture FNE certifiée ({$invoice->fne_reference}).";
+                }
+            } catch (\Throwable $e) {
+                $payment->update(['fne_status' => 'failed']);
+                $fneNotice = ' • Alerte FNE : ' . $e->getMessage();
+            }
+        }
+
+        return back()->with('success', "Paiement enregistré ({$receiptNumber} : " . number_format($amount, 0, ',', ' ') . " F CFA) — Abonnement de « {$hotel->name} » prolongé jusqu'au " . $newEnd->format('d/m/Y') . ".{$fneNotice}");
     }
+
 
        public function store(Request $request)
     {
@@ -161,7 +250,7 @@ class SuperAdminController extends Controller
         return back()->with('success', "Statut de « {$hotel->name} » mis à jour : " . strtoupper($hotel->status));
     }
 
-   
+
 
     public function update(Request $request, Hotel $hotel)
     {
@@ -223,4 +312,126 @@ class SuperAdminController extends Controller
 
         return back()->with('success', "Mot de passe réinitialisé pour {$adminUser->name} ({$adminUser->email}). Nouveau mot de passe temporaire : {$newPassword}");
     }
+
+
+    /**
+     * Fiche détaillée d'un établissement client (jauges, licence, agents, paiements).
+     */
+    public function show(Hotel $hotel)
+    {
+        $this->ensureSuperAdmin();
+
+        $setting  = HotelSetting::withoutGlobalScope('hotel')->where('hotel_id', $hotel->id)->first();
+        $users    = User::where('hotel_id', $hotel->id)->with('roles')->orderBy('id')->get();
+        $payments = HotelPayment::where('hotel_id', $hotel->id)->orderByDesc('id')->paginate(20);
+
+        $usage = [
+            'rooms_count'        => \Illuminate\Support\Facades\DB::table('rooms')->where('hotel_id', $hotel->id)->count(),
+            'reservations_count' => \Illuminate\Support\Facades\DB::table('reservations')->where('hotel_id', $hotel->id)->count(),
+            'invoices_count'     => \Illuminate\Support\Facades\DB::table('billings')->where('hotel_id', $hotel->id)->count(),
+            'total_paid_saas'    => (int) HotelPayment::where('hotel_id', $hotel->id)->sum('amount'),
+        ];
+
+        return view('superadmin.hotel_show', compact('hotel', 'setting', 'users', 'payments', 'usage'));
+    }
+
+    /**
+     * Afficher le reçu officiel imprimable d'un règlement d'abonnement SaaS.
+     */
+   
+        public function paymentReceipt(HotelPayment $payment)
+    {
+        $this->ensureSuperAdmin();
+        $payment->load('hotel');
+        $editorSetting = HotelSetting::saasEditor();
+
+        return view('superadmin.payment_receipt', compact('payment', 'editorSetting'));
+    }
+
+   /**
+ * Afficher la Facture Normalisée Électronique (FNE - DGI) officielle d'un abonnement SaaS.
+ */
+public function fneInvoice(HotelPayment $payment)
+{
+    $this->ensureSuperAdmin();
+    $payment->load('hotel');
+    $editorSetting = HotelSetting::saasEditor();
+    $clientSetting = HotelSetting::withoutGlobalScope('hotel')->where('hotel_id', $payment->hotel_id)->first();
+    $invoice       = $payment->invoice_id
+        ? \App\Models\Invoice::withoutGlobalScopes()->with('items')->find($payment->invoice_id)
+        : null;
+
+    abort_if(!$invoice || $payment->fne_status !== 'certified', 404, 'Aucune facture normalisée FNE certifiée pour ce règlement.');
+
+    return view('superadmin.fne_invoice', compact('payment', 'editorSetting', 'clientSetting', 'invoice'));
+}
+
+
+
+    /**
+     * MODE ASSISTANCE : Se connecter temporairement dans l'espace d'un hôtel client en 1 clic.
+     */
+    public function impersonate(Request $request, Hotel $hotel)
+    {
+        $this->ensureSuperAdmin();
+
+        $targetAdmin = User::where('hotel_id', $hotel->id)
+            ->whereHas('roles', fn ($q) => $q->where('name', 'admin'))
+            ->first() ?? User::where('hotel_id', $hotel->id)->orderBy('id')->first();
+
+        if (!$targetAdmin) {
+            return back()->with('error', "Impossible d'ouvrir l'assistance : aucun compte utilisateur n'existe pour « {$hotel->name} ».");
+        }
+
+        $request->session()->put('superadmin_impersonator_id', Auth::id());
+        $request->session()->put('impersonated_hotel_name', $hotel->name);
+
+        Auth::login($targetAdmin);
+
+        return redirect()->route('dashboard')
+            ->with('success', "Mode Assistance Support activé sur « {$hotel->name} ».");
+    }
+
+    /**
+     * Quitter le Mode Assistance et revenir instantanément à la Tour de Contrôle Super-Admin.
+     */
+    public function leaveImpersonate(Request $request)
+    {
+        $superAdminId = $request->session()->pull('superadmin_impersonator_id');
+        $request->session()->forget('impersonated_hotel_name');
+
+        if ($superAdminId) {
+            $superAdmin = User::whereNull('hotel_id')->find($superAdminId);
+            if ($superAdmin) {
+                Auth::login($superAdmin);
+                return redirect()->route('superadmin.hotels.index')
+                    ->with('success', 'Vous avez quitté le mode Assistance et retrouvé votre Tour de Contrôle Super-Admin.');
+            }
+        }
+
+        return redirect()->route('login');
+    }
+
+    /**
+     * Supprimer définitivement un établissement.
+     */
+    public function destroy(Hotel $hotel)
+    {
+        $this->ensureSuperAdmin();
+
+        $hotelName = $hotel->name;
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($hotel) {
+            User::where('hotel_id', $hotel->id)->delete();
+            HotelSetting::withoutGlobalScope('hotel')->where('hotel_id', $hotel->id)->delete();
+            HotelPayment::where('hotel_id', $hotel->id)->delete();
+            $hotel->delete();
+        });
+
+        return redirect()->route('superadmin.hotels.index')
+            ->with('success', "L'établissement « {$hotelName} » et ses comptes d'accès ont été supprimés.");
+    }
+
+
+
 }

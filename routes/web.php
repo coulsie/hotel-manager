@@ -358,14 +358,30 @@ Route::middleware(['auth', 'force.password'])->group(function () {
     });
 
     // 14j Espace Super-Admin (Gestion des Hôtels Cloud, Abonnements Mensuels & Licences Locales Wi-Fi)
+    Route::match(['get', 'post'], '/superadmin/leave-impersonate', [\App\Http\Controllers\SuperAdminController::class, 'leaveImpersonate'])
+        ->name('superadmin.leave_impersonate');
+
+    Route::get('/superadmin/payments/{payment}/receipt', [\App\Http\Controllers\SuperAdminController::class, 'paymentReceipt'])
+        ->name('superadmin.payments.receipt');
+        
+     Route::get('/superadmin/payments/{payment}/fne-invoice', [\App\Http\Controllers\SuperAdminController::class, 'fneInvoice'])
+    ->name('superadmin.payments.fne_invoice');
+   
+
     Route::prefix('superadmin/hotels')->name('superadmin.hotels.')->controller(\App\Http\Controllers\SuperAdminController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
+        Route::get('/{hotel}', 'show')->name('show');
+        Route::put('/{hotel}', 'update')->name('update');
+        Route::delete('/{hotel}', 'destroy')->name('destroy');
         Route::post('/{hotel}/toggle', 'toggleStatus')->name('toggle');
         Route::post('/{hotel}/renew', 'renewMonth')->name('renew');
-        Route::put('/{hotel}', 'update')->name('update');
         Route::post('/{hotel}/reset-password', 'resetAdminPassword')->name('reset_password');
+        Route::post('/{hotel}/impersonate', 'impersonate')->name('impersonate');
+        Route::get('/{hotel}/impersonate', fn (\App\Models\Hotel $hotel) => redirect()->route('superadmin.hotels.show', $hotel));
     });
+
+
 
 
     // 15. Ressources Humaines : Planning des Quarts, Pointage & Avances

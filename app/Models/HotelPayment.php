@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class HotelPayment extends Model
 {
+   
     protected $fillable = [
         'hotel_id',
         'receipt_number',
@@ -16,6 +17,10 @@ class HotelPayment extends Model
         'period_start',
         'period_end',
         'notes',
+        'invoice_id',
+        'fne_status',
+        'fne_reference',
+        'fne_qr_data',
     ];
 
     protected $casts = [
