@@ -55,6 +55,9 @@ CREATE TABLE `billings` (
   `service_type` varchar(191) NOT NULL,
   `amount_paid` decimal(10,2) NOT NULL,
   `payment_method` varchar(191) NOT NULL,
+  `currency_code` varchar(10) NOT NULL DEFAULT 'XOF',
+  `exchange_rate` decimal(12,4) NOT NULL DEFAULT 1.0000,
+  `foreign_amount` decimal(15,2) DEFAULT NULL,
   `status` varchar(191) NOT NULL DEFAULT 'completed',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
@@ -69,7 +72,7 @@ CREATE TABLE `billings` (
   KEY `idx_billings_status_created_at` (`status`,`created_at`),
   KEY `idx_billings_service_type` (`service_type`),
   KEY `billings_hotel_id_index` (`hotel_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=110 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=118 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `cache`;
 CREATE TABLE `cache` (
@@ -151,7 +154,7 @@ CREATE TABLE `customers` (
   PRIMARY KEY (`id`),
   KEY `customers_company_id_foreign` (`company_id`),
   KEY `customers_hotel_id_index` (`hotel_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=47 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=48 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `employees`;
 CREATE TABLE `employees` (
@@ -341,6 +344,9 @@ CREATE TABLE `hotel_payments` (
   `months_count` int(10) unsigned NOT NULL DEFAULT 1,
   `amount` bigint(20) unsigned NOT NULL,
   `payment_method` varchar(50) NOT NULL DEFAULT 'wave',
+  `currency_code` varchar(10) NOT NULL DEFAULT 'XOF',
+  `exchange_rate` decimal(12,4) NOT NULL DEFAULT 1.0000,
+  `foreign_amount` decimal(15,2) DEFAULT NULL,
   `reference` varchar(100) DEFAULT NULL,
   `period_start` date NOT NULL,
   `period_end` date NOT NULL,
@@ -355,7 +361,7 @@ CREATE TABLE `hotel_payments` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `hotel_payments_receipt_number_unique` (`receipt_number`),
   KEY `hotel_payments_hotel_id_index` (`hotel_id`)
-) ENGINE=Aria AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci PAGE_CHECKSUM=1;
+) ENGINE=Aria AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci PAGE_CHECKSUM=1;
 
 DROP TABLE IF EXISTS `hotel_settings`;
 CREATE TABLE `hotel_settings` (
@@ -370,6 +376,9 @@ CREATE TABLE `hotel_settings` (
   `ncc` varchar(255) DEFAULT NULL,
   `rccm` varchar(255) DEFAULT NULL,
   `vat_rate` decimal(5,2) NOT NULL DEFAULT 18.00,
+  `eur_rate` decimal(12,3) NOT NULL DEFAULT 655.957,
+  `usd_rate` decimal(12,3) NOT NULL DEFAULT 610.000,
+  `gbp_rate` decimal(12,3) NOT NULL DEFAULT 770.000,
   `tourist_tax_per_night` decimal(10,2) NOT NULL DEFAULT 0.00,
   `ticket_retention_days` int(10) unsigned NOT NULL DEFAULT 2,
   `bank_accounts` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`bank_accounts`)),
@@ -482,7 +491,7 @@ CREATE TABLE `invoice_items` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `invoice_items_invoice_id_foreign` (`invoice_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=67 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=MyISAM AUTO_INCREMENT=69 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 DROP TABLE IF EXISTS `invoices`;
 CREATE TABLE `invoices` (
@@ -526,7 +535,7 @@ CREATE TABLE `invoices` (
   KEY `idx_invoices_fne_status` (`fne_status`),
   KEY `idx_invoices_client_ncc` (`client_ncc`(250)),
   KEY `invoices_hotel_id_index` (`hotel_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=52 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=MyISAM AUTO_INCREMENT=54 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 DROP TABLE IF EXISTS `issued_tickets`;
 CREATE TABLE `issued_tickets` (
@@ -620,7 +629,7 @@ CREATE TABLE `magnetic_cards` (
   UNIQUE KEY `magnetic_cards_card_uid_unique` (`card_uid`),
   KEY `magnetic_cards_room_id_foreign` (`room_id`),
   KEY `room_id` (`room_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `menu_item_ingredients`;
 CREATE TABLE `menu_item_ingredients` (
@@ -929,6 +938,7 @@ CREATE TABLE `referral_commissions` (
 DROP TABLE IF EXISTS `referrers`;
 CREATE TABLE `referrers` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `hotel_id` bigint(20) unsigned NOT NULL DEFAULT 1,
   `name` varchar(255) NOT NULL,
   `type` varchar(50) NOT NULL DEFAULT 'agence',
   `phone` varchar(50) DEFAULT NULL,
@@ -938,7 +948,8 @@ CREATE TABLE `referrers` (
   `notes` text DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `referrers_hotel_id_index` (`hotel_id`)
 ) ENGINE=MyISAM AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 DROP TABLE IF EXISTS `reservations`;
@@ -973,7 +984,7 @@ CREATE TABLE `reservations` (
   KEY `reservations_referrer_id_index` (`referrer_id`),
   KEY `reservations_company_id_index` (`company_id`),
   KEY `reservations_hotel_id_index` (`hotel_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `restaurant_tables`;
 CREATE TABLE `restaurant_tables` (
@@ -1309,7 +1320,7 @@ CREATE TABLE `users` (
 
 INSERT INTO `hotels` (`id`, `name`, `city`, `deployment_mode`, `plan_type`, `monthly_fee`, `max_rooms`, `status`, `created_at`, `updated_at`) VALUES (1, 'Mon Etablissement Hotelier', 'Abidjan', 'local', 'lifetime', 0, 100, 'active', NOW(), NOW());
 INSERT INTO `hotel_settings` (`id`, `hotel_id`, `hotel_name`, `address`, `phones`, `bank_accounts`, `vat_rate`, `tourist_tax_per_night`, `ticket_retention_days`, `fne_enabled`, `fne_mode`, `fne_api_url`, `fne_point_of_sale`, `payment_gateway_enabled`, `payment_gateway_provider`, `payment_gateway_mode`, `created_at`, `updated_at`) VALUES (1, 1, 'Mon Etablissement Hotelier', 'Abidjan, Cote d''Ivoire', '["","",""]', '[{"bank":"","iban":""}]', 18.00, 0, 2, 0, 'mock', 'http://54.247.95.218', 'CAISSE-01', 0, 'cinetpay', 'sandbox', NOW(), NOW());
-INSERT INTO `users` (`id`, `hotel_id`, `matricule`, `name`, `email`, `password`, `must_change_password`, `created_at`, `updated_at`) VALUES (1, 1, 'ADM001', 'Administrateur Hotel', 'admin@hotel.ci', '$2y$12$qxeoei46tlw7kJVNiPqoFOjpthHuDsGW65UUz0QCqDZWdGRPDaNFe', 1, NOW(), NOW());
+INSERT INTO `users` (`id`, `hotel_id`, `matricule`, `name`, `email`, `password`, `must_change_password`, `created_at`, `updated_at`) VALUES (1, 1, 'ADM001', 'Administrateur Hotel', 'admin@hotel.ci', '$2y$12$dglIXicV1fqP.8jpyQ.juedsrNyz8.eyLl0cqXimB5M.LUS1HFfEi', 1, NOW(), NOW());
 INSERT INTO `model_has_roles` (`role_id`, `model_type`, `model_id`) VALUES (1, 'App\\Models\\User', 1);
 
 SET FOREIGN_KEY_CHECKS=1;
