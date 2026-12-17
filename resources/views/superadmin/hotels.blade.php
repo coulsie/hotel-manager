@@ -499,6 +499,7 @@
 </div>
 
 <!-- Modale Encaissement Abonnement SaaS -->
+<!-- Modale Encaissement Abonnement SaaS (Multi-Devises XOF / EUR / USD / GBP) -->
 <div class="modal fade" id="renewHotelModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
@@ -523,10 +524,28 @@
                                 <option value="12">12 mois (Annuel)</option>
                             </select>
                         </div>
+
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold">Montant encaissé (F CFA) *</label>
+                            <label class="form-label small fw-bold">Devise de règlement *</label>
+                            <select name="currency_code" id="renew_currency_code" class="form-select fw-bold" required>
+                                <option value="XOF">🇨🇮 Franc CFA (XOF)</option>
+                                <option value="EUR">🇪🇺 Euro (EUR €)</option>
+                                <option value="USD">🇺🇸 Dollar US (USD $)</option>
+                                <option value="GBP">🇬🇧 Livre Sterling (GBP £)</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 d-none" id="renew_foreign_wrapper">
+                            <label class="form-label small fw-bold text-primary">Montant en devise étrangère *</label>
+                            <input type="number" step="0.01" min="0" name="foreign_amount" id="renew_foreign_amount" class="form-control fw-bold text-primary">
+                            <div class="form-text small" id="renew_rate_hint"></div>
+                        </div>
+
+                        <div class="col-md-6" id="renew_xof_wrapper">
+                            <label class="form-label small fw-bold">Équivalent encaissé (F CFA) *</label>
                             <input type="number" name="amount" id="renew_amount" class="form-control fw-bold text-success" min="0" required>
                         </div>
+
                         <div class="col-md-6">
                             <label class="form-label small fw-bold">Mode de paiement *</label>
                             <select name="payment_method" class="form-select" required>
@@ -534,14 +553,17 @@
                                 <option value="orange_money">🍊 Orange Money</option>
                                 <option value="mtn_momo">💛 MTN MoMo</option>
                                 <option value="moov_money">🔵 Moov Money</option>
-                                <option value="virement">🏦 Virement Bancaire</option>
+                                <option value="virement">🏦 Virement Bancaire / SEPA</option>
+                                <option value="card">💳 Carte Bancaire Internationale</option>
                                 <option value="cash">💵 Espèces</option>
                             </select>
                         </div>
+
                         <div class="col-md-6">
                             <label class="form-label small fw-bold">Référence Transaction</label>
                             <input type="text" name="reference" class="form-control" placeholder="Ex: WV-849201">
                         </div>
+
                         <div class="col-12">
                             <label class="form-label small fw-bold">Observation / Note</label>
                             <input type="text" name="notes" class="form-control" placeholder="Optionnel">
@@ -558,6 +580,7 @@
         </div>
     </div>
 </div>
+
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -585,10 +608,43 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // 2. Modale Encaissement Abonnement
+    // 2. Modale Encaissement Abonnement Multi-Devises
+    @php $saasEditor = \App\Models\HotelSetting::saasEditor(); @endphp
+    const saasRates = {
+        XOF: 1,
+        EUR: {{ (float) ($saasEditor->eur_rate ?? 655.957) }},
+        USD: {{ (float) ($saasEditor->usd_rate ?? 610) }},
+        GBP: {{ (float) ($saasEditor->gbp_rate ?? 770) }}
+    };
+
     let currentMonthlyFee = 0;
-    const renewModal  = document.getElementById('renewHotelModal');
-    const monthsInput = document.getElementById('renew_months_count');
-    const amountInput = document.getElementById('renew_amount');
+    const renewModal     = document.getElementById('renewHotelModal');
+    const monthsInput    = document.getElementById('renew_months_count');
+    const currencySelect = document.getElementById('renew_currency_code');
+    const foreignWrap    = document.getElementById('renew_foreign_wrapper');
+    const foreignInput   = document.getElementById('renew_foreign_amount');
+    const rateHint       = document.getElementById('renew_rate_hint');
+    const amountInput    = document.getElementById('renew_amount');
+
+    function recalcRenewAmount() {
+        const months   = parseInt(monthsInput.value || '1', 10);
+        const currency = currencySelect.value;
+        const rate     = saasRates[currency] || 1;
+        const baseXof  = currentMonthlyFee * months;
+
+        if (currency === 'XOF') {
+            foreignWrap.classList.add('d-none');
+            amountInput.readOnly = false;
+            amountInput.value    = baseXof;
+        } else {
+            foreignWrap.classList.remove('d-none');
+            amountInput.readOnly = true;
+            const suggestedForeign = (baseXof / rate).toFixed(2);
+            foreignInput.value     = suggestedForeign;
+            amountInput.value      = Math.round(parseFloat(suggestedForeign) * rate);
+            rateHint.textContent   = 'Taux appliqué : 1 ' + currency + ' = ' + rate + ' F CFA';
+        }
+    }
 
     if (renewModal) {
         renewModal.addEventListener('show.bs.modal', function (event) {
@@ -601,15 +657,21 @@ document.addEventListener('DOMContentLoaded', function () {
 
             document.getElementById('renewHotelForm').action         = '/superadmin/hotels/' + hotelId + '/renew';
             document.getElementById('renew_hotel_title').textContent = hotelName;
-            monthsInput.value = '1';
-            amountInput.value = currentMonthlyFee;
+            monthsInput.value    = '1';
+            currencySelect.value = 'XOF';
+            recalcRenewAmount();
         });
 
-        monthsInput.addEventListener('change', function () {
-            const m = parseInt(this.value || '1', 10);
-            amountInput.value = currentMonthlyFee * m;
+        monthsInput.addEventListener('change', recalcRenewAmount);
+        currencySelect.addEventListener('change', recalcRenewAmount);
+        foreignInput.addEventListener('input', function () {
+            const currency = currencySelect.value;
+            const rate     = saasRates[currency] || 1;
+            const val      = parseFloat(this.value || '0');
+            amountInput.value = Math.round(val * rate);
         });
     }
+
 });
 </script>
 @endsection

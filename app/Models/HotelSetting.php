@@ -42,6 +42,9 @@ class HotelSetting extends Model
         'fdfp_rate',
         'its_ricf_per_part',
         'its_brackets',
+        'eur_rate',
+        'usd_rate',
+        'gbp_rate',
     ];
 
 
@@ -56,6 +59,9 @@ class HotelSetting extends Model
         'payment_gateway_enabled' => 'boolean',
         'payment_api_key'         => 'encrypted',
         'payment_secret_key'      => 'encrypted',
+        'eur_rate' => 'decimal:3',
+        'usd_rate' => 'decimal:3',
+        'gbp_rate' => 'decimal:3',
     ];
 
     protected $hidden = [

@@ -29,7 +29,11 @@ protected $fillable = [
     'amount_paid',
     'payment_method',
     'status',
-];
+    'currency_code',
+    'exchange_rate',
+    'foreign_amount',
+
+    ];
 
 
     /**

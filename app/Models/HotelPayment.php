@@ -21,11 +21,17 @@ class HotelPayment extends Model
         'fne_status',
         'fne_reference',
         'fne_qr_data',
-    ];
+        'currency_code',
+        'exchange_rate',
+        'foreign_amount',
+
+        ];
 
     protected $casts = [
         'period_start' => 'date',
         'period_end'   => 'date',
+        'exchange_rate' => 'decimal:10',
+        'foreign_amount' => 'decimal:10',
     ];
 
     public function hotel()

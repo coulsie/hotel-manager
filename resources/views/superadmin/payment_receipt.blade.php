@@ -115,6 +115,16 @@
                     <div class="small">Mode : <strong>{{ strtoupper(str_replace('_', ' ', $payment->payment_method)) }}</strong></div>
                     <div class="small">Référence : <strong>{{ $payment->reference ?: 'N/A' }}</strong></div>
                     <div class="small">Formule : <strong class="text-uppercase">{{ $payment->hotel?->plan_type ?? 'Mensuel' }}</strong></div>
+                    <div class="small">Montant : <strong>{{ number_format((float) $payment->amount, 0, ',', ' ') }} F CFA</strong></div>
+                    <div class="small">Période : <strong>{{ $payment->period_start?->format('d/m/Y') }} au {{ $payment->period_end?->format('d/m/Y') }}</strong></div>
+                    @if(!empty($payment->currency_code) && $payment->currency_code !== 'XOF')
+                        <div class="small text-primary fw-bold mt-1">
+                            Règlement devise : {{ number_format((float) $payment->foreign_amount, 2, ',', ' ') }} {{ $payment->currency_code }}
+                            (1 {{ $payment->currency_code }} = {{ rtrim(rtrim(number_format((float) $payment->exchange_rate, 3, ',', ' '), '0'), ',') }} F)
+                        </div>
+                    @endif
+
+
                 </div>
             </div>
         </div>

@@ -211,6 +211,48 @@
                     <div class="form-text small">Taux normal en Côte d'Ivoire : 18 % (mettre 0 si exonéré).</div>
                 </div>
 
+                <div class="col-12 pt-2 border-top">
+                    <div class="fw-bold small text-uppercase text-primary mb-2">
+                        <i class="bi bi-currency-exchange me-1"></i>Taux de Change Guichet (Conversion vers Franc CFA - XOF)
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="eur_rate" class="form-label fw-bold small text-secondary">1 Euro (€) = F CFA *</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text fw-bold bg-primary-subtle text-primary">EUR €</span>
+                                <input type="number" step="0.001" min="1" name="eur_rate" id="eur_rate" class="form-control fw-bold"
+                                       value="{{ old('eur_rate', $setting->eur_rate ?? 655.957) }}" required>
+                                <span class="input-group-text">F CFA</span>
+                            </div>
+                            <div class="form-text small">Parité fixe UEMOA : 655,957 F</div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="usd_rate" class="form-label fw-bold small text-secondary">1 Dollar US ($) = F CFA *</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text fw-bold bg-success-subtle text-success">USD $</span>
+                                <input type="number" step="0.001" min="1" name="usd_rate" id="usd_rate" class="form-control fw-bold"
+                                       value="{{ old('usd_rate', $setting->usd_rate ?? 610) }}" required>
+                                <span class="input-group-text">F CFA</span>
+                            </div>
+                            <div class="form-text small">Taux indicatif guichet / banque</div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="gbp_rate" class="form-label fw-bold small text-secondary">1 Livre Sterling (£) = F CFA *</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text fw-bold bg-warning-subtle text-warning-emphasis">GBP £</span>
+                                <input type="number" step="0.001" min="1" name="gbp_rate" id="gbp_rate" class="form-control fw-bold"
+                                       value="{{ old('gbp_rate', $setting->gbp_rate ?? 770) }}" required>
+                                <span class="input-group-text">F CFA</span>
+                            </div>
+                            <div class="form-text small">Taux indicatif guichet / banque</div>
+                        </div>
+                    </div>
+                </div>
+
+
+
                 @unless($isSuperAdmin)
                     <div class="col-md-6">
                         <label for="tourist_tax_per_night" class="form-label fw-bold small text-uppercase text-secondary">Taxe Touristique / Séjour par nuit (FCFA) *</label>

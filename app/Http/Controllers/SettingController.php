@@ -42,7 +42,14 @@ class SettingController extends Controller
             // Identifiants fiscaux, taxes, archivage tickets et banques (Côte d'Ivoire)
             'ncc'                   => ['nullable', 'string', 'max:50'],
             'rccm'                  => ['nullable', 'string', 'max:50'],
+          
+
             'vat_rate'              => ['required', 'numeric', 'min:0', 'max:100'],
+            'eur_rate'              => ['required', 'numeric', 'min:1'],
+            'usd_rate'              => ['required', 'numeric', 'min:1'],
+            'gbp_rate'              => ['required', 'numeric', 'min:1'],
+
+
             'tourist_tax_per_night' => ['nullable', 'numeric', 'min:0'],
             'ticket_retention_days' => ['nullable', 'integer', 'min:0', 'max:365'],
             'bank_accounts'         => ['nullable', 'array'],

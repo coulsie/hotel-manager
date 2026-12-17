@@ -600,7 +600,7 @@ class BillingController extends Controller
     /**
      * Valide le paiement d'une commande restaurant et génère le reçu dans le Grand Livre.
      */
-    public function storeRestaurantPayment(Request $request, $orderId)
+        public function storeRestaurantPayment(Request $request, $orderId)
     {
         $order = Order::findOrFail($orderId);
 
@@ -608,21 +608,31 @@ class BillingController extends Controller
             return redirect()->back()->with('error', "Sécurité : Cette note de restauration a déjà été encaissée.");
         }
 
+        $payData = $this->resolveCurrencyPayment($request, (float) $order->total_amount);
+
         $billing = Billing::create([
             'receipt_number' => Billing::generateReceiptNumber(),
             'order_id'       => $order->id,
             'room_id'        => $order->room_id,
             'service_type'   => 'restaurant',
-            'amount_paid'    => $order->total_amount,
+            'amount_paid'    => $payData['amount_paid'],
+            'currency_code'  => $payData['currency_code'],
+            'exchange_rate'  => $payData['exchange_rate'],
+            'foreign_amount' => $payData['foreign_amount'],
             'payment_method' => $request->input('payment_method', 'cash'),
-            'status'         => 'completed'
+            'status'         => 'completed',
         ]);
 
         $order->update(['status' => 'paid']);
 
-        // Redirige vers l'historique des paiements validés pour voir le reçu immédiatement
-        return redirect()->route('billing.payments')->with('success', "Encaissement Restaurant validé. Reçu officiel émis : n° {$billing->receipt_number}");
+        $amountMsg = $payData['currency_code'] !== 'XOF'
+            ? number_format((float) $payData['foreign_amount'], 2, ',', ' ') . " {$payData['currency_code']} (" . number_format($payData['amount_paid'], 0, ',', ' ') . " F CFA)"
+            : number_format($payData['amount_paid'], 0, ',', ' ') . " F CFA";
+
+        return redirect()->route('billing.payments')
+            ->with('success', "Encaissement Restaurant validé ({$amountMsg}). Reçu officiel émis : n° {$billing->receipt_number}");
     }
+
 
 
 
@@ -803,18 +813,23 @@ public function storeRoomPayment(Request $request, $roomId)
 
     $request->validate([
         'amount_paid'    => 'required|numeric|min:0',
-        'payment_method' => 'required|string'
+        'payment_method' => 'required|string',
     ]);
 
-    $billing = DB::transaction(function () use ($request, $room) {
-        // 1. Enregistrement du règlement dans le Grand Livre avec numéro de reçu
+    $payData = $this->resolveCurrencyPayment($request, (float) $request->input('amount_paid'));
+
+    $billing = DB::transaction(function () use ($request, $room, $payData) {
+        // 1. Enregistrement du règlement dans le Grand Livre avec numéro de reçu et devise
         $billing = Billing::create([
             'receipt_number' => Billing::generateReceiptNumber(),
             'room_id'        => $room->id,
             'service_type'   => 'room_booking',
-            'amount_paid'    => $request->input('amount_paid'),
+            'amount_paid'    => $payData['amount_paid'],
+            'currency_code'  => $payData['currency_code'],
+            'exchange_rate'  => $payData['exchange_rate'],
+            'foreign_amount' => $payData['foreign_amount'],
             'payment_method' => $request->input('payment_method'),
-            'status'         => 'completed'
+            'status'         => 'completed',
         ]);
 
         // 2. Clôturer les commandes restaurant non payées de cette chambre
@@ -859,17 +874,25 @@ public function storeRoomPayment(Request $request, $roomId)
         return $billing;
     });
 
-    // 5. Redirection vers le Grand Livre (payments.blade.php) avec impression du reçu
-    \App\Models\AuditLog::record('ENCAISSEMENT_CHAMBRE', 'Facturation', "Reçu {$billing->receipt_number} • Ch. {$room->number}", "Encaissement de " . number_format((float)$billing->amount_paid, 0, ',', ' ') . " F CFA (Mode : {$billing->payment_method}).");
+    $amountLabel = $payData['currency_code'] !== 'XOF'
+        ? number_format((float) $payData['foreign_amount'], 2, ',', ' ') . " {$payData['currency_code']} (" . number_format($payData['amount_paid'], 0, ',', ' ') . " F CFA)"
+        : number_format((float) $billing->amount_paid, 0, ',', ' ') . " F CFA";
+
+    \App\Models\AuditLog::record(
+        'ENCAISSEMENT_CHAMBRE',
+        'Facturation',
+        "Reçu {$billing->receipt_number} • Ch. {$room->number}",
+        "Encaissement de {$amountLabel} (Mode : {$billing->payment_method})."
+    );
 
     return redirect()->route('billing.payments')
-        ->with('success', "Encaissement Hébergement validé (Reçu n° {$billing->receipt_number}). La chambre reste attribuée jusqu'à la fin du séjour.")
+        ->with('success', "Encaissement Hébergement validé : {$amountLabel} (Reçu n° {$billing->receipt_number}). La chambre reste attribuée jusqu'à la fin du séjour.")
         ->with('print_billing_id', $billing->id);
 }
 
 
 
-    public function payShowBooking(Request $request, $id)
+       public function payShowBooking(Request $request, $id)
     {
         $sb = DB::table('show_bookings')->where('id', $id)->first();
         abort_if(!$sb, 404);
@@ -878,7 +901,9 @@ public function storeRoomPayment(Request $request, $roomId)
             return back()->with('error', 'Ce billet de spectacle est déjà soldé.');
         }
 
-        $billing = DB::transaction(function () use ($request, $sb) {
+        $payData = $this->resolveCurrencyPayment($request, (float) $sb->amount_paid);
+
+        $billing = DB::transaction(function () use ($request, $sb, $payData) {
             DB::table('show_bookings')
                 ->where('id', $sb->id)
                 ->update([
@@ -890,14 +915,21 @@ public function storeRoomPayment(Request $request, $roomId)
                 'receipt_number' => Billing::generateReceiptNumber(),
                 'room_id'        => $sb->room_id,
                 'service_type'   => 'show_ticket',
-                'amount_paid'    => $sb->amount_paid,
+                'amount_paid'    => $payData['amount_paid'],
+                'currency_code'  => $payData['currency_code'],
+                'exchange_rate'  => $payData['exchange_rate'],
+                'foreign_amount' => $payData['foreign_amount'],
                 'payment_method' => $request->input('payment_method', 'cash'),
                 'status'         => 'completed',
             ]);
         });
 
+        $amountMsg = $payData['currency_code'] !== 'XOF'
+            ? number_format((float) $payData['foreign_amount'], 2, ',', ' ') . " {$payData['currency_code']} (" . number_format($payData['amount_paid'], 0, ',', ' ') . " F CFA)"
+            : number_format($payData['amount_paid'], 0, ',', ' ') . " F CFA";
+
         return back()
-            ->with('success', "Billet spectacle encaissé (" . number_format($sb->amount_paid, 0, ',', ' ') . " F CFA • Reçu n° {$billing->receipt_number}).")
+            ->with('success', "Billet spectacle encaissé ({$amountMsg} • Reçu n° {$billing->receipt_number}).")
             ->with('print_billing_id', $billing->id);
     }
 
@@ -906,23 +938,29 @@ public function storeRoomPayment(Request $request, $roomId)
      */
     public function storeShowPayment(Request $request, $ticketId)
     {
-        $ticket = EventTicket::findOrFail($ticketId);
+        $ticket  = EventTicket::findOrFail($ticketId);
+        $payData = $this->resolveCurrencyPayment($request, (float) $ticket->price);
 
         $billing = Billing::create([
-            'receipt_number' => Billing::generateReceiptNumber(),
-            'event_ticket_id'=> $ticket->id,
-            'service_type'   => 'show_ticket',
-            'amount_paid'    => $ticket->price,
-            'payment_method' => $request->input('payment_method', 'cash'),
-            'status'         => 'completed'
+            'receipt_number'  => Billing::generateReceiptNumber(),
+            'event_ticket_id' => $ticket->id,
+            'service_type'    => 'show_ticket',
+            'amount_paid'     => $payData['amount_paid'],
+            'currency_code'   => $payData['currency_code'],
+            'exchange_rate'   => $payData['exchange_rate'],
+            'foreign_amount'  => $payData['foreign_amount'],
+            'payment_method'  => $request->input('payment_method', 'cash'),
+            'status'          => 'completed',
         ]);
 
         if ($ticket->available_seats > 0) {
             $ticket->decrement('available_seats');
         }
 
-        return redirect()->route('billing.payments')->with('success', "Billet Spectacle émis. Reçu n° {$billing->receipt_number}");
+        return redirect()->route('billing.payments')
+            ->with('success', "Billet Spectacle émis. Reçu n° {$billing->receipt_number}");
     }
+
 
     /**
      * Action d'impression ou d'ouverture du reçu
@@ -1054,7 +1092,7 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
         ->whereDate('created_at', $date)
         ->get();
 
-    // 1. Ventilation par mode de paiement (insensible à la casse et aux variantes)
+    // 1. Ventilation par mode de paiement (en XOF) + Tiroirs-caisses par devise physique (Espèces)
     $byMethod = [
         'cash'         => 0,
         'wave'         => 0,
@@ -1065,11 +1103,27 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
         'other'        => 0,
     ];
 
+    $cashByCurrency = [
+        'XOF' => ['foreign' => 0.0, 'xof' => 0.0],
+        'EUR' => ['foreign' => 0.0, 'xof' => 0.0],
+        'USD' => ['foreign' => 0.0, 'xof' => 0.0],
+        'GBP' => ['foreign' => 0.0, 'xof' => 0.0],
+    ];
+
     foreach ($transactions as $tx) {
         $m = mb_strtolower(trim((string) $tx->payment_method));
 
         if (in_array($m, ['cash', 'espèces', 'especes'])) {
             $byMethod['cash'] += $tx->amount_paid;
+
+            $curr = strtoupper((string) ($tx->currency_code ?: 'XOF'));
+            if (!isset($cashByCurrency[$curr])) {
+                $cashByCurrency[$curr] = ['foreign' => 0.0, 'xof' => 0.0];
+            }
+            $cashByCurrency[$curr]['xof']     += (float) $tx->amount_paid;
+            $cashByCurrency[$curr]['foreign'] += $curr === 'XOF'
+                ? (float) $tx->amount_paid
+                : (float) ($tx->foreign_amount ?? 0);
         } elseif (str_contains($m, 'wave')) {
             $byMethod['wave'] += $tx->amount_paid;
         } elseif (str_contains($m, 'orange')) {
@@ -1085,9 +1139,11 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
         }
     }
 
-       // 2. Ventilation par pôle d'activité (Hébergement, Resto, Pressing, Lavage Auto, Salles Pro & Coworking, Spectacles & Autres)
-    $knownServices = ['room_booking', 'reservation_deposit',
-            'show_ticket', 'restaurant', 'pressing', 'car_wash', 'seminaire', 'coworking', 'show_ticket'];
+    // 2. Ventilation par pôle d'activité
+    $knownServices = [
+        'room_booking', 'reservation_deposit',
+        'restaurant', 'pressing', 'car_wash', 'seminaire', 'coworking', 'show_ticket',
+    ];
     $byService = [
         'room_booking' => $transactions->whereIn('service_type', ['room_booking', 'reservation_deposit'])->sum('amount_paid'),
         'restaurant'   => $transactions->where('service_type', 'restaurant')->sum('amount_paid'),
@@ -1098,11 +1154,11 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
         'other'        => $transactions->whereNotIn('service_type', $knownServices)->sum('amount_paid'),
     ];
 
-
     $grandTotal = $transactions->sum('amount_paid');
 
     // 3. Sorties de caisse du jour (Dépenses Petite Caisse & Acomptes sur salaire RH)
     $dailyExpenses = \Illuminate\Support\Facades\DB::table('expenses')
+        ->where('hotel_id', auth::user()->hotel_id)
         ->whereDate('expense_date', $date)
         ->orderBy('created_at')
         ->get();
@@ -1112,20 +1168,23 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
         fn($e) => in_array(mb_strtolower(trim((string) $e->payment_method)), ['espèces', 'especes', 'cash'])
     )->sum('amount');
 
-    // 4. Soldes nets de clôture
-    $netCashInDrawer = $byMethod['cash'] - $cashExpenses;
-    $netDailyTotal   = $grandTotal - $totalExpenses;
+    // 4. Soldes nets de clôture (le tiroir XOF déduit les dépenses espèces en XOF)
+    $netCashInDrawer    = $byMethod['cash'] - $cashExpenses;
+    $netXofCashInDrawer = $cashByCurrency['XOF']['xof'] - $cashExpenses;
+    $netDailyTotal      = $grandTotal - $totalExpenses;
 
     return view('billing.daily_close', compact(
         'date',
         'transactions',
         'byMethod',
+        'cashByCurrency',
         'byService',
         'grandTotal',
         'dailyExpenses',
         'totalExpenses',
         'cashExpenses',
         'netCashInDrawer',
+        'netXofCashInDrawer',
         'netDailyTotal'
     ));
 }
@@ -1787,6 +1846,46 @@ public function dailyCloseReport(\Illuminate\Http\Request $request)
 
         return response()->stream($callback, 200, $headers);
     }
+
+    /**
+     * Convertit un encaissement éventuel en devise étrangère (EUR, USD, GBP) vers le Franc CFA (XOF).
+     */
+    private function resolveCurrencyPayment(\Illuminate\Http\Request $request, float $fallbackXofAmount): array
+    {
+        $setting      = \App\Models\HotelSetting::current();
+        $currencyCode = strtoupper((string) $request->input('currency_code', 'XOF'));
+
+        $rates = [
+            'XOF' => 1.0,
+            'EUR' => (float) ($setting->eur_rate ?? 655.957),
+            'USD' => (float) ($setting->usd_rate ?? 610.0),
+            'GBP' => (float) ($setting->gbp_rate ?? 770.0),
+        ];
+
+        $exchangeRate  = $rates[$currencyCode] ?? 1.0;
+        $foreignAmount = $currencyCode !== 'XOF'
+            ? (float) $request->input('foreign_amount', 0)
+            : null;
+
+        if ($currencyCode !== 'XOF' && $foreignAmount > 0) {
+            $amountXof = (int) round($foreignAmount * $exchangeRate);
+        } else {
+            $currencyCode  = 'XOF';
+            $exchangeRate  = 1.0;
+            $foreignAmount = null;
+            $amountXof     = (int) round($fallbackXofAmount);
+        }
+
+        return [
+            'amount_paid'    => $amountXof,
+            'currency_code'  => $currencyCode,
+            'exchange_rate'  => $exchangeRate,
+            'foreign_amount' => $foreignAmount,
+        ];
+    }
+
+
+
 }
 
 

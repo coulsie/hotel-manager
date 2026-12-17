@@ -10,99 +10,116 @@
         </h1>
         <p class="text-muted small mb-0 mt-1">Arrêté des recettes par mode d'encaissement, sorties de caisse et solde net en tiroir</p>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
         <form method="GET" action="{{ route('billing.daily.close') }}" class="d-flex gap-2">
             <input type="date" name="date" class="form-control fw-bold" value="{{ $date->format('Y-m-d') }}" onchange="this.form.submit()">
         </form>
         <button onclick="window.print()" class="btn btn-dark rounded-pill px-4 fw-bold shadow-sm">
             <i class="bi bi-printer-fill text-warning me-1"></i> Imprimer le Rapport Z
         </button>
-     @php
-    $occupiedCount = \App\Models\Room::where('status', 'occupied')->count();
-    $totalRooms    = max(1, \App\Models\Room::count());
-    $occRate       = round(($occupiedCount / $totalRooms) * 100);
 
-    $waLines = [
-        "📊 *RAPPORT Z — CLÔTURE DE CAISSE*",
-        "🏨 *" . config('hotel.name') . "*",
-        "📅 Date : *" . $date->format('d/m/Y') . "*",
-        "🛏️ Occupation : *{$occupiedCount}/{$totalRooms} chambres ({$occRate}%)*",
-        "",
-        "💰 *RECETTES PAR PÔLE :*",
-        "• Hébergement : " . number_format($byService['room_booking'] ?? 0, 0, ',', ' ') . " F",
-        "• Restaurant & Bar : " . number_format($byService['restaurant'] ?? 0, 0, ',', ' ') . " F",
-        "• Pressing : " . number_format($byService['pressing'] ?? 0, 0, ',', ' ') . " F",
-        "• Lavage Auto : " . number_format($byService['car_wash'] ?? 0, 0, ',', ' ') . " F",
-        "• Salles & Coworking : " . number_format($byService['conferences'] ?? 0, 0, ',', ' ') . " F",
-        "• Billetterie : " . number_format($byService['show_ticket'] ?? 0, 0, ',', ' ') . " F",
-        "",
-        "💳 *ENCAISSEMENTS PAR MODE :*",
-        "• Espèces : " . number_format($byMethod['cash'] ?? 0, 0, ',', ' ') . " F",
-        "• Wave : " . number_format($byMethod['wave'] ?? 0, 0, ',', ' ') . " F",
-        "• Orange Money : " . number_format($byMethod['orange_money'] ?? 0, 0, ',', ' ') . " F",
-        "• MTN MoMo : " . number_format($byMethod['mtn_momo'] ?? 0, 0, ',', ' ') . " F",
-        "• Moov Money : " . number_format($byMethod['moov_money'] ?? 0, 0, ',', ' ') . " F",
-        "• Carte / TPE : " . number_format($byMethod['card'] ?? 0, 0, ',', ' ') . " F",
-        "",
-        "📈 *TOTAL BRUT ENCAISSÉ : " . number_format($grandTotal, 0, ',', ' ') . " F CFA*",
-        "💸 Dépenses / Sorties : -" . number_format($totalExpenses, 0, ',', ' ') . " F",
-        "💵 *ESPÈCES NETTES EN TIROIR : " . number_format($netCashInDrawer, 0, ',', ' ') . " F CFA*",
-        "✅ *SOLDE NET DU JOUR : " . number_format($netDailyTotal, 0, ',', ' ') . " F CFA*",
-    ];
+        @php
+            $occupiedCount = \App\Models\Room::where('status', 'occupied')->count();
+            $totalRooms    = max(1, \App\Models\Room::count());
+            $occRate       = round(($occupiedCount / $totalRooms) * 100);
+            $hasForeign    = isset($cashByCurrency) && (
+                ($cashByCurrency['EUR']['foreign'] ?? 0) > 0 ||
+                ($cashByCurrency['USD']['foreign'] ?? 0) > 0 ||
+                ($cashByCurrency['GBP']['foreign'] ?? 0) > 0
+            );
 
-    $rawWaMessage = implode("\n", $waLines);
-    $managerPhone = preg_replace('/\D+/', '', (string) config('hotel.manager_whatsapp', '2250707584396'));
-    $waWebDomain  = implode('.', ['web', 'whatsapp', 'com']);
-    $whatsappUrl  = 'https://' . $waWebDomain . '/send?phone=' . $managerPhone . '&text=' . rawurlencode($rawWaMessage);
+            $waLines = [
+                "📊 *RAPPORT Z — CLÔTURE DE CAISSE*",
+                "🏨 *" . ($hotelSetting?->hotel_name ?? config('hotel.name')) . "*",
+                "📅 Date : *" . $date->format('d/m/Y') . "*",
+                "🛏️ Occupation : *{$occupiedCount}/{$totalRooms} chambres ({$occRate}%)*",
+                "",
+                "💰 *RECETTES PAR PÔLE :*",
+                "• Hébergement : " . number_format($byService['room_booking'] ?? 0, 0, ',', ' ') . " F",
+                "• Restaurant & Bar : " . number_format($byService['restaurant'] ?? 0, 0, ',', ' ') . " F",
+                "• Pressing : " . number_format($byService['pressing'] ?? 0, 0, ',', ' ') . " F",
+                "• Lavage Auto : " . number_format($byService['car_wash'] ?? 0, 0, ',', ' ') . " F",
+                "• Salles & Coworking : " . number_format($byService['conferences'] ?? 0, 0, ',', ' ') . " F",
+                "• Billetterie : " . number_format($byService['show_ticket'] ?? 0, 0, ',', ' ') . " F",
+                "",
+                "💳 *ENCAISSEMENTS PAR MODE :*",
+                "• Espèces (total équiv. XOF) : " . number_format($byMethod['cash'] ?? 0, 0, ',', ' ') . " F",
+                "• Wave : " . number_format($byMethod['wave'] ?? 0, 0, ',', ' ') . " F",
+                "• Orange Money : " . number_format($byMethod['orange_money'] ?? 0, 0, ',', ' ') . " F",
+                "• MTN MoMo : " . number_format($byMethod['mtn_momo'] ?? 0, 0, ',', ' ') . " F",
+                "• Moov Money : " . number_format($byMethod['moov_money'] ?? 0, 0, ',', ' ') . " F",
+                "• Carte / TPE : " . number_format($byMethod['card'] ?? 0, 0, ',', ' ') . " F",
+            ];
 
-@endphp
+            if ($hasForeign) {
+                $waLines[] = "";
+                $waLines[] = "💱 *TIROIR ESPÈCES PAR DEVISE :*";
+                $waLines[] = "• XOF : " . number_format($netXofCashInDrawer ?? 0, 0, ',', ' ') . " F CFA";
+                if (($cashByCurrency['EUR']['foreign'] ?? 0) > 0) {
+                    $waLines[] = "• EUR : " . number_format($cashByCurrency['EUR']['foreign'], 2, ',', ' ') . " €";
+                }
+                if (($cashByCurrency['USD']['foreign'] ?? 0) > 0) {
+                    $waLines[] = "• USD : " . number_format($cashByCurrency['USD']['foreign'], 2, ',', ' ') . " $";
+                }
+                if (($cashByCurrency['GBP']['foreign'] ?? 0) > 0) {
+                    $waLines[] = "• GBP : " . number_format($cashByCurrency['GBP']['foreign'], 2, ',', ' ') . " £";
+                }
+            }
 
-<div class="d-inline-flex flex-wrap align-items-center gap-2 no-print">
-    <button type="button"
-            id="btnSendWaZReport"
-            data-url="{{ $whatsappUrl }}"
-            class="btn btn-success rounded-pill px-4 fw-bold shadow-sm">
-        <i class="bi bi-whatsapp me-1 fs-5 align-middle"></i> Envoyer sur WhatsApp Web
-    </button>
+            $waLines[] = "";
+            $waLines[] = "📈 *TOTAL BRUT ENCAISSÉ : " . number_format($grandTotal, 0, ',', ' ') . " F CFA*";
+            $waLines[] = "💸 Dépenses / Sorties : -" . number_format($totalExpenses, 0, ',', ' ') . " F";
+            $waLines[] = "💵 *ESPÈCES NETTES EN TIROIR : " . number_format($netCashInDrawer, 0, ',', ' ') . " F CFA*";
+            $waLines[] = "✅ *SOLDE NET DU JOUR : " . number_format($netDailyTotal, 0, ',', ' ') . " F CFA*";
 
-    <button type="button"
-            id="btnCopyZReport"
-            data-text="{{ $rawWaMessage }}"
-            class="btn btn-outline-success rounded-pill px-3 fw-bold">
-        <i class="bi bi-clipboard me-1"></i> Copier le texte
-    </button>
-</div>
+            $rawWaMessage = implode("\n", $waLines);
+            $managerPhone = preg_replace('/\D+/', '', (string) config('hotel.manager_whatsapp', '2250707584396'));
+            $waWebDomain  = implode('.', ['web', 'whatsapp', 'com']);
+            $whatsappUrl  = 'https://' . $waWebDomain . '/send?phone=' . $managerPhone . '&text=' . rawurlencode($rawWaMessage);
+        @endphp
 
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const btnWa   = document.getElementById('btnSendWaZReport');
-    const btnCopy = document.getElementById('btnCopyZReport');
+        <div class="d-inline-flex flex-wrap align-items-center gap-2 no-print">
+            <button type="button"
+                    id="btnSendWaZReport"
+                    data-url="{{ $whatsappUrl }}"
+                    class="btn btn-success rounded-pill px-4 fw-bold shadow-sm">
+                <i class="bi bi-whatsapp me-1 fs-5 align-middle"></i> Envoyer sur WhatsApp Web
+            </button>
 
-    if (btnWa) {
-        btnWa.addEventListener('click', function () {
-            const url = this.getAttribute('data-url');
-            if (url) {
-                window.open(url, '_blank', 'noopener,noreferrer');
+            <button type="button"
+                    id="btnCopyZReport"
+                    data-text="{{ $rawWaMessage }}"
+                    class="btn btn-outline-success rounded-pill px-3 fw-bold">
+                <i class="bi bi-clipboard me-1"></i> Copier le texte
+            </button>
+        </div>
+
+        <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const btnWa   = document.getElementById('btnSendWaZReport');
+            const btnCopy = document.getElementById('btnCopyZReport');
+
+            if (btnWa) {
+                btnWa.addEventListener('click', function () {
+                    const url = this.getAttribute('data-url');
+                    if (url) {
+                        window.open(url, '_blank', 'noopener,noreferrer');
+                    }
+                });
+            }
+
+            if (btnCopy) {
+                btnCopy.addEventListener('click', function () {
+                    const text = this.getAttribute('data-text') || '';
+                    navigator.clipboard.writeText(text).then(() => {
+                        const original = this.innerHTML;
+                        this.innerHTML = '<i class="bi bi-check2-all me-1"></i> Rapport Z copié !';
+                        setTimeout(() => { this.innerHTML = original; }, 2500);
+                    });
+                });
             }
         });
-    }
-
-    if (btnCopy) {
-        btnCopy.addEventListener('click', function () {
-            const text = this.getAttribute('data-text') || '';
-            navigator.clipboard.writeText(text).then(() => {
-                const original = this.innerHTML;
-                this.innerHTML = '<i class="bi bi-check2-all me-1"></i> Rapport Z copié !';
-                setTimeout(() => { this.innerHTML = original; }, 2500);
-            });
-        });
-    }
-});
-</script>
-
-
-
-
+        </script>
     </div>
 </div>
 
@@ -132,7 +149,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <h6 class="fw-bold text-uppercase text-primary border-bottom pb-2 mb-3">
                 <i class="bi bi-wallet2 me-2"></i>1. Détail par Mode d'Encaissement
             </h6>
-            <table class="table table-bordered align-middle">
+            <table class="table table-bordered align-middle mb-0">
                 <tbody>
                     <tr class="table-success fw-bold">
                         <td>💵 Espèces (Cash brut encaissé)</td>
@@ -179,7 +196,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <h6 class="fw-bold text-uppercase text-indigo border-bottom pb-2 mb-3">
                 <i class="bi bi-pie-chart-fill me-2"></i>2. Détail par Pôle d'Activité
             </h6>
-            <table class="table table-bordered align-middle">
+            <table class="table table-bordered align-middle mb-0">
                 <tbody>
                     <tr>
                         <td>🏨 Hébergement Hôtel</td>
@@ -201,7 +218,6 @@ document.addEventListener('DOMContentLoaded', function () {
                         <td><span class="badge text-white me-2" style="background-color: #4f46e5;">🏢</span> Salles de Réunion, Séminaires & Coworking</td>
                         <td class="text-end fw-bold">{{ number_format($byService['conferences'] ?? 0, 0, ',', ' ') }} F</td>
                     </tr>
-
                     <tr>
                         <td>🎟️ Billetterie & Spectacles</td>
                         <td class="text-end fw-bold text-danger">{{ number_format($byService['show_ticket'], 0, ',', ' ') }} F</td>
@@ -219,6 +235,52 @@ document.addEventListener('DOMContentLoaded', function () {
                 </tfoot>
             </table>
         </div>
+
+        <!-- Détail Physique du Tiroir-Caisse Espèces par Devise (si devises encaissées) -->
+        @if($hasForeign)
+            <div class="col-12">
+                <div class="p-3 bg-primary-subtle bg-opacity-10 border border-primary-subtle rounded-4">
+                    <div class="fw-bold small text-uppercase text-primary mb-2">
+                        <i class="bi bi-safe2-fill me-1"></i> Détail Physique du Tiroir-Caisse Espèces par Devise
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-6 col-md-3">
+                            <div class="p-2 bg-white rounded-3 border h-100">
+                                <div class="text-muted">🇨🇮 Franc CFA (XOF)</div>
+                                <div class="fw-bold text-dark fs-6">{{ number_format($netXofCashInDrawer ?? 0, 0, ',', ' ') }} F</div>
+                            </div>
+                        </div>
+                        @if(($cashByCurrency['EUR']['foreign'] ?? 0) > 0)
+                            <div class="col-6 col-md-3">
+                                <div class="p-2 bg-white rounded-3 border h-100">
+                                    <div class="text-muted">🇪🇺 Euro (EUR €)</div>
+                                    <div class="fw-bold text-primary fs-6">{{ number_format($cashByCurrency['EUR']['foreign'], 2, ',', ' ') }} €</div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">Équiv. {{ number_format($cashByCurrency['EUR']['xof'], 0, ',', ' ') }} F</div>
+                                </div>
+                            </div>
+                        @endif
+                        @if(($cashByCurrency['USD']['foreign'] ?? 0) > 0)
+                            <div class="col-6 col-md-3">
+                                <div class="p-2 bg-white rounded-3 border h-100">
+                                    <div class="text-muted">🇺🇸 Dollar US (USD $)</div>
+                                    <div class="fw-bold text-success fs-6">{{ number_format($cashByCurrency['USD']['foreign'], 2, ',', ' ') }} $</div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">Équiv. {{ number_format($cashByCurrency['USD']['xof'], 0, ',', ' ') }} F</div>
+                                </div>
+                            </div>
+                        @endif
+                        @if(($cashByCurrency['GBP']['foreign'] ?? 0) > 0)
+                            <div class="col-6 col-md-3">
+                                <div class="p-2 bg-white rounded-3 border h-100">
+                                    <div class="text-muted">🇬🇧 Livre Sterling (GBP £)</div>
+                                    <div class="fw-bold text-warning-emphasis fs-6">{{ number_format($cashByCurrency['GBP']['foreign'], 2, ',', ' ') }} £</div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">Équiv. {{ number_format($cashByCurrency['GBP']['xof'], 0, ',', ' ') }} F</div>
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        @endif
     </div>
 
     <!-- 3. Sorties de Caisse, Dépenses & Acomptes RH du Jour -->
@@ -298,3 +360,4 @@ document.addEventListener('DOMContentLoaded', function () {
     </div>
 </div>
 @endsection
+

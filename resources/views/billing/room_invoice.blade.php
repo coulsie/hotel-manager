@@ -119,7 +119,7 @@
                     <th class="text-end py-3 pe-3" style="width: 25%;">Total (F CFA)</th>
                 </tr>
             </thead>
-            <tbody>
+                        <tbody>
                 <!-- 1. BLOC LOGEMENT (UTILISE DIRECTEMENT $days ET $roomCost DU CONTRÔLEUR) -->
                 @php
                     $nights        = $days ?? 1;
@@ -131,11 +131,15 @@
                         <i class="bi bi-moon-stars me-2 text-indigo"></i>Frais de Logement / Nuitées hôtelières
                     </td>
                     <td class="text-center fw-bold">{{ $nights }}</td>
-                    <td class="text-end">{{ number_format($room->price_per_night, 0, ',', ' ') }} F</td>
-                    <td class="text-end pe-3 fw-bold text-primary">{{ number_format($total_lodging, 0, ',', ' ') }} F</td>
+                    <td class="text-end js-fx-price" data-xof="{{ (float) $room->price_per_night }}">
+                        {{ number_format($room->price_per_night, 0, ',', ' ') }} F
+                    </td>
+                    <td class="text-end pe-3 fw-bold text-primary js-fx-price" data-xof="{{ (float) $total_lodging }}">
+                        {{ number_format($total_lodging, 0, ',', ' ') }} F
+                    </td>
                 </tr>
 
-             <!-- 2. BLOC RESTAURATION (UTILISE $orders DU CONTRÔLEUR, HORS COMMANDES PAYÉES EN CASH) -->
+                <!-- 2. BLOC RESTAURATION (UTILISE $orders DU CONTRÔLEUR, HORS COMMANDES PAYÉES EN CASH) -->
                 @if(isset($orders) && $orders->count() > 0)
                     @foreach($orders as $order)
                         @if($order->status !== 'paid')
@@ -145,15 +149,18 @@
                                     <i class="bi bi-egg-fried me-2 text-warning"></i>Restauration - Commande N°#{{ $order->id }}
                                 </td>
                                 <td class="text-center">1</td>
-                                <td class="text-end">{{ number_format($order->total_amount, 0, ',', ' ') }} F</td>
-                                <td class="text-end pe-3 fw-bold text-dark">{{ number_format($order->total_amount, 0, ',', ' ') }} F</td>
+                                <td class="text-end js-fx-price" data-xof="{{ (float) $order->total_amount }}">
+                                    {{ number_format($order->total_amount, 0, ',', ' ') }} F
+                                </td>
+                                <td class="text-end pe-3 fw-bold text-dark js-fx-price" data-xof="{{ (float) $order->total_amount }}">
+                                    {{ number_format($order->total_amount, 0, ',', ' ') }} F
+                                </td>
                             </tr>
                         @endif
                     @endforeach
                 @endif
 
-                <!-- 3. BLOC PRESSING & LAVAGE AUTO (INDÉPENDANT DE LA RESTAURATION) -->
-                                <!-- 3. BLOC PRESSING & LAVAGE AUTO -->
+                <!-- 3. BLOC PRESSING & LAVAGE AUTO -->
                 @if(isset($extraServices) && $extraServices->count() > 0)
                     @foreach($extraServices as $srv)
                         @php $grand_total += $srv->total_amount; @endphp
@@ -166,8 +173,12 @@
                                 @endif
                             </td>
                             <td class="text-center">{{ $srv->quantity }}</td>
-                            <td class="text-end">{{ number_format($srv->unit_price, 0, ',', ' ') }} F</td>
-                            <td class="text-end pe-3 fw-bold text-dark">{{ number_format($srv->total_amount, 0, ',', ' ') }} F</td>
+                            <td class="text-end js-fx-price" data-xof="{{ (float) $srv->unit_price }}">
+                                {{ number_format($srv->unit_price, 0, ',', ' ') }} F
+                            </td>
+                            <td class="text-end pe-3 fw-bold text-dark js-fx-price" data-xof="{{ (float) $srv->total_amount }}">
+                                {{ number_format($srv->total_amount, 0, ',', ' ') }} F
+                            </td>
                         </tr>
                     @endforeach
                 @endif
@@ -181,13 +192,17 @@
                                 <i class="bi bi-water me-2 text-primary"></i>{{ ucfirst($act->activity_category ?? 'Activité') }} - {{ $act->activity_name }}
                             </td>
                             <td class="text-center">{{ $act->quantity }}</td>
-                            <td class="text-end">{{ number_format($act->unit_price, 0, ',', ' ') }} F</td>
-                            <td class="text-end pe-3 fw-bold text-dark">{{ number_format($act->total_amount, 0, ',', ' ') }} F</td>
+                            <td class="text-end js-fx-price" data-xof="{{ (float) $act->unit_price }}">
+                                {{ number_format($act->unit_price, 0, ',', ' ') }} F
+                            </td>
+                            <td class="text-end pe-3 fw-bold text-dark js-fx-price" data-xof="{{ (float) $act->total_amount }}">
+                                {{ number_format($act->total_amount, 0, ',', ' ') }} F
+                            </td>
                         </tr>
                     @endforeach
                 @endif
 
-                <!-- 3. BLOC BILLETTERIE / CONCERTS IMPUTÉS SUR LA CHAMBRE -->
+                <!-- 4. BLOC BILLETTERIE / CONCERTS IMPUTÉS SUR LA CHAMBRE -->
                 @if(isset($room->bookings) && $room->bookings->count() > 0)
                     @foreach($room->bookings as $booking)
                         @php $grand_total += $booking->amount_paid; @endphp
@@ -196,12 +211,17 @@
                                 <i class="bi bi-ticket-perforated me-2 text-danger"></i>Billet Concert : "{{ $booking->event->title ?? 'Spectacle' }}" ({{ strtoupper($booking->ticket_type) }})
                             </td>
                             <td class="text-center">1</td>
-                            <td class="text-end">{{ number_format($booking->amount_paid, 0, ',', ' ') }} F</td>
-                            <td class="text-end pe-3 fw-bold text-dark">{{ number_format($booking->amount_paid, 0, ',', ' ') }} F</td>
+                            <td class="text-end js-fx-price" data-xof="{{ (float) $booking->amount_paid }}">
+                                {{ number_format($booking->amount_paid, 0, ',', ' ') }} F
+                            </td>
+                            <td class="text-end pe-3 fw-bold text-dark js-fx-price" data-xof="{{ (float) $booking->amount_paid }}">
+                                {{ number_format($booking->amount_paid, 0, ',', ' ') }} F
+                            </td>
                         </tr>
                     @endforeach
                 @endif
             </tbody>
+
 
         </table>
     </div>
@@ -229,14 +249,18 @@
                         </div>
                     @endif
 
-                    <form action="{{ route('billing.room.pay', $room->id) }}" method="POST">
+                                        @php
+                        $curSetting = $hotelSetting ?? \App\Models\HotelSetting::current();
+                    @endphp
+                    <form action="{{ route('billing.room.pay', $room->id) }}" method="POST" id="roomMultiCurrencyForm">
                         @csrf
-                        <input type="hidden" name="amount_paid" value="{{ $dueAmount }}">
+                        <input type="hidden" name="amount_paid" id="roomAmountPaidXof" value="{{ $dueAmount }}">
 
-                        <div class="row g-2">
-                            <div class="col-sm-7">
+                        <div class="row g-2 mb-2">
+                            <div class="col-sm-6">
+                                <label class="form-label small fw-bold text-muted mb-1">Mode de règlement</label>
                                 <select class="form-select fw-bold text-dark" name="payment_method" required>
-                                    <option value="cash" selected>💵 Paiement en Espèces (Cash)</option>
+                                    <option value="cash" selected>💵 Espèces (Cash)</option>
                                     <option value="card">💳 Carte Bancaire / Terminal POS</option>
                                     <option value="orange_money">🍊 Orange Money</option>
                                     <option value="mtn_momo">💛 MTN MoMo</option>
@@ -244,13 +268,126 @@
                                     <option value="wave">🧡 Wave</option>
                                 </select>
                             </div>
-                            <div class="col-sm-5">
-                                <button type="submit" class="btn btn-success w-100 rounded-pill fw-bold shadow-sm">
-                                    <i class="bi bi-check-circle me-1"></i> Valider & Imprimer
-                                </button>
+                            <div class="col-sm-6">
+                                <label class="form-label small fw-bold text-muted mb-1">Devise encaissée</label>
+                                <select class="form-select fw-bold text-primary" name="currency_code" id="roomCurrencySelect" required>
+                                    <option value="XOF" selected>🇨🇮 Franc CFA (XOF)</option>
+                                    <option value="EUR">🇪🇺 Euro (EUR €)</option>
+                                    <option value="USD">🇺🇸 Dollar US (USD $)</option>
+                                    <option value="GBP">🇬🇧 Livre Sterling (GBP £)</option>
+                                </select>
                             </div>
                         </div>
+
+                        <div id="roomForeignBox" class="p-2 px-3 mb-2 rounded-3 border border-primary-subtle bg-primary-subtle bg-opacity-10 d-none">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-sm-6">
+                                    <label class="form-label small fw-bold text-primary mb-1">Montant reçu en devise *</label>
+                                    <input type="number" step="0.01" min="0" name="foreign_amount" id="roomForeignAmountInput" class="form-control form-control-sm fw-bold text-primary">
+                                </div>
+                                <div class="col-sm-6 small">
+                                    <div class="text-muted" id="roomRateLabel"></div>
+                                    <div class="fw-bold text-success" id="roomEquivalentXofLabel"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100 rounded-pill fw-bold shadow-sm">
+                            <i class="bi bi-check-circle me-1"></i> Valider & Imprimer le Reçu
+                        </button>
                     </form>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const publicRates = {
+        XOF: { rate: 1, symbol: 'F CFA', decimals: 0 },
+        EUR: { rate: {{ (float) ($setting->eur_rate ?? 655.957) }}, symbol: '€', decimals: 2 },
+        USD: { rate: {{ (float) ($setting->usd_rate ?? 610) }}, symbol: '$', decimals: 2 },
+        GBP: { rate: {{ (float) ($setting->gbp_rate ?? 770) }}, symbol: '£', decimals: 2 }
+    };
+
+    const selector = document.getElementById('publicCurrencySelector');
+    if (!selector) return;
+
+    function formatFxAmount(xofValue, currencyCode) {
+        const cfg = publicRates[currencyCode] || publicRates.XOF;
+        if (currencyCode === 'XOF') {
+            return Math.round(xofValue).toLocaleString('fr-FR') + ' F CFA';
+        }
+        const converted = xofValue / cfg.rate;
+        return converted.toLocaleString('fr-FR', {
+            minimumFractionDigits: cfg.decimals,
+            maximumFractionDigits: cfg.decimals
+        }) + ' ' + cfg.symbol;
+    }
+
+    function applyPublicCurrency(code) {
+        localStorage.setItem('hm_public_currency', code);
+        document.querySelectorAll('.js-fx-price').forEach(el => {
+            const xof = parseFloat(el.getAttribute('data-xof') || '0');
+            if (!isNaN(xof)) {
+                el.textContent = formatFxAmount(xof, code);
+            }
+        });
+    }
+
+    const savedCurrency = localStorage.getItem('hm_public_currency');
+    if (savedCurrency && publicRates[savedCurrency]) {
+        selector.value = savedCurrency;
+        applyPublicCurrency(savedCurrency);
+    }
+
+    selector.addEventListener('change', function () {
+        applyPublicCurrency(this.value);
+    });
+});
+</script>
+
+                    <script>
+                    document.addEventListener('DOMContentLoaded', function () {
+                        const dueXof       = {{ (float) $dueAmount }};
+                        const roomRates    = {
+                            XOF: 1,
+                            EUR: {{ (float) ($curSetting->eur_rate ?? 655.957) }},
+                            USD: {{ (float) ($curSetting->usd_rate ?? 610) }},
+                            GBP: {{ (float) ($curSetting->gbp_rate ?? 770) }}
+                        };
+                        const currSelect   = document.getElementById('roomCurrencySelect');
+                        const foreignBox   = document.getElementById('roomForeignBox');
+                        const foreignInput = document.getElementById('roomForeignAmountInput');
+                        const rateLabel    = document.getElementById('roomRateLabel');
+                        const eqLabel      = document.getElementById('roomEquivalentXofLabel');
+                        const hiddenXof    = document.getElementById('roomAmountPaidXof');
+
+                        function updateRoomCurrency() {
+                            const code = currSelect.value;
+                            const rate = roomRates[code] || 1;
+                            if (code === 'XOF') {
+                                foreignBox.classList.add('d-none');
+                                foreignInput.value = '';
+                                hiddenXof.value    = dueXof;
+                            } else {
+                                foreignBox.classList.remove('d-none');
+                                const suggested = (dueXof / rate).toFixed(2);
+                                foreignInput.value = suggested;
+                                const xofEq = Math.round(parseFloat(suggested) * rate);
+                                hiddenXof.value = xofEq;
+                                rateLabel.textContent = 'Taux : 1 ' + code + ' = ' + rate + ' F CFA';
+                                eqLabel.textContent   = 'Équiv. : ' + xofEq.toLocaleString('fr-FR') + ' F CFA';
+                            }
+                        }
+
+                        currSelect.addEventListener('change', updateRoomCurrency);
+                        foreignInput.addEventListener('input', function () {
+                            const code  = currSelect.value;
+                            const rate  = roomRates[code] || 1;
+                            const val   = parseFloat(this.value || '0');
+                            const xofEq = Math.round(val * rate);
+                            hiddenXof.value     = xofEq;
+                            eqLabel.textContent = 'Équiv. : ' + xofEq.toLocaleString('fr-FR') + ' F CFA';
+                        });
+                    });
+                    </script>
+
                 </div>
 
                 <!-- 2. Paiement Express Mobile Money par QR Code -->

@@ -282,14 +282,16 @@
                                 @endif
                             </td>
                             <td class="text-end fw-bold text-dark fs-6">{{ number_format($order->total_amount, 0, ',', ' ') }} F</td>
-                            <td class="text-center pe-4 text-nowrap">
-                                <form action="{{ route('billing.restaurant.pay', $order->id) }}" method="POST" class="d-inline">
-                                    @csrf
-                                    <input type="hidden" name="payment_method" value="cash">
-                                    <button type="submit" class="btn btn-sm btn-primary rounded-pill fw-bold px-3 shadow-sm">
-                                        <i class="bi bi-currency-exchange me-1"></i> Encaisser Cash
-                                    </button>
-                                </form>
+                                                        <td class="text-center pe-4 text-nowrap">
+                                <button type="button"
+                                        class="btn btn-sm btn-primary rounded-pill fw-bold px-3 shadow-sm"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#universalCashModal"
+                                        data-action="{{ route('billing.restaurant.pay', $order->id) }}"
+                                        data-amount-xof="{{ (float) $order->total_amount }}"
+                                        data-label="Restaurant / Bar #{{ $order->id }} ({{ $order->restaurantTable->number ?? 'Comptoir' }})">
+                                    <i class="bi bi-cash-coin me-1"></i> Encaisser (F / € / $)
+                                </button>
 
                                 @if($hotelSetting?->payment_gateway_enabled ?? false)
                                     <button type="button"
@@ -304,6 +306,7 @@
                                     </button>
                                 @endif
                             </td>
+
                         </tr>
                     @endforeach
 
@@ -1012,85 +1015,73 @@
         </div>
     </div>
 </div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    let modalPoll = null;
-    let currentPayload = {};
-    const qrBase = @json(route('qr.generate'));
-
-    document.querySelectorAll('.open-instant-ebanking-btn').forEach(btn => {
-        btn.addEventListener('click', function () {
-            if (modalPoll) clearInterval(modalPoll);
-            currentPayload = {
-                amount: this.getAttribute('data-amount'),
-                service_type: this.getAttribute('data-service-type'),
-                order_id: this.getAttribute('data-order-id') || null,
-                extra_service_id: this.getAttribute('data-extra-service-id') || null,
-                space_booking_id: this.getAttribute('data-space-booking-id') || null,
-                show_booking_id: this.getAttribute('data-show-booking-id') || null,
-            };
-
-            document.getElementById('modalEbankingPrestation').textContent = this.getAttribute('data-label');
-            document.getElementById('modalEbankingAmount').textContent = Number(currentPayload.amount).toLocaleString('fr-FR');
-            document.getElementById('modalEbankingStep1').classList.remove('d-none');
-            document.getElementById('modalEbankingStep2').classList.add('d-none');
-            document.getElementById('modalEbankingStep3').classList.add('d-none');
-        });
-    });
-
-    document.querySelectorAll('.trigger-modal-ebanking').forEach(btn => {
-        btn.addEventListener('click', function () {
-            const payload = { ...currentPayload, channel: this.getAttribute('data-channel') };
-            this.disabled = true;
-
-            fetch('{{ route('ebanking.initiate') }}', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify(payload)
-            })
-            .then(r => r.json())
-            .then(data => {
-                if (!data.success) {
-                    alert(data.message || 'Erreur initialisation paiement.');
-                    return;
-                }
-
-                document.getElementById('modalEbankingRef').textContent = data.transaction_id;
-                document.getElementById('modalEbankingLink').href = data.payment_url;
-                document.getElementById('modalEbankingQr').src = qrBase + '?text=' + encodeURIComponent(data.payment_url);
-
-                document.getElementById('modalEbankingStep1').classList.add('d-none');
-                document.getElementById('modalEbankingStep2').classList.remove('d-none');
-
-                modalPoll = setInterval(() => {
-                    fetch(`/ebanking/status/${data.transaction_id}`, { headers: { 'Accept': 'application/json' } })
-                        .then(res => res.json())
-                        .then(st => {
-                            if (st.paid) {
-                                clearInterval(modalPoll);
-                                document.getElementById('modalEbankingStep2').classList.add('d-none');
-                                document.getElementById('modalEbankingStep3').classList.remove('d-none');
-                                window.open(st.print_url, '_blank');
-                                setTimeout(() => window.location.reload(), 1500);
-                            }
-                        });
-                }, 3000);
-            })
-            .finally(() => { this.disabled = false; });
-        });
-    });
-
-    document.getElementById('instantEbankingModal')?.addEventListener('hidden.bs.modal', function () {
-        if (modalPoll) clearInterval(modalPoll);
-    });
-});
-</script>
 @endif
+<!-- MODALE UNIVERSELLE : ENCAISSEMENT GUICHET & DEVISES ÉTRANGÈRES (XOF / EUR / USD / GBP) -->
+@php
+    $curSetting = $hotelSetting ?? \App\Models\HotelSetting::current();
+@endphp
+<div class="modal fade" id="universalCashModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form id="universalCashForm" method="POST" class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+            @csrf
+            <div class="modal-header text-white" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-currency-exchange text-warning me-2"></i>Encaissement Caisse & Devises
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="alert alert-light border rounded-3 py-2 px-3 mb-3 d-flex justify-content-between align-items-center">
+                    <span class="small text-muted" id="uCashLabel">Prestation</span>
+                    <strong class="fs-6 text-danger" id="uCashDueXofLabel">0 F CFA</strong>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Devise remise par le client *</label>
+                        <select name="currency_code" id="uCashCurrency" class="form-select fw-bold text-primary" required>
+                            <option value="XOF" selected>🇨🇮 Franc CFA (XOF)</option>
+                            <option value="EUR">🇪🇺 Euro (EUR €)</option>
+                            <option value="USD">🇺🇸 Dollar US (USD $)</option>
+                            <option value="GBP">🇬🇧 Livre Sterling (GBP £)</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Mode de règlement *</label>
+                        <select name="payment_method" id="uCashMethod" class="form-select fw-bold" required>
+                            <option value="cash" selected>💵 Espèces (Cash)</option>
+                            <option value="card">💳 Carte Bancaire / TPE</option>
+                            <option value="wave">🧡 Wave</option>
+                            <option value="orange_money">🍊 Orange Money</option>
+                            <option value="mtn_momo">💛 MTN MoMo</option>
+                            <option value="moov_money">🔵 Moov Money</option>
+                        </select>
+                    </div>
+
+                    <!-- Zone dynamique affichée uniquement si EUR, USD ou GBP -->
+                    <div class="col-md-6 d-none" id="uCashForeignBox">
+                        <label class="form-label small fw-bold text-primary">Montant reçu en devise *</label>
+                        <input type="number" step="0.01" min="0" name="foreign_amount" id="uCashForeignInput" class="form-control fw-bold text-primary">
+                    </div>
+
+                    <div class="col-md-6" id="uCashXofBox">
+                        <label class="form-label small fw-bold text-success">Montant comptable (F CFA)</label>
+                        <input type="text" id="uCashEqXofDisplay" class="form-control fw-bold text-success bg-light" readonly>
+                    </div>
+                </div>
+
+                <div class="small text-muted mt-2" id="uCashRateHint"></div>
+            </div>
+            <div class="modal-footer bg-light border-0">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm">
+                    <i class="bi bi-check-circle-fill me-1"></i> Valider & Émettre le Reçu
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -1151,38 +1142,65 @@ document.addEventListener('DOMContentLoaded', function () {
         dirSelect.addEventListener('change', syncExtraDays);
         countInput.addEventListener('input', syncExtraDays);
     }
+
+    // 3. Modale Universelle Encaissement & Devises Étrangères (XOF / EUR / USD / GBP)
+    const uCashRates = {
+        XOF: 1,
+        EUR: {{ (float) ($curSetting->eur_rate ?? 655.957) }},
+        USD: {{ (float) ($curSetting->usd_rate ?? 610) }},
+        GBP: {{ (float) ($curSetting->gbp_rate ?? 770) }}
+    };
+    let uDueXof         = 0;
+    const uCashModal    = document.getElementById('universalCashModal');
+    const uCurrencySel  = document.getElementById('uCashCurrency');
+    const uForeignBox   = document.getElementById('uCashForeignBox');
+    const uForeignInput = document.getElementById('uCashForeignInput');
+    const uEqXofDisplay = document.getElementById('uCashEqXofDisplay');
+    const uRateHint     = document.getElementById('uCashRateHint');
+
+    function recalcUniversalCash() {
+        const code = uCurrencySel.value;
+        const rate = uCashRates[code] || 1;
+
+        if (code === 'XOF') {
+            uForeignBox.classList.add('d-none');
+            uForeignInput.required = false;
+            uForeignInput.value    = '';
+            uEqXofDisplay.value    = Math.round(uDueXof).toLocaleString('fr-FR') + ' F CFA';
+            uRateHint.textContent  = 'Règlement en devise locale Franc CFA (XOF).';
+        } else {
+            uForeignBox.classList.remove('d-none');
+            uForeignInput.required = true;
+            const suggested        = (uDueXof / rate).toFixed(2);
+            uForeignInput.value    = suggested;
+            const eqXof            = Math.round(parseFloat(suggested) * rate);
+            uEqXofDisplay.value    = eqXof.toLocaleString('fr-FR') + ' F CFA';
+            uRateHint.textContent  = 'Taux guichet appliqué : 1 ' + code + ' = ' + rate + ' F CFA (facture FNE enregistrée en XOF).';
+        }
+    }
+
+    if (uCashModal) {
+        uCashModal.addEventListener('show.bs.modal', function (event) {
+            const btn = event.relatedTarget;
+            if (!btn) return;
+
+            uDueXof = parseFloat(btn.getAttribute('data-amount-xof') || '0');
+            document.getElementById('universalCashForm').action   = btn.getAttribute('data-action');
+            document.getElementById('uCashLabel').textContent     = btn.getAttribute('data-label');
+            document.getElementById('uCashDueXofLabel').textContent = Math.round(uDueXof).toLocaleString('fr-FR') + ' F CFA';
+            uCurrencySel.value = 'XOF';
+            recalcUniversalCash();
+        });
+
+        uCurrencySel.addEventListener('change', recalcUniversalCash);
+        uForeignInput.addEventListener('input', function () {
+            const rate  = uCashRates[uCurrencySel.value] || 1;
+            const val   = parseFloat(this.value || '0');
+            const eqXof = Math.round(val * rate);
+            uEqXofDisplay.value = eqXof.toLocaleString('fr-FR') + ' F CFA';
+        });
+    }
 });
 </script>
-
-@if(session('confirm_early_checkout_data'))
-    @php
-        $earlyData = session('confirm_early_checkout_data');
-    @endphp
-
-    <form id="force-checkout-form"
-          action="{{ route('billing.room.checkout', $earlyData['room_id']) }}"
-          method="POST" style="display: none;">
-        @csrf
-        <input type="hidden" name="confirm_early_checkout" value="1">
-    </form>
-
-    <script>
-        document.addEventListener("DOMContentLoaded", function() {
-            setTimeout(function() {
-                const roomNum = @json($earlyData['room_number']);
-                const expectedDate = @json($earlyData['expected_date']);
-
-                const msg = "⚠️ DÉPART ANTICIPÉ — Chambre " + roomNum + "\n\n" +
-                            "La date de libération prévue est le " + expectedDate + ".\n" +
-                            "Le solde est à 0 F, mais le séjour n'est pas encore terminé.\n\n" +
-                            "Voulez-vous vraiment libérer la chambre et éditer la facture FNE maintenant ?";
-
-                if (confirm(msg)) {
-                    document.getElementById('force-checkout-form').submit();
-                }
-            }, 150);
-        });
-    </script>
-@endif
 
 @endsection

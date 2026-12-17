@@ -99,7 +99,7 @@
 <!-- Barre de Navigation Commerciale Multi-Hôtels -->
 <nav class="navbar navbar-expand-lg navbar-dark navbar-hotel sticky-top py-3 shadow-sm border-bottom border-secondary border-opacity-25">
     <div class="container">
-        <a class="navbar-brand fw-bold d-flex align-items-center gap-2 text-truncate" style="max-width: 300px;"
+        <a class="navbar-brand fw-bold d-flex align-items-center gap-2 text-truncate" style="max-width: 280px;"
            href="{{ route('public.booking.index', ['hotel' => $activeHotelId]) }}">
             @if(!empty($activeSetting->logo))
                 <img src="{{ \Illuminate\Support\Facades\Storage::url($activeSetting->logo) }}" alt="Logo {{ $activeSetting->hotel_name }}"
@@ -118,7 +118,7 @@
         <div class="collapse navbar-collapse" id="publicNav">
             <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-2 ms-auto pt-3 pt-lg-0">
                 @if(isset($activeHotels) && $activeHotels->count() > 1)
-                    <form method="GET" action="{{ route('public.booking.index') }}" class="d-flex align-items-center me-lg-1">
+                    <form method="GET" action="{{ route('public.booking.index') }}" class="d-flex align-items-center">
                         <div class="input-group input-group-sm">
                             <span class="input-group-text bg-dark text-warning border-warning border-opacity-50 rounded-start-pill">
                                 <i class="bi bi-geo-alt-fill"></i>
@@ -136,6 +136,21 @@
                     </form>
                 @endif
 
+                <!-- Sélecteur de Devise International -->
+                <div class="input-group input-group-sm" style="width: auto;">
+                    <span class="input-group-text bg-dark text-info border-info border-opacity-50 rounded-start-pill">
+                        <i class="bi bi-currency-exchange"></i>
+                    </span>
+                    <select id="publicCurrencySelector"
+                            class="form-select form-select-sm bg-dark text-info border-info border-opacity-50 fw-bold rounded-end-pill pe-4"
+                            aria-label="Choisir une devise" style="cursor: pointer;">
+                        <option value="XOF" selected>🇨🇮 F CFA</option>
+                        <option value="EUR">🇪🇺 EUR €</option>
+                        <option value="USD">🇺🇸 USD $</option>
+                        <option value="GBP">🇬🇧 GBP £</option>
+                    </select>
+                </div>
+
                 <a href="#resultats" class="btn btn-link text-light text-decoration-none btn-sm">Nos Chambres</a>
                 <a href="#galerie" class="btn btn-link text-light text-decoration-none btn-sm">Album & Espaces</a>
                 <a href="#localisation" class="btn btn-link text-light text-decoration-none btn-sm">Accès & Plan</a>
@@ -150,6 +165,7 @@
         </div>
     </div>
 </nav>
+
 
 <!-- Bannière Hero Commerciale -->
 <section class="hero-resort">
@@ -302,9 +318,10 @@
             <div class="row g-4">
                 @forelse($availableRooms as $room)
                     @php
-                        $stayTotal = (float) $room->price_per_night * $nights;
+                        $stayTotal    = (float) $room->price_per_night * $nights;
+                        $depositXof   = (float) ($depositAmount ?? round($stayTotal * 0.5));
                         $roomImageUrl = $room->image ? asset('storage/' . ltrim($room->image, '/')) : null;
-                        $typeLower = strtolower((string) $room->type);
+                        $typeLower    = strtolower((string) $room->type);
 
                         $amenities = match(true) {
                             str_contains($typeLower, 'vip') => [
@@ -363,10 +380,14 @@
                                 <div>
                                     <div class="d-flex justify-content-between align-items-baseline mb-2">
                                         <h5 class="fw-bold text-dark mb-0">Chambre {{ $room->number }}</h5>
-                                        <span class="text-primary fw-bold fs-5">{{ number_format($room->price_per_night, 0, ',', ' ') }} F <small class="text-muted fw-normal fs-6">/ nuit</small></span>
+                                        <span class="text-primary fw-bold fs-5">
+                                            <span class="js-fx-price" data-xof="{{ (float) $room->price_per_night }}">{{ number_format($room->price_per_night, 0, ',', ' ') }} F</span>
+                                            <small class="text-muted fw-normal fs-6">/ nuit</small>
+                                        </span>
                                     </div>
                                     <p class="text-muted small mb-3">
-                                        S�jour de {{ $nights }} nuit(s) : <strong class="text-dark">{{ number_format($stayTotal, 0, ',', ' ') }} F CFA</strong>
+                                        Séjour de {{ $nights }} nuit(s) :
+                                        <strong class="text-dark js-fx-price" data-xof="{{ $stayTotal }}">{{ number_format($stayTotal, 0, ',', ' ') }} F CFA</strong>
                                     </p>
                                     <div class="row g-2 mb-4">
                                         @foreach($amenities as $am)
@@ -380,14 +401,17 @@
                                 </div>
 
                                 <button type="button"
-                                        class="btn btn-primary w-100 rounded-pill py-2 fw-bold shadow-sm"
+                                        class="btn btn-primary w-100 rounded-pill py-2 fw-bold shadow-sm open-booking-modal-btn"
                                         data-bs-toggle="modal"
                                         data-bs-target="#bookingModal"
                                         data-room-id="{{ $room->id }}"
                                         data-room-label="Chambre {{ $room->number }} ({{ $room->type }})"
+                                        data-nights="{{ $nights }}"
+                                        data-stay-xof="{{ $stayTotal }}"
+                                        data-deposit-xof="{{ $depositXof }}"
                                         data-stay-total="{{ number_format($stayTotal, 0, ',', ' ') }} F CFA ({{ $nights }} nuit(s))"
-                                        data-deposit-amount="{{ number_format(($depositAmount ?? round($stayTotal * 0.5)), 0, ',', ' ') }} F CFA">
-                                    <i class="bi bi-calendar-check me-1"></i> R�server cette chambre
+                                        data-deposit-amount="{{ number_format($depositXof, 0, ',', ' ') }} F CFA">
+                                    <i class="bi bi-calendar-check me-1"></i> Réserver cette chambre
                                 </button>
                             </div>
                         </div>
@@ -402,6 +426,7 @@
                     </div>
                 @endforelse
             </div>
+
         </section>
 
         <!-- ================================================================= -->
@@ -1058,226 +1083,321 @@
             </div>
         </div>
     </div>
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            // 1. Remplissage fiable via l'événement d'ouverture de la modale Bootstrap (Chambres)
-            const bookingModal = document.getElementById('bookingModal');
-            if (bookingModal) {
-                bookingModal.addEventListener('show.bs.modal', function (event) {
-                    const button = event.relatedTarget;
-                    if (!button) return;
+   
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // =========================================================================
+    // 0. MOTEUR DE CONVERSION DEVISES (XOF / EUR / USD / GBP)
+    // =========================================================================
+    const publicRates = {
+        XOF: { rate: 1, symbol: 'F CFA', decimals: 0 },
+        EUR: { rate: {{ (float) ($activeSetting->eur_rate ?? 655.957) }}, symbol: '€', decimals: 2 },
+        USD: { rate: {{ (float) ($activeSetting->usd_rate ?? 610) }}, symbol: '$', decimals: 2 },
+        GBP: { rate: {{ (float) ($activeSetting->gbp_rate ?? 770) }}, symbol: '£', decimals: 2 }
+    };
 
-                    document.getElementById('modalRoomId').value = button.getAttribute('data-room-id') || '';
-                    document.getElementById('modalRoomTitle').textContent = button.getAttribute('data-room-label') || '';
-                    document.getElementById('modalStayTotal').textContent = button.getAttribute('data-stay-total') || '';
+    const currencySelector = document.getElementById('publicCurrencySelector');
 
-                    const depositEl = document.getElementById('modalDepositAmount');
-                    if (depositEl) {
-                        depositEl.textContent = button.getAttribute('data-deposit-amount') || '';
-                    }
-                });
+    function getActiveCurrency() {
+        return (currencySelector && publicRates[currencySelector.value]) ? currencySelector.value : 'XOF';
+    }
 
-                const bookingForm = bookingModal.querySelector('form');
-                if (bookingForm) {
-                    bookingForm.addEventListener('submit', function (e) {
-                        if (!document.getElementById('modalRoomId').value) {
-                            e.preventDefault();
-                            alert('Veuillez sélectionner une chambre avant de confirmer.');
-                        }
-                    });
-                }
-            }
+    function formatFxAmount(xofValue, currencyCode) {
+        const code = currencyCode || getActiveCurrency();
+        const cfg  = publicRates[code] || publicRates.XOF;
+        if (code === 'XOF') {
+            return Math.round(xofValue).toLocaleString('fr-FR') + ' F CFA';
+        }
+        const converted = xofValue / cfg.rate;
+        return converted.toLocaleString('fr-FR', {
+            minimumFractionDigits: cfg.decimals,
+            maximumFractionDigits: cfg.decimals
+        }) + ' ' + cfg.symbol + ' (' + Math.round(xofValue).toLocaleString('fr-FR') + ' F)';
+    }
 
-            // 2. Gestion de l'affichage Mobile Money (Wave / Orange / MTN / Moov)
-            const payOnArrival   = document.getElementById('payOnArrival');
-            const payMobileMoney = document.getElementById('payMobileMoney');
-            const momoBox        = document.getElementById('momoDetailsBox');
-            const momoOperator   = document.getElementById('momoOperator');
-            const momoReference  = document.getElementById('momoReference');
+    function formatFxShort(xofValue, currencyCode) {
+        const code = currencyCode || getActiveCurrency();
+        const cfg  = publicRates[code] || publicRates.XOF;
+        if (code === 'XOF') {
+            return Math.round(xofValue).toLocaleString('fr-FR') + ' F';
+        }
+        const converted = xofValue / cfg.rate;
+        return converted.toLocaleString('fr-FR', {
+            minimumFractionDigits: cfg.decimals,
+            maximumFractionDigits: cfg.decimals
+        }) + ' ' + cfg.symbol;
+    }
 
-            function toggleMomoBox() {
-                if (payMobileMoney && payMobileMoney.checked) {
-                    momoBox.classList.remove('d-none');
-                    momoOperator.required = true;
-                    momoReference.required = true;
-                } else if (momoBox) {
-                    momoBox.classList.add('d-none');
-                    momoOperator.required = false;
-                    momoReference.required = false;
-                }
-            }
-
-            if (payOnArrival && payMobileMoney) {
-                payOnArrival.addEventListener('change', toggleMomoBox);
-                payMobileMoney.addEventListener('change', toggleMomoBox);
-            }
-
-            // 3. Mise à jour automatique de la date de départ minimum (+1 jour)
-            const checkInInput  = document.getElementById('checkInInput');
-            const checkOutInput = document.getElementById('checkOutInput');
-
-            if (checkInInput && checkOutInput) {
-                checkInInput.addEventListener('change', function () {
-                    if (!this.value) return;
-                    const nextDay = new Date(this.value);
-                    nextDay.setDate(nextDay.getDate() + 1);
-                    const yyyy = nextDay.getFullYear();
-                    const mm   = String(nextDay.getMonth() + 1).padStart(2, '0');
-                    const dd   = String(nextDay.getDate()).padStart(2, '0');
-                    const minOut = `${yyyy}-${mm}-${dd}`;
-
-                    checkOutInput.min = minOut;
-                    if (checkOutInput.value <= this.value) {
-                        checkOutInput.value = minOut;
-                    }
-                });
-            }
-
-            // 4. Filtrage de la galerie album par catégorie
-            document.querySelectorAll('#galleryFilters button').forEach(btn => {
-                btn.addEventListener('click', function () {
-                    document.querySelectorAll('#galleryFilters button').forEach(b => {
-                        b.classList.remove('btn-primary', 'active');
-                        b.classList.add('btn-outline-secondary');
-                    });
-                    this.classList.remove('btn-outline-secondary');
-                    this.classList.add('btn-primary', 'active');
-
-                    const filter = this.dataset.filter;
-                    document.querySelectorAll('.gallery-item').forEach(card => {
-                        card.style.display = (filter === 'all' || card.dataset.category === filter) ? '' : 'none';
-                    });
-                });
-            });
-
-            // 5. Ouverture en grand format (Lightbox)
-            const lightboxModal = document.getElementById('lightboxModal');
-            if (lightboxModal) {
-                lightboxModal.addEventListener('show.bs.modal', function (event) {
-                    const card = event.relatedTarget;
-                    if (!card) return;
-
-                    document.getElementById('lightboxImage').src = card.getAttribute('data-img') || '';
-                    document.getElementById('lightboxTitle').textContent = card.getAttribute('data-title') || '';
-                    document.getElementById('lightboxDesc').textContent = card.getAttribute('data-desc') || '';
-                });
-            }
-
-            // 6. Calendrier interactif des concerts & spectacles
-            const eventDatesMap = @json($eventDatesMap ?? []);
-            const calGrid       = document.getElementById('eventCalendarGrid');
-            const calMonthLabel = document.getElementById('calMonthLabel');
-            const prevBtn       = document.getElementById('calPrevMonth');
-            const nextBtn       = document.getElementById('calNextMonth');
-            const resetCalBtn   = document.getElementById('calResetFilter');
-
-            if (calGrid && calMonthLabel) {
-                const monthNames = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
-                const eventKeys  = Object.keys(eventDatesMap).sort();
-                let currentRef   = eventKeys.length > 0 ? new Date(eventKeys + 'T00:00:00') : new Date();
-                let selectedIso  = null;
-
-                function filterShowCards(isoDate) {
-                    selectedIso = isoDate;
-                    document.querySelectorAll('.event-show-card').forEach(card => {
-                        card.style.display = (!isoDate || card.dataset.eventDate === isoDate) ? '' : 'none';
-                    });
-                }
-
-                function renderEventCalendar() {
-                    const year  = currentRef.getFullYear();
-                    const month = currentRef.getMonth();
-                    calMonthLabel.textContent = `${monthNames[month]} ${year}`;
-                    calGrid.innerHTML = '';
-
-                    const firstDay = new Date(year, month, 1);
-                    const startOffset = (firstDay.getDay() + 6) % 7;
-                    const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-                    for (let i = 0; i < startOffset; i++) {
-                        calGrid.appendChild(document.createElement('div'));
-                    }
-
-                    for (let d = 1; d <= daysInMonth; d++) {
-                        const mm  = String(month + 1).padStart(2, '0');
-                        const dd  = String(d).padStart(2, '0');
-                        const iso = `${year}-${mm}-${dd}`;
-                        const hasEvent = Boolean(eventDatesMap[iso]);
-
-                        const btn = document.createElement('button');
-                        btn.type = 'button';
-                        btn.textContent = d;
-                        btn.className = 'btn btn-sm rounded-3 fw-semibold p-1 text-center ';
-
-                        if (hasEvent) {
-                            btn.className += (selectedIso === iso)
-                                ? 'btn-dark text-warning fw-bold shadow-sm'
-                                : 'btn-danger text-white fw-bold shadow-sm';
-                            btn.title = eventDatesMap[iso].map(e => `${e.time} : ${e.title}`).join(' | ');
-                            btn.addEventListener('click', () => {
-                                filterShowCards(selectedIso === iso ? null : iso);
-                                renderEventCalendar();
-                            });
-                        } else {
-                            btn.className += 'btn-light text-muted border-0';
-                            btn.disabled = true;
-                        }
-
-                        calGrid.appendChild(btn);
-                    }
-                }
-
-                if (prevBtn) prevBtn.addEventListener('click', () => { currentRef.setMonth(currentRef.getMonth() - 1); renderEventCalendar(); });
-                if (nextBtn) nextBtn.addEventListener('click', () => { currentRef.setMonth(currentRef.getMonth() + 1); renderEventCalendar(); });
-                if (resetCalBtn) resetCalBtn.addEventListener('click', () => { filterShowCards(null); renderEventCalendar(); });
-
-                renderEventCalendar();
-            }
-
-            // 7. Gestion de la modale d'achat de billets spectacle (#ticketBookingModal)
-            const tkModal     = document.getElementById('ticketBookingModal');
-            const tkSelect    = document.getElementById('tkCategorySelect');
-            const tkQtyInput  = document.getElementById('tkQuantityInput');
-            const tkTotalDisp = document.getElementById('tkTotalAmount');
-
-            function updateTicketTotal() {
-                if (!tkSelect || !tkSelect.options.length) return;
-                const opt   = tkSelect.options[tkSelect.selectedIndex];
-                const price = parseFloat(opt.getAttribute('data-price') || '0');
-                const max   = parseInt(opt.getAttribute('data-seats') || '1', 10);
-                               tkQtyInput.max = max;
-                if (parseInt(tkQtyInput.value, 10) > max) tkQtyInput.value = max;
-                const qty = Math.max(1, parseInt(tkQtyInput.value || '1', 10));
-                tkTotalDisp.textContent = (price * qty).toLocaleString('fr-FR') + ' F CFA';
-            }
-
-            if (tkSelect) tkSelect.addEventListener('change', updateTicketTotal);
-            if (tkQtyInput) tkQtyInput.addEventListener('input', updateTicketTotal);
-
-            if (tkModal) {
-                tkModal.addEventListener('show.bs.modal', function (event) {
-                    const btn = event.relatedTarget;
-                    if (!btn) return;
-
-                    document.getElementById('tkModalEventTitle').textContent =
-                        `${btn.getAttribute('data-event-title')} • ${btn.getAttribute('data-event-date')}`;
-
-                    const tickets = JSON.parse(btn.getAttribute('data-tickets') || '[]');
-                    tkSelect.innerHTML = '';
-                    tickets.forEach(t => {
-                        const opt = document.createElement('option');
-                        opt.value = t.id;
-                        opt.setAttribute('data-price', t.price);
-                        opt.setAttribute('data-seats', t.seats);
-                        opt.textContent = `${t.name} — ${t.price.toLocaleString('fr-FR')} F (${t.seats} disp.)`;
-                        tkSelect.appendChild(opt);
-                    });
-                    tkQtyInput.value = 1;
-                    updateTicketTotal();
-                });
+    function applyPublicCurrency(code) {
+        localStorage.setItem('hm_public_currency', code);
+        document.querySelectorAll('.js-fx-price').forEach(el => {
+            const xof = parseFloat(el.getAttribute('data-xof') || '0');
+            if (!isNaN(xof)) {
+                el.textContent = el.closest('.fs-5')
+                    ? formatFxShort(xof, code)
+                    : formatFxAmount(xof, code);
             }
         });
-    </script>
+        updateTicketTotal();
+    }
+
+    if (currencySelector) {
+        const savedCurrency = localStorage.getItem('hm_public_currency');
+        if (savedCurrency && publicRates[savedCurrency]) {
+            currencySelector.value = savedCurrency;
+        }
+        currencySelector.addEventListener('change', function () {
+            applyPublicCurrency(this.value);
+        });
+    }
+
+    // =========================================================================
+    // 1. MODALE DE RÉSERVATION CHAMBRE (#bookingModal) AVEC CONVERSION DEVISE
+    // =========================================================================
+    const bookingModal = document.getElementById('bookingModal');
+    if (bookingModal) {
+        bookingModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            if (!button) return;
+
+            const code       = getActiveCurrency();
+            const nights     = button.getAttribute('data-nights') || '1';
+            const stayXof    = parseFloat(button.getAttribute('data-stay-xof') || '0');
+            const depositXof = parseFloat(button.getAttribute('data-deposit-xof') || '0');
+
+            document.getElementById('modalRoomId').value            = button.getAttribute('data-room-id') || '';
+            document.getElementById('modalRoomTitle').textContent     = button.getAttribute('data-room-label') || '';
+            document.getElementById('modalStayTotal').textContent     = stayXof > 0
+                ? formatFxAmount(stayXof, code) + ' (' + nights + ' nuit(s))'
+                : (button.getAttribute('data-stay-total') || '');
+
+            const depositEl = document.getElementById('modalDepositAmount');
+            if (depositEl) {
+                depositEl.textContent = depositXof > 0
+                    ? formatFxAmount(depositXof, code)
+                    : (button.getAttribute('data-deposit-amount') || '');
+            }
+        });
+
+        const bookingForm = bookingModal.querySelector('form');
+        if (bookingForm) {
+            bookingForm.addEventListener('submit', function (e) {
+                if (!document.getElementById('modalRoomId').value) {
+                    e.preventDefault();
+                    alert('Veuillez sélectionner une chambre avant de confirmer.');
+                }
+            });
+        }
+    }
+
+    // =========================================================================
+    // 2. GESTION MOBILE MONEY (WAVE / ORANGE / MTN / MOOV)
+    // =========================================================================
+    const payOnArrival   = document.getElementById('payOnArrival');
+    const payMobileMoney = document.getElementById('payMobileMoney');
+    const momoBox        = document.getElementById('momoDetailsBox');
+    const momoOperator   = document.getElementById('momoOperator');
+    const momoReference  = document.getElementById('momoReference');
+
+    function toggleMomoBox() {
+        if (payMobileMoney && payMobileMoney.checked) {
+            momoBox.classList.remove('d-none');
+            momoOperator.required = true;
+            momoReference.required = true;
+        } else if (momoBox) {
+            momoBox.classList.add('d-none');
+            momoOperator.required = false;
+            momoReference.required = false;
+        }
+    }
+
+    if (payOnArrival && payMobileMoney) {
+        payOnArrival.addEventListener('change', toggleMomoBox);
+        payMobileMoney.addEventListener('change', toggleMomoBox);
+    }
+
+    // =========================================================================
+    // 3. MISE À JOUR AUTOMATIQUE DE LA DATE DE DÉPART (+1 JOUR)
+    // =========================================================================
+    const checkInInput  = document.getElementById('checkInInput');
+    const checkOutInput = document.getElementById('checkOutInput');
+
+    if (checkInInput && checkOutInput) {
+        checkInInput.addEventListener('change', function () {
+            if (!this.value) return;
+            const nextDay = new Date(this.value);
+            nextDay.setDate(nextDay.getDate() + 1);
+            const yyyy   = nextDay.getFullYear();
+            const mm     = String(nextDay.getMonth() + 1).padStart(2, '0');
+            const dd     = String(nextDay.getDate()).padStart(2, '0');
+            const minOut = `${yyyy}-${mm}-${dd}`;
+
+            checkOutInput.min = minOut;
+            if (checkOutInput.value <= this.value) {
+                checkOutInput.value = minOut;
+            }
+        });
+    }
+
+    // =========================================================================
+    // 4. FILTRAGE DE LA GALERIE ALBUM PAR CATÉGORIE
+    // =========================================================================
+    document.querySelectorAll('#galleryFilters button').forEach(btn => {
+        btn.addEventListener('click', function () {
+            document.querySelectorAll('#galleryFilters button').forEach(b => {
+                b.classList.remove('btn-primary', 'active');
+                b.classList.add('btn-outline-secondary');
+            });
+            this.classList.remove('btn-outline-secondary');
+            this.classList.add('btn-primary', 'active');
+
+            const filter = this.dataset.filter;
+            document.querySelectorAll('.gallery-item').forEach(card => {
+                card.style.display = (filter === 'all' || card.dataset.category === filter) ? '' : 'none';
+            });
+        });
+    });
+
+    // =========================================================================
+    // 5. OUVERTURE EN GRAND FORMAT (LIGHTBOX)
+    // =========================================================================
+    const lightboxModal = document.getElementById('lightboxModal');
+    if (lightboxModal) {
+        lightboxModal.addEventListener('show.bs.modal', function (event) {
+            const card = event.relatedTarget;
+            if (!card) return;
+
+            document.getElementById('lightboxImage').src         = card.getAttribute('data-img') || '';
+            document.getElementById('lightboxTitle').textContent = card.getAttribute('data-title') || '';
+            document.getElementById('lightboxDesc').textContent  = card.getAttribute('data-desc') || '';
+        });
+    }
+
+    // =========================================================================
+    // 6. CALENDRIER INTERACTIF DES CONCERTS & SPECTACLES
+    // =========================================================================
+    const eventDatesMap = @json($eventDatesMap ?? []);
+    const calGrid       = document.getElementById('eventCalendarGrid');
+    const calMonthLabel = document.getElementById('calMonthLabel');
+    const prevBtn       = document.getElementById('calPrevMonth');
+    const nextBtn       = document.getElementById('calNextMonth');
+    const resetCalBtn   = document.getElementById('calResetFilter');
+
+    if (calGrid && calMonthLabel) {
+        const monthNames = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+        const eventKeys  = Object.keys(eventDatesMap).sort();
+        let currentRef   = eventKeys.length > 0 ? new Date(eventKeys[0] + 'T00:00:00') : new Date();
+        let selectedIso  = null;
+
+        function filterShowCards(isoDate) {
+            selectedIso = isoDate;
+            document.querySelectorAll('.event-show-card').forEach(card => {
+                card.style.display = (!isoDate || card.dataset.eventDate === isoDate) ? '' : 'none';
+            });
+        }
+
+        function renderEventCalendar() {
+            const year  = currentRef.getFullYear();
+            const month = currentRef.getMonth();
+            calMonthLabel.textContent = `${monthNames[month]} ${year}`;
+            calGrid.innerHTML = '';
+
+            const firstDay    = new Date(year, month, 1);
+            const startOffset = (firstDay.getDay() + 6) % 7;
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            for (let i = 0; i < startOffset; i++) {
+                calGrid.appendChild(document.createElement('div'));
+            }
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const mm       = String(month + 1).padStart(2, '0');
+                const dd       = String(d).padStart(2, '0');
+                const iso      = `${year}-${mm}-${dd}`;
+                const hasEvent = Boolean(eventDatesMap[iso]);
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = d;
+                btn.className = 'btn btn-sm rounded-3 fw-semibold p-1 text-center ';
+
+                if (hasEvent) {
+                    btn.className += (selectedIso === iso)
+                        ? 'btn-dark text-warning fw-bold shadow-sm'
+                        : 'btn-danger text-white fw-bold shadow-sm';
+                    btn.title = eventDatesMap[iso].map(e => `${e.time} : ${e.title}`).join(' | ');
+                    btn.addEventListener('click', () => {
+                        filterShowCards(selectedIso === iso ? null : iso);
+                        renderEventCalendar();
+                    });
+                } else {
+                    btn.className += 'btn-light text-muted border-0';
+                    btn.disabled = true;
+                }
+
+                calGrid.appendChild(btn);
+            }
+        }
+
+        if (prevBtn) prevBtn.addEventListener('click', () => { currentRef.setMonth(currentRef.getMonth() - 1); renderEventCalendar(); });
+        if (nextBtn) nextBtn.addEventListener('click', () => { currentRef.setMonth(currentRef.getMonth() + 1); renderEventCalendar(); });
+        if (resetCalBtn) resetCalBtn.addEventListener('click', () => { filterShowCards(null); renderEventCalendar(); });
+
+        renderEventCalendar();
+    }
+
+    // =========================================================================
+    // 7. MODALE D'ACHAT DE BILLETS SPECTACLE (#ticketBookingModal)
+    // =========================================================================
+    const tkModal     = document.getElementById('ticketBookingModal');
+    const tkSelect    = document.getElementById('tkCategorySelect');
+    const tkQtyInput  = document.getElementById('tkQuantityInput');
+    const tkTotalDisp = document.getElementById('tkTotalAmount');
+
+    function updateTicketTotal() {
+        if (!tkSelect || !tkSelect.options.length || !tkTotalDisp) return;
+        const opt   = tkSelect.options[tkSelect.selectedIndex];
+        const price = parseFloat(opt.getAttribute('data-price') || '0');
+        const max   = parseInt(opt.getAttribute('data-seats') || '1', 10);
+        tkQtyInput.max = max;
+        if (parseInt(tkQtyInput.value, 10) > max) tkQtyInput.value = max;
+        const qty = Math.max(1, parseInt(tkQtyInput.value || '1', 10));
+        tkTotalDisp.textContent = formatFxAmount(price * qty, getActiveCurrency());
+    }
+
+    if (tkSelect) tkSelect.addEventListener('change', updateTicketTotal);
+    if (tkQtyInput) tkQtyInput.addEventListener('input', updateTicketTotal);
+
+    if (tkModal) {
+        tkModal.addEventListener('show.bs.modal', function (event) {
+            const btn = event.relatedTarget;
+            if (!btn) return;
+
+            document.getElementById('tkModalEventTitle').textContent =
+                `${btn.getAttribute('data-event-title')} • ${btn.getAttribute('data-event-date')}`;
+
+            const tickets = JSON.parse(btn.getAttribute('data-tickets') || '[]');
+            tkSelect.innerHTML = '';
+            tickets.forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t.id;
+                opt.setAttribute('data-price', t.price);
+                opt.setAttribute('data-seats', t.seats);
+                opt.textContent = `${t.name} — ${formatFxShort(t.price, getActiveCurrency())} (${t.seats} disp.)`;
+                tkSelect.appendChild(opt);
+            });
+            tkQtyInput.value = 1;
+            updateTicketTotal();
+        });
+    }
+
+    // Application initiale de la devise mémorisée
+    applyPublicCurrency(getActiveCurrency());
+});
+</script>
+</body>
+</html>
+
 
 </body>
 </html>

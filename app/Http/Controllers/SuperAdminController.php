@@ -68,12 +68,14 @@ class SuperAdminController extends Controller
             ->limit(15)
             ->get();
 
+        $editorSetting      = HotelSetting::saasEditor();
         $currentFingerprint = Hotel::currentMachineFingerprint();
 
         return view('superadmin.hotels', compact(
             'hotels',
             'stats',
             'recentPayments',
+            'editorSetting',
             'currentFingerprint',
             'search',
             'status',
@@ -82,14 +84,36 @@ class SuperAdminController extends Controller
     }
 
 
-          public function renewMonth(Request $request, Hotel $hotel, \App\Services\FneService $fneService)
+        public function renewMonth(Request $request, Hotel $hotel, \App\Services\FneService $fneService)
     {
         $this->ensureSuperAdmin();
 
+        $editorSetting = HotelSetting::saasEditor();
         $months        = max(1, (int) $request->input('months_count', 1));
-        $amount        = (int) $request->input('amount', $hotel->monthly_fee * $months);
+        $currencyCode  = strtoupper((string) $request->input('currency_code', 'XOF'));
         $paymentMethod = $request->input('payment_method', 'wave');
         $reference     = $request->input('reference');
+
+        $rates = [
+            'XOF' => 1.0,
+            'EUR' => (float) ($editorSetting->eur_rate ?? 655.957),
+            'USD' => (float) ($editorSetting->usd_rate ?? 610.0),
+            'GBP' => (float) ($editorSetting->gbp_rate ?? 770.0),
+        ];
+
+        $exchangeRate  = $rates[$currencyCode] ?? 1.0;
+        $foreignAmount = $currencyCode !== 'XOF'
+            ? (float) $request->input('foreign_amount', 0)
+            : null;
+
+        if ($currencyCode !== 'XOF' && $foreignAmount > 0) {
+            $amount = (int) round($foreignAmount * $exchangeRate);
+        } else {
+            $currencyCode  = 'XOF';
+            $exchangeRate  = 1.0;
+            $foreignAmount = null;
+            $amount        = (int) $request->input('amount', $hotel->monthly_fee * $months);
+        }
 
         $baseDate = ($hotel->expires_at && $hotel->expires_at->isFuture()) ? $hotel->expires_at->copy() : now();
         $newEnd   = $baseDate->copy()->addMonths($months);
@@ -108,6 +132,9 @@ class SuperAdminController extends Controller
             'months_count'   => $months,
             'amount'         => $amount,
             'payment_method' => $paymentMethod,
+            'currency_code'  => $currencyCode,
+            'exchange_rate'  => $exchangeRate,
+            'foreign_amount' => $foreignAmount,
             'reference'      => $reference,
             'period_start'   => $baseDate->toDateString(),
             'period_end'     => $newEnd->toDateString(),
@@ -115,24 +142,28 @@ class SuperAdminController extends Controller
         ]);
 
         // Certification FNE DGI (si activée dans /settings de votre société)
-      $editorSetting = HotelSetting::saasEditor();
-
-      $fneNotice     = '';
+        $fneNotice = '';
 
         if ($editorSetting && $editorSetting->fne_enabled) {
             try {
                 $clientSetting = HotelSetting::withoutGlobalScope('hotel')->where('hotel_id', $hotel->id)->first();
 
-                $billing = \App\Models\Billing::create([
-                    'hotel_id'       => 1,
+                $billing = \App\Models\Billing::withoutGlobalScope('hotel')->create([
+                    'hotel_id'       => null,
                     'receipt_number' => $receiptNumber,
                     'service_type'   => 'saas_subscription',
                     'amount_paid'    => $amount,
                     'payment_method' => $paymentMethod,
+                    'currency_code'  => $currencyCode,
+                    'exchange_rate'  => $exchangeRate,
+                    'foreign_amount' => $foreignAmount,
                     'status'         => 'completed',
                 ]);
 
                 $desc = "Abonnement Logiciel Hotel Manager ({$months} mois : " . $baseDate->format('d/m/Y') . ' au ' . $newEnd->format('d/m/Y') . ')';
+                if ($currencyCode !== 'XOF' && $foreignAmount) {
+                    $desc .= " — Règlement : " . number_format($foreignAmount, 2, ',', ' ') . " {$currencyCode}";
+                }
 
                 $invoice = $fneService->issueInvoiceFromBilling(
                     $billing,
@@ -177,12 +208,13 @@ class SuperAdminController extends Controller
             }
         }
 
-        return back()->with('success', "Paiement enregistré ({$receiptNumber} : " . number_format($amount, 0, ',', ' ') . " F CFA) — Abonnement de « {$hotel->name} » prolongé jusqu'au " . $newEnd->format('d/m/Y') . ".{$fneNotice}{$mailNotice}");
+        $amountLabel = $currencyCode !== 'XOF' && $foreignAmount
+            ? number_format($foreignAmount, 2, ',', ' ') . " {$currencyCode} (" . number_format($amount, 0, ',', ' ') . " F CFA)"
+            : number_format($amount, 0, ',', ' ') . " F CFA";
 
-
-
-       
+        return back()->with('success', "Paiement enregistré ({$receiptNumber} : {$amountLabel}) — Abonnement de « {$hotel->name} » prolongé jusqu'au " . $newEnd->format('d/m/Y') . ".{$fneNotice}{$mailNotice}");
     }
+
 
 
        public function store(Request $request)

@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Hôte : 127.0.0.1:3307
--- Généré le : mar. 15 déc. 2026 à 16:27
+-- Généré le : jeu. 17 déc. 2026 à 11:09
 -- Version du serveur : 11.4.9-MariaDB
 -- Version de PHP : 8.3.28
 
@@ -55,8 +55,8 @@ INSERT INTO `activity_bookings` (`id`, `hotel_id`, `hotel_activity_id`, `room_id
 (1, 1, 4, NULL, 'Groupe ESA', 1, 150000.00, 150000.00, 'paid', NULL, '2026-12-07 12:38:25', '2026-12-07 12:38:25'),
 (2, 1, 1, NULL, 'Client Externe', 10, 10000.00, 100000.00, 'paid', NULL, '2026-12-07 13:12:03', '2026-12-07 13:12:03'),
 (3, 1, 2, NULL, 'Client Externe', 5, 25000.00, 125000.00, 'paid', NULL, '2026-12-07 13:29:52', '2026-12-07 13:29:52'),
-(4, 1, 5, 10, NULL, 1, 15000.00, 15000.00, 'unpaid', NULL, '2026-12-07 13:37:54', '2026-12-07 13:37:54'),
-(5, 1, 1, NULL, 'Client Externe', 10, 10000.00, 100000.00, 'unpaid', NULL, '2026-12-07 13:49:32', '2026-12-07 13:49:32');
+(4, 1, 5, 10, NULL, 1, 15000.00, 15000.00, 'paid', NULL, '2026-12-07 13:37:54', '2026-12-17 10:23:18'),
+(5, 1, 1, NULL, 'Client Externe', 10, 10000.00, 100000.00, 'paid', NULL, '2026-12-07 13:49:32', '2026-12-17 10:23:13');
 
 -- --------------------------------------------------------
 
@@ -136,6 +136,9 @@ CREATE TABLE IF NOT EXISTS `billings` (
   `service_type` varchar(191) NOT NULL,
   `amount_paid` decimal(10,2) NOT NULL,
   `payment_method` varchar(191) NOT NULL,
+  `currency_code` varchar(10) NOT NULL DEFAULT 'XOF',
+  `exchange_rate` decimal(12,4) NOT NULL DEFAULT 1.0000,
+  `foreign_amount` decimal(15,2) DEFAULT NULL,
   `status` varchar(191) NOT NULL DEFAULT 'completed',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
@@ -150,120 +153,127 @@ CREATE TABLE IF NOT EXISTS `billings` (
   KEY `idx_billings_status_created_at` (`status`,`created_at`),
   KEY `idx_billings_service_type` (`service_type`),
   KEY `billings_hotel_id_index` (`hotel_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=111 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=118 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `billings`
 --
 
-INSERT INTO `billings` (`id`, `hotel_id`, `invoice_id`, `receipt_number`, `room_id`, `order_id`, `event_ticket_id`, `space_booking_id`, `service_type`, `amount_paid`, `payment_method`, `status`, `created_at`, `updated_at`) VALUES
-(1, 1, NULL, 'REC-20261123-0001', 1, NULL, NULL, NULL, 'room_booking', 11000.00, 'wave', 'completed', '2026-11-23 16:15:30', '2026-11-23 16:29:38'),
-(2, 1, NULL, 'REC-20261123-0002', 4, NULL, NULL, NULL, 'room_booking', 125000.00, 'orange_money', 'completed', '2026-11-23 16:32:02', '2026-11-23 16:32:02'),
-(3, 1, NULL, 'REC-20261123-0003', 10, NULL, NULL, NULL, 'room_booking', 200000.00, 'cash', 'completed', '2026-11-23 16:43:42', '2026-11-23 16:43:42'),
-(4, 1, NULL, 'REC-20261123-0004', 10, NULL, NULL, NULL, 'car_wash', 2500.00, 'cash', 'completed', '2026-11-23 16:45:49', '2026-11-23 16:45:49'),
-(5, 1, NULL, 'REC-20261124-0001', 4, NULL, NULL, NULL, 'car_wash', 5000.00, 'cash', 'completed', '2026-11-24 09:43:13', '2026-11-24 09:43:13'),
-(6, 1, NULL, 'REC-20261124-0002', 10, 2, NULL, NULL, 'restaurant', 39500.00, 'cash', 'completed', '2026-11-24 09:45:15', '2026-11-24 09:45:15'),
-(7, 1, NULL, 'REC-20261124-0003', 1, NULL, NULL, NULL, 'room_booking', 34000.00, 'cash', 'completed', '2026-11-24 11:20:24', '2026-11-24 11:20:24'),
-(8, 1, NULL, 'REC-20261124-0004', 1, NULL, NULL, NULL, 'room_booking', 45000.00, 'cash', 'completed', '2026-11-24 11:27:21', '2026-11-24 11:27:21'),
-(9, 1, NULL, 'REC-20261124-0005', 4, 1, NULL, NULL, 'restaurant', 24500.00, 'cash', 'completed', '2026-11-24 11:31:46', '2026-11-24 11:31:46'),
-(10, 1, NULL, 'REC-20261124-0006', 2, NULL, NULL, NULL, 'room_booking', 120000.00, 'cash', 'completed', '2026-11-24 13:13:13', '2026-11-24 13:13:13'),
-(11, 1, NULL, 'REC-20261124-0007', 1, 3, NULL, NULL, 'restaurant', 73000.00, 'cash', 'completed', '2026-11-24 15:09:48', '2026-11-24 15:09:48'),
-(12, 1, NULL, 'REC-20261124-0008', 4, NULL, NULL, NULL, 'pressing', 7000.00, 'cash', 'completed', '2026-11-24 15:11:52', '2026-11-24 15:11:52'),
-(13, 1, NULL, 'REC-20261124-0009', 4, NULL, NULL, 1, 'coworking', 75000.00, 'cash', 'completed', '2026-11-24 15:16:39', '2026-11-24 15:16:39'),
-(14, 1, NULL, 'REC-20261125-0001', 4, NULL, NULL, NULL, 'room_booking', 111000.00, 'cash', 'completed', '2026-11-25 10:38:30', '2026-11-25 10:38:30'),
-(15, 1, NULL, 'REC-20261125-0002', NULL, NULL, NULL, 2, 'coworking', 25000.00, 'wave', 'completed', '2026-11-25 13:17:44', '2026-11-25 13:17:44'),
-(16, 1, NULL, 'REC-20261125-0003', NULL, NULL, NULL, 3, 'coworking', 10000.00, 'cash', 'completed', '2026-11-25 13:24:59', '2026-11-25 13:24:59'),
-(23, 1, NULL, 'REC-20261130-0007', NULL, NULL, NULL, 4, 'seminaire', 250000.00, 'cash', 'completed', '2026-11-30 15:17:49', '2026-11-30 15:17:49'),
-(22, 1, NULL, 'REC-20261130-0006', 4, NULL, NULL, NULL, 'room_booking', 75000.00, 'cash', 'completed', '2026-11-30 15:16:21', '2026-11-30 15:16:21'),
-(21, 1, NULL, 'REC-20261130-0005', 10, NULL, NULL, NULL, 'room_booking', 75000.00, 'cash', 'completed', '2026-11-30 14:00:21', '2026-11-30 14:00:21'),
-(20, 1, NULL, 'REC-20261130-0004', NULL, NULL, NULL, 5, 'seminaire', 200000.00, 'cash', 'completed', '2026-11-30 13:19:32', '2026-11-30 13:19:32'),
-(24, 1, NULL, 'REC-20261130-0008', NULL, NULL, NULL, 2, 'coworking', 62500.00, 'cash', 'completed', '2026-11-30 15:17:53', '2026-11-30 15:17:53'),
-(25, 1, NULL, 'REC-20261130-0009', NULL, NULL, NULL, 3, 'coworking', 42500.00, 'cash', 'completed', '2026-11-30 15:17:57', '2026-11-30 15:17:57'),
-(26, 1, NULL, 'REC-20261130-0010', NULL, NULL, NULL, 5, 'seminaire', 252500.00, 'cash', 'completed', '2026-11-30 15:18:01', '2026-11-30 15:18:01'),
-(27, 1, NULL, 'REC-20261130-0011', 2, NULL, NULL, NULL, 'room_booking', 180000.00, 'cash', 'completed', '2026-11-30 15:19:03', '2026-11-30 15:19:03'),
-(28, 1, NULL, 'REC-20261130-0012', 1, NULL, NULL, NULL, 'room_booking', 45000.00, 'cash', 'completed', '2026-11-30 15:23:16', '2026-11-30 15:23:16'),
-(29, 1, NULL, 'REC-20261130-0013', 11, NULL, NULL, NULL, 'room_booking', 25000.00, 'cash', 'completed', '2026-11-30 15:23:31', '2026-11-30 15:23:31'),
-(30, 1, NULL, 'REC-20261130-0014', 10, NULL, NULL, NULL, 'room_booking', 100000.00, 'cash', 'completed', '2026-11-30 15:24:13', '2026-11-30 15:24:13'),
-(31, 1, NULL, 'REC-20261201-0001', 1, NULL, NULL, NULL, 'room_booking', 72000.00, 'mtn_momo', 'completed', '2026-12-01 08:48:57', '2026-12-01 08:48:57'),
-(32, 1, 22, 'REC-20261201-0002', 13, NULL, NULL, NULL, 'reservation_deposit', 50000.00, 'wave', 'completed', '2026-12-01 09:42:19', '2026-12-07 11:07:00'),
-(33, 1, NULL, 'REC-20261201-0003', 4, NULL, NULL, NULL, 'reservation_deposit', 75000.00, 'wave', 'completed', '2026-12-01 09:42:19', '2026-12-01 09:42:19'),
-(34, 1, NULL, 'REC-20261201-0004', 4, 4, NULL, NULL, 'restaurant', 96000.00, 'cash', 'completed', '2026-12-01 09:56:10', '2026-12-01 09:56:10'),
-(35, 1, 21, 'REC-20261201-0005', 4, NULL, NULL, NULL, 'show_ticket', 100000.00, 'cash', 'completed', '2026-12-01 10:39:07', '2026-12-07 11:06:57'),
-(36, 1, NULL, 'REC-20261201-0006', NULL, NULL, NULL, 6, 'coworking', 25000.00, 'cash', 'completed', '2026-12-01 11:13:21', '2026-12-01 11:13:21'),
-(37, 1, NULL, 'REC-20261201-0007', NULL, NULL, NULL, 6, 'coworking', 50000.00, 'cash', 'completed', '2026-12-01 11:13:54', '2026-12-01 11:13:54'),
-(38, 1, NULL, 'REC-20261201-0008', NULL, NULL, NULL, 7, 'seminaire', 55000.00, 'card', 'completed', '2026-12-01 11:25:12', '2026-12-01 11:25:12'),
-(39, 1, NULL, 'REC-20261201-0009', NULL, NULL, NULL, 8, 'coworking', 215000.00, 'cash', 'completed', '2026-12-01 14:36:37', '2026-12-01 14:36:37'),
-(40, 1, NULL, 'REC-20261201-0010', 10, NULL, NULL, NULL, 'room_booking', 80000.00, 'cash', 'completed', '2026-12-01 15:34:22', '2026-12-03 16:08:01'),
-(41, 1, 24, 'REC-20261203-0001', 3, NULL, NULL, NULL, 'room_booking', 90000.00, 'cash', 'completed', '2026-12-03 09:05:48', '2026-12-07 11:07:08'),
-(42, 1, NULL, 'REC-20261203-0002', NULL, 5, NULL, NULL, 'restaurant', 68500.00, 'cash', 'completed', '2026-12-03 09:09:59', '2026-12-03 09:09:59'),
-(43, 1, NULL, 'REC-20261203-0003', NULL, NULL, NULL, 8, 'coworking', 200000.00, 'cash', 'completed', '2026-12-03 09:10:15', '2026-12-03 09:10:15'),
-(44, 1, NULL, 'REC-20261203-0004', NULL, NULL, NULL, 7, 'seminaire', 35000.00, 'cash', 'completed', '2026-12-03 09:10:27', '2026-12-03 09:10:27'),
-(45, 1, 23, 'REC-20261203-0005', 1, NULL, NULL, NULL, 'room_booking', 18000.00, 'cash', 'completed', '2026-12-03 10:15:14', '2026-12-07 11:07:04'),
-(46, 1, NULL, 'REC-20261203-0006', 1, NULL, NULL, NULL, 'room_booking', 18000.00, 'wave', 'completed', '2026-12-03 11:30:59', '2026-12-03 11:30:59'),
-(47, 1, NULL, 'REC-20261203-0007', 11, NULL, NULL, NULL, 'room_booking', 25000.00, 'cash', 'completed', '2026-12-03 12:58:05', '2026-12-03 12:58:05'),
-(48, 1, 20, 'REC-20261203-0008', 1, NULL, NULL, NULL, 'room_booking', 27000.00, 'cash', 'completed', '2026-12-03 14:40:20', '2026-12-07 11:06:52'),
-(49, 1, 19, 'REC-20261204-0001', 11, NULL, NULL, NULL, 'room_booking', 5000.00, 'cash', 'completed', '2026-12-04 08:23:03', '2026-12-07 11:06:47'),
-(50, 1, NULL, 'REC-20261204-0002', 16, NULL, NULL, NULL, 'room_booking', 215000.00, 'card', 'completed', '2026-12-04 09:24:22', '2026-12-04 09:24:22'),
-(51, 1, NULL, 'REC-20261204-0003', 10, 6, NULL, NULL, 'restaurant', 45000.00, 'cash', 'completed', '2026-12-04 09:25:22', '2026-12-04 09:25:22'),
-(52, 1, NULL, 'REC-20261204-0004', NULL, NULL, 11, NULL, 'show_ticket', 500000.00, 'wave', 'completed', '2026-12-04 12:20:52', '2026-12-04 12:20:52'),
-(53, 1, NULL, 'REC-20261204-0005', NULL, NULL, 11, NULL, 'show_ticket', 200000.00, 'mtn_momo', 'completed', '2026-12-04 12:31:17', '2026-12-04 12:31:17'),
-(54, 1, NULL, 'REC-20261204-0006', NULL, NULL, 12, NULL, 'show_ticket', 1800000.00, 'wave', 'completed', '2026-12-04 12:47:50', '2026-12-04 12:47:50'),
-(55, 1, NULL, 'REC-20261204-0007', NULL, NULL, 11, NULL, 'show_ticket', 500000.00, 'orange_money', 'completed', '2026-12-04 13:35:30', '2026-12-04 13:35:30'),
-(56, 1, 15, 'REC-20261204-0008', 10, NULL, NULL, NULL, 'room_booking', 455500.00, 'wave', 'completed', '2026-12-04 15:31:59', '2026-12-06 13:24:23'),
-(57, 1, 14, 'REC-20261204-0009', 10, NULL, NULL, NULL, 'room_booking', 455500.00, 'cash', 'completed', '2026-12-04 15:32:21', '2026-12-06 13:07:28'),
-(58, 1, NULL, 'REC-20261204-0010', NULL, NULL, 12, NULL, 'show_ticket', 270000.00, 'orange_money', 'completed', '2026-12-04 18:59:55', '2026-12-04 18:59:55'),
-(59, 1, NULL, 'REC-20261205-0001', 16, NULL, NULL, NULL, 'room_booking', 91000.00, 'cash', 'completed', '2026-12-05 01:08:02', '2026-12-05 01:08:02'),
-(60, 1, NULL, 'REC-20261205-0002', 2, NULL, NULL, NULL, 'room_booking', 55000.00, 'cash', 'completed', '2026-12-05 21:34:37', '2026-12-05 21:34:37'),
-(61, 1, NULL, 'REC-20261205-0003', 2, NULL, NULL, NULL, 'room_booking', 95000.00, 'cash', 'completed', '2026-12-05 21:35:14', '2026-12-05 21:35:14'),
-(62, 1, 13, 'REC-20261206-0001', 2, 10, NULL, NULL, 'restaurant', 114500.00, 'cash', 'completed', '2026-12-06 11:59:57', '2026-12-06 13:03:46'),
-(63, 1, NULL, 'REC-20261206-0002', NULL, 11, NULL, NULL, 'restaurant', 87500.00, 'cash', 'completed', '2026-12-06 12:06:33', '2026-12-06 12:06:33'),
-(64, 1, 16, 'REC-20261207-0001', NULL, 12, NULL, NULL, 'restaurant', 59000.00, 'cash', 'completed', '2026-12-07 09:57:46', '2026-12-07 09:58:38'),
-(65, 1, 17, 'REC-20261207-0002', NULL, NULL, NULL, NULL, 'pressing', 11000.00, 'cash', 'completed', '2026-12-07 10:04:20', '2026-12-07 10:05:59'),
-(66, 1, 18, 'REC-20261207-0003', NULL, NULL, NULL, NULL, 'car_wash', 7500.00, 'cash', 'completed', '2026-12-07 10:07:06', '2026-12-07 10:07:49'),
-(67, 1, NULL, 'REC-20261207-0004', 6, NULL, NULL, NULL, 'room_booking', 150000.00, 'cash', 'completed', '2026-12-07 11:53:54', '2026-12-07 11:53:54'),
-(68, 1, 25, 'REC-20261207-0005', 6, NULL, NULL, NULL, 'room_booking', 75000.00, 'cash', 'completed', '2026-12-07 11:54:25', '2026-12-07 11:54:49'),
-(69, 1, 26, 'TXN-20261207120529-GWMS8', 15, NULL, NULL, NULL, 'room_booking', 300000.00, 'all', 'completed', '2026-12-07 12:05:29', '2026-12-07 12:07:57'),
-(70, 1, NULL, 'REC-20261207-0006', 9, NULL, NULL, NULL, 'room_booking', 110000.00, 'cash', 'completed', '2026-12-07 12:09:04', '2026-12-07 12:09:04'),
-(71, 1, 27, 'TXN-20261207120938-BMHB3', 9, NULL, NULL, NULL, 'room_booking', 115000.00, 'mobile_money', 'completed', '2026-12-07 12:09:38', '2026-12-07 12:11:05'),
-(72, 1, 28, 'REC-20261207-0007', NULL, 13, NULL, NULL, 'restaurant', 215500.00, 'cash', 'completed', '2026-12-07 12:12:24', '2026-12-07 12:12:47'),
-(73, 1, NULL, 'REC-20261207-0008', NULL, NULL, NULL, NULL, 'seminaire', 150000.00, 'Wave', 'completed', '2026-12-07 12:38:25', '2026-12-07 12:38:25'),
-(74, 1, NULL, 'REC-20261207-0009', NULL, NULL, NULL, 9, 'seminaire', 100000.00, 'cash', 'completed', '2026-12-07 12:39:44', '2026-12-07 12:39:44'),
-(75, 1, NULL, 'REC-20261207-0010', NULL, NULL, NULL, NULL, 'piscine', 100000.00, 'Espèces', 'completed', '2026-12-07 13:12:03', '2026-12-07 13:12:03'),
-(76, 1, 29, 'REC-20261207-0011', NULL, NULL, NULL, NULL, 'spa', 125000.00, 'Espèces', 'completed', '2026-12-07 13:29:52', '2026-12-07 13:50:34'),
-(77, 1, NULL, 'REC-20261207-0012', NULL, NULL, 11, NULL, 'show_ticket', 100000.00, 'mtn_momo', 'completed', '2026-12-07 14:04:29', '2026-12-07 14:04:29'),
-(78, 1, NULL, 'REC-20261207-0013', NULL, NULL, 12, NULL, 'show_ticket', 90000.00, 'cash', 'completed', '2026-12-07 14:30:04', '2026-12-07 14:30:04'),
-(79, 1, NULL, 'REC-20261207-0014', NULL, NULL, 12, NULL, 'show_ticket', 90000.00, 'cash', 'completed', '2026-12-07 14:44:22', '2026-12-07 14:44:22'),
-(80, 1, NULL, 'REC-20261207-0015', NULL, NULL, 11, NULL, 'show_ticket', 527400.00, 'cash', 'completed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
-(81, 1, NULL, 'REC-20261207-0016', NULL, NULL, 11, NULL, 'show_ticket', 104440.00, 'cash', 'completed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
-(82, 1, NULL, 'REC-20261207-0017', NULL, NULL, 11, NULL, 'show_ticket', 222200.00, 'cash', 'completed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
-(83, 1, NULL, 'REC-20261207-0018', NULL, NULL, 11, NULL, 'show_ticket', 222200.00, 'cash', 'completed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
-(84, 1, NULL, 'REC-20261207-0019', NULL, NULL, 14, NULL, 'show_ticket', 29600.00, 'cash', 'completed', '2026-12-07 16:05:38', '2026-12-07 16:05:38'),
-(85, 1, NULL, 'REC-20261207-0020', NULL, NULL, 14, NULL, 'show_ticket', 29600.00, 'cash', 'completed', '2026-12-07 16:12:45', '2026-12-07 16:12:45'),
-(86, 1, NULL, 'REC-20261207-0021', NULL, NULL, 13, NULL, 'show_ticket', 23700.00, 'cash', 'completed', '2026-12-07 16:14:05', '2026-12-07 16:14:05'),
-(87, 1, NULL, 'REC-20261207-0022', NULL, NULL, 15, NULL, 'show_ticket', 1275000.00, 'cash', 'completed', '2026-12-07 16:28:48', '2026-12-07 16:28:48'),
-(88, 1, NULL, 'REC-20261208-0001', 1, NULL, NULL, NULL, 'room_booking', 30000.00, 'card', 'completed', '2026-12-08 21:46:00', '2026-12-08 21:46:00'),
-(89, 1, NULL, 'REC-20261209-0001', 4, NULL, NULL, NULL, 'room_booking', 135000.00, 'cash', 'completed', '2026-12-09 11:33:11', '2026-12-09 11:33:11'),
-(90, 1, NULL, 'REC-20261209-0002', 1, NULL, NULL, NULL, 'room_booking', 60000.00, 'cash', 'completed', '2026-12-09 13:48:08', '2026-12-09 13:48:08'),
-(91, 1, NULL, 'TXN-20261210090740-DGTA6', NULL, 14, NULL, NULL, 'restaurant', 94000.00, 'all', 'pending', '2026-12-10 09:07:40', '2026-12-10 09:07:40'),
-(92, 1, NULL, 'TXN-20261210090752-DPR71', NULL, NULL, NULL, NULL, 'navette', 15000.00, 'mobile_money', 'pending', '2026-12-10 09:07:52', '2026-12-10 09:07:52'),
-(93, 1, NULL, 'REC-20261211-0001', 15, NULL, NULL, NULL, 'room_booking', 100000.00, 'wave', 'completed', '2026-12-11 16:22:12', '2026-12-11 16:22:12'),
-(94, 1, NULL, 'REC-20261211-0002', 5, NULL, NULL, NULL, 'room_booking', 150000.00, 'card', 'completed', '2026-12-11 16:29:31', '2026-12-11 16:29:31'),
-(95, 1, NULL, 'REC-20261212-0001', 2, NULL, NULL, NULL, 'room_booking', 150000.00, 'cash', 'completed', '2026-12-12 22:41:13', '2026-12-12 22:41:13'),
-(96, 1, NULL, 'REC-20261212-0002', 3, NULL, NULL, NULL, 'room_booking', 90000.00, 'cash', 'completed', '2026-12-12 22:41:50', '2026-12-12 22:41:50'),
-(97, 1, NULL, 'REC-20261215-0001', 5, NULL, NULL, NULL, 'room_booking', 45000.00, 'cash', 'completed', '2026-12-15 10:29:23', '2026-12-15 10:29:23'),
-(98, 1, NULL, 'REC-20261215-0002', 9, NULL, NULL, NULL, 'room_booking', 45000.00, 'cash', 'completed', '2026-12-15 10:30:45', '2026-12-15 10:30:45'),
-(99, NULL, 41, 'SUB-20261215-0003', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'completed', '2026-12-15 13:37:50', '2026-12-15 13:37:50'),
-(100, NULL, 42, 'SUB-20261215-0004', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'completed', '2026-12-15 13:37:54', '2026-12-15 13:37:54'),
-(101, NULL, 43, 'SUB-20261215-0005', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'completed', '2026-12-15 13:37:59', '2026-12-15 13:37:59'),
-(102, NULL, 44, 'SUB-20261215-0006', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'completed', '2026-12-15 13:40:09', '2026-12-15 13:40:09'),
-(103, NULL, 45, 'SUB-20261215-0007', NULL, NULL, NULL, NULL, 'saas_subscription', 78000.00, 'wave', 'completed', '2026-12-15 13:40:17', '2026-12-15 13:40:17'),
-(104, NULL, 46, 'SUB-20261215-0008', NULL, NULL, NULL, NULL, 'saas_subscription', 78000.00, 'wave', 'completed', '2026-12-15 15:38:55', '2026-12-15 15:38:55'),
-(105, NULL, 47, 'SUB-20261215-0009', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'completed', '2026-12-15 15:41:35', '2026-12-15 15:41:35'),
-(106, NULL, 48, 'SUB-20261215-0010', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'completed', '2026-12-15 15:43:37', '2026-12-15 15:43:37'),
-(107, NULL, 49, 'SUB-20261215-0011', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'completed', '2026-12-15 15:45:25', '2026-12-15 15:45:25'),
-(108, NULL, 50, 'SUB-20261215-0012', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'completed', '2026-12-15 15:47:58', '2026-12-15 15:47:58'),
-(109, NULL, 51, 'SUB-20261215-0013', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'completed', '2026-12-15 15:49:17', '2026-12-15 15:49:17'),
-(110, NULL, 52, 'SUB-20261215-0014', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'completed', '2026-12-15 16:23:30', '2026-12-15 16:23:30');
+INSERT INTO `billings` (`id`, `hotel_id`, `invoice_id`, `receipt_number`, `room_id`, `order_id`, `event_ticket_id`, `space_booking_id`, `service_type`, `amount_paid`, `payment_method`, `currency_code`, `exchange_rate`, `foreign_amount`, `status`, `created_at`, `updated_at`) VALUES
+(1, 1, NULL, 'REC-20261123-0001', 1, NULL, NULL, NULL, 'room_booking', 11000.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-11-23 16:15:30', '2026-11-23 16:29:38'),
+(2, 1, NULL, 'REC-20261123-0002', 4, NULL, NULL, NULL, 'room_booking', 125000.00, 'orange_money', 'XOF', 1.0000, NULL, 'completed', '2026-11-23 16:32:02', '2026-11-23 16:32:02'),
+(3, 1, NULL, 'REC-20261123-0003', 10, NULL, NULL, NULL, 'room_booking', 200000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-23 16:43:42', '2026-11-23 16:43:42'),
+(4, 1, NULL, 'REC-20261123-0004', 10, NULL, NULL, NULL, 'car_wash', 2500.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-23 16:45:49', '2026-11-23 16:45:49'),
+(5, 1, NULL, 'REC-20261124-0001', 4, NULL, NULL, NULL, 'car_wash', 5000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-24 09:43:13', '2026-11-24 09:43:13'),
+(6, 1, NULL, 'REC-20261124-0002', 10, 2, NULL, NULL, 'restaurant', 39500.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-24 09:45:15', '2026-11-24 09:45:15'),
+(7, 1, NULL, 'REC-20261124-0003', 1, NULL, NULL, NULL, 'room_booking', 34000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-24 11:20:24', '2026-11-24 11:20:24'),
+(8, 1, NULL, 'REC-20261124-0004', 1, NULL, NULL, NULL, 'room_booking', 45000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-24 11:27:21', '2026-11-24 11:27:21'),
+(9, 1, NULL, 'REC-20261124-0005', 4, 1, NULL, NULL, 'restaurant', 24500.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-24 11:31:46', '2026-11-24 11:31:46'),
+(10, 1, NULL, 'REC-20261124-0006', 2, NULL, NULL, NULL, 'room_booking', 120000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-24 13:13:13', '2026-11-24 13:13:13'),
+(11, 1, NULL, 'REC-20261124-0007', 1, 3, NULL, NULL, 'restaurant', 73000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-24 15:09:48', '2026-11-24 15:09:48'),
+(12, 1, NULL, 'REC-20261124-0008', 4, NULL, NULL, NULL, 'pressing', 7000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-24 15:11:52', '2026-11-24 15:11:52'),
+(13, 1, NULL, 'REC-20261124-0009', 4, NULL, NULL, 1, 'coworking', 75000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-24 15:16:39', '2026-11-24 15:16:39'),
+(14, 1, NULL, 'REC-20261125-0001', 4, NULL, NULL, NULL, 'room_booking', 111000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-25 10:38:30', '2026-11-25 10:38:30'),
+(15, 1, NULL, 'REC-20261125-0002', NULL, NULL, NULL, 2, 'coworking', 25000.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-11-25 13:17:44', '2026-11-25 13:17:44'),
+(16, 1, NULL, 'REC-20261125-0003', NULL, NULL, NULL, 3, 'coworking', 10000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-25 13:24:59', '2026-11-25 13:24:59'),
+(23, 1, NULL, 'REC-20261130-0007', NULL, NULL, NULL, 4, 'seminaire', 250000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-30 15:17:49', '2026-11-30 15:17:49'),
+(22, 1, NULL, 'REC-20261130-0006', 4, NULL, NULL, NULL, 'room_booking', 75000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-30 15:16:21', '2026-11-30 15:16:21'),
+(21, 1, NULL, 'REC-20261130-0005', 10, NULL, NULL, NULL, 'room_booking', 75000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-30 14:00:21', '2026-11-30 14:00:21'),
+(20, 1, NULL, 'REC-20261130-0004', NULL, NULL, NULL, 5, 'seminaire', 200000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-30 13:19:32', '2026-11-30 13:19:32'),
+(24, 1, NULL, 'REC-20261130-0008', NULL, NULL, NULL, 2, 'coworking', 62500.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-30 15:17:53', '2026-11-30 15:17:53'),
+(25, 1, NULL, 'REC-20261130-0009', NULL, NULL, NULL, 3, 'coworking', 42500.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-30 15:17:57', '2026-11-30 15:17:57'),
+(26, 1, NULL, 'REC-20261130-0010', NULL, NULL, NULL, 5, 'seminaire', 252500.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-30 15:18:01', '2026-11-30 15:18:01'),
+(27, 1, NULL, 'REC-20261130-0011', 2, NULL, NULL, NULL, 'room_booking', 180000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-30 15:19:03', '2026-11-30 15:19:03'),
+(28, 1, NULL, 'REC-20261130-0012', 1, NULL, NULL, NULL, 'room_booking', 45000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-30 15:23:16', '2026-11-30 15:23:16'),
+(29, 1, NULL, 'REC-20261130-0013', 11, NULL, NULL, NULL, 'room_booking', 25000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-30 15:23:31', '2026-11-30 15:23:31'),
+(30, 1, NULL, 'REC-20261130-0014', 10, NULL, NULL, NULL, 'room_booking', 100000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-11-30 15:24:13', '2026-11-30 15:24:13'),
+(31, 1, NULL, 'REC-20261201-0001', 1, NULL, NULL, NULL, 'room_booking', 72000.00, 'mtn_momo', 'XOF', 1.0000, NULL, 'completed', '2026-12-01 08:48:57', '2026-12-01 08:48:57'),
+(32, 1, 22, 'REC-20261201-0002', 13, NULL, NULL, NULL, 'reservation_deposit', 50000.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-12-01 09:42:19', '2026-12-07 11:07:00'),
+(33, 1, NULL, 'REC-20261201-0003', 4, NULL, NULL, NULL, 'reservation_deposit', 75000.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-12-01 09:42:19', '2026-12-01 09:42:19'),
+(34, 1, NULL, 'REC-20261201-0004', 4, 4, NULL, NULL, 'restaurant', 96000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-01 09:56:10', '2026-12-01 09:56:10'),
+(35, 1, 21, 'REC-20261201-0005', 4, NULL, NULL, NULL, 'show_ticket', 100000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-01 10:39:07', '2026-12-07 11:06:57'),
+(36, 1, NULL, 'REC-20261201-0006', NULL, NULL, NULL, 6, 'coworking', 25000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-01 11:13:21', '2026-12-01 11:13:21'),
+(37, 1, NULL, 'REC-20261201-0007', NULL, NULL, NULL, 6, 'coworking', 50000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-01 11:13:54', '2026-12-01 11:13:54'),
+(38, 1, NULL, 'REC-20261201-0008', NULL, NULL, NULL, 7, 'seminaire', 55000.00, 'card', 'XOF', 1.0000, NULL, 'completed', '2026-12-01 11:25:12', '2026-12-01 11:25:12'),
+(39, 1, NULL, 'REC-20261201-0009', NULL, NULL, NULL, 8, 'coworking', 215000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-01 14:36:37', '2026-12-01 14:36:37'),
+(40, 1, NULL, 'REC-20261201-0010', 10, NULL, NULL, NULL, 'room_booking', 80000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-01 15:34:22', '2026-12-03 16:08:01'),
+(41, 1, 24, 'REC-20261203-0001', 3, NULL, NULL, NULL, 'room_booking', 90000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-03 09:05:48', '2026-12-07 11:07:08'),
+(42, 1, NULL, 'REC-20261203-0002', NULL, 5, NULL, NULL, 'restaurant', 68500.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-03 09:09:59', '2026-12-03 09:09:59'),
+(43, 1, NULL, 'REC-20261203-0003', NULL, NULL, NULL, 8, 'coworking', 200000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-03 09:10:15', '2026-12-03 09:10:15'),
+(44, 1, NULL, 'REC-20261203-0004', NULL, NULL, NULL, 7, 'seminaire', 35000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-03 09:10:27', '2026-12-03 09:10:27'),
+(45, 1, 23, 'REC-20261203-0005', 1, NULL, NULL, NULL, 'room_booking', 18000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-03 10:15:14', '2026-12-07 11:07:04'),
+(46, 1, NULL, 'REC-20261203-0006', 1, NULL, NULL, NULL, 'room_booking', 18000.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-12-03 11:30:59', '2026-12-03 11:30:59'),
+(47, 1, NULL, 'REC-20261203-0007', 11, NULL, NULL, NULL, 'room_booking', 25000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-03 12:58:05', '2026-12-03 12:58:05'),
+(48, 1, 20, 'REC-20261203-0008', 1, NULL, NULL, NULL, 'room_booking', 27000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-03 14:40:20', '2026-12-07 11:06:52'),
+(49, 1, 19, 'REC-20261204-0001', 11, NULL, NULL, NULL, 'room_booking', 5000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-04 08:23:03', '2026-12-07 11:06:47'),
+(50, 1, NULL, 'REC-20261204-0002', 16, NULL, NULL, NULL, 'room_booking', 215000.00, 'card', 'XOF', 1.0000, NULL, 'completed', '2026-12-04 09:24:22', '2026-12-04 09:24:22'),
+(51, 1, NULL, 'REC-20261204-0003', 10, 6, NULL, NULL, 'restaurant', 45000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-04 09:25:22', '2026-12-04 09:25:22'),
+(52, 1, NULL, 'REC-20261204-0004', NULL, NULL, 11, NULL, 'show_ticket', 500000.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-12-04 12:20:52', '2026-12-04 12:20:52'),
+(53, 1, NULL, 'REC-20261204-0005', NULL, NULL, 11, NULL, 'show_ticket', 200000.00, 'mtn_momo', 'XOF', 1.0000, NULL, 'completed', '2026-12-04 12:31:17', '2026-12-04 12:31:17'),
+(54, 1, NULL, 'REC-20261204-0006', NULL, NULL, 12, NULL, 'show_ticket', 1800000.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-12-04 12:47:50', '2026-12-04 12:47:50'),
+(55, 1, NULL, 'REC-20261204-0007', NULL, NULL, 11, NULL, 'show_ticket', 500000.00, 'orange_money', 'XOF', 1.0000, NULL, 'completed', '2026-12-04 13:35:30', '2026-12-04 13:35:30'),
+(56, 1, 15, 'REC-20261204-0008', 10, NULL, NULL, NULL, 'room_booking', 455500.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-12-04 15:31:59', '2026-12-06 13:24:23'),
+(57, 1, 14, 'REC-20261204-0009', 10, NULL, NULL, NULL, 'room_booking', 455500.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-04 15:32:21', '2026-12-06 13:07:28'),
+(58, 1, NULL, 'REC-20261204-0010', NULL, NULL, 12, NULL, 'show_ticket', 270000.00, 'orange_money', 'XOF', 1.0000, NULL, 'completed', '2026-12-04 18:59:55', '2026-12-04 18:59:55'),
+(59, 1, NULL, 'REC-20261205-0001', 16, NULL, NULL, NULL, 'room_booking', 91000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-05 01:08:02', '2026-12-05 01:08:02'),
+(60, 1, NULL, 'REC-20261205-0002', 2, NULL, NULL, NULL, 'room_booking', 55000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-05 21:34:37', '2026-12-05 21:34:37'),
+(61, 1, NULL, 'REC-20261205-0003', 2, NULL, NULL, NULL, 'room_booking', 95000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-05 21:35:14', '2026-12-05 21:35:14'),
+(62, 1, 13, 'REC-20261206-0001', 2, 10, NULL, NULL, 'restaurant', 114500.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-06 11:59:57', '2026-12-06 13:03:46'),
+(63, 1, NULL, 'REC-20261206-0002', NULL, 11, NULL, NULL, 'restaurant', 87500.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-06 12:06:33', '2026-12-06 12:06:33'),
+(64, 1, 16, 'REC-20261207-0001', NULL, 12, NULL, NULL, 'restaurant', 59000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 09:57:46', '2026-12-07 09:58:38'),
+(65, 1, 17, 'REC-20261207-0002', NULL, NULL, NULL, NULL, 'pressing', 11000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 10:04:20', '2026-12-07 10:05:59'),
+(66, 1, 18, 'REC-20261207-0003', NULL, NULL, NULL, NULL, 'car_wash', 7500.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 10:07:06', '2026-12-07 10:07:49'),
+(67, 1, NULL, 'REC-20261207-0004', 6, NULL, NULL, NULL, 'room_booking', 150000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 11:53:54', '2026-12-07 11:53:54'),
+(68, 1, 25, 'REC-20261207-0005', 6, NULL, NULL, NULL, 'room_booking', 75000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 11:54:25', '2026-12-07 11:54:49'),
+(69, 1, 26, 'TXN-20261207120529-GWMS8', 15, NULL, NULL, NULL, 'room_booking', 300000.00, 'all', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 12:05:29', '2026-12-07 12:07:57'),
+(70, 1, NULL, 'REC-20261207-0006', 9, NULL, NULL, NULL, 'room_booking', 110000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 12:09:04', '2026-12-07 12:09:04'),
+(71, 1, 27, 'TXN-20261207120938-BMHB3', 9, NULL, NULL, NULL, 'room_booking', 115000.00, 'mobile_money', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 12:09:38', '2026-12-07 12:11:05'),
+(72, 1, 28, 'REC-20261207-0007', NULL, 13, NULL, NULL, 'restaurant', 215500.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 12:12:24', '2026-12-07 12:12:47'),
+(73, 1, NULL, 'REC-20261207-0008', NULL, NULL, NULL, NULL, 'seminaire', 150000.00, 'Wave', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 12:38:25', '2026-12-07 12:38:25'),
+(74, 1, NULL, 'REC-20261207-0009', NULL, NULL, NULL, 9, 'seminaire', 100000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 12:39:44', '2026-12-07 12:39:44'),
+(75, 1, NULL, 'REC-20261207-0010', NULL, NULL, NULL, NULL, 'piscine', 100000.00, 'Espèces', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 13:12:03', '2026-12-07 13:12:03'),
+(76, 1, 29, 'REC-20261207-0011', NULL, NULL, NULL, NULL, 'spa', 125000.00, 'Espèces', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 13:29:52', '2026-12-07 13:50:34'),
+(77, 1, NULL, 'REC-20261207-0012', NULL, NULL, 11, NULL, 'show_ticket', 100000.00, 'mtn_momo', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 14:04:29', '2026-12-07 14:04:29'),
+(78, 1, NULL, 'REC-20261207-0013', NULL, NULL, 12, NULL, 'show_ticket', 90000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 14:30:04', '2026-12-07 14:30:04'),
+(79, 1, NULL, 'REC-20261207-0014', NULL, NULL, 12, NULL, 'show_ticket', 90000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 14:44:22', '2026-12-07 14:44:22'),
+(80, 1, NULL, 'REC-20261207-0015', NULL, NULL, 11, NULL, 'show_ticket', 527400.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 15:11:13', '2026-12-07 15:11:13'),
+(81, 1, NULL, 'REC-20261207-0016', NULL, NULL, 11, NULL, 'show_ticket', 104440.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 15:16:18', '2026-12-07 15:16:18'),
+(82, 1, NULL, 'REC-20261207-0017', NULL, NULL, 11, NULL, 'show_ticket', 222200.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 15:25:06', '2026-12-07 15:25:06'),
+(83, 1, NULL, 'REC-20261207-0018', NULL, NULL, 11, NULL, 'show_ticket', 222200.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 15:25:51', '2026-12-07 15:25:51'),
+(84, 1, NULL, 'REC-20261207-0019', NULL, NULL, 14, NULL, 'show_ticket', 29600.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 16:05:38', '2026-12-07 16:05:38'),
+(85, 1, NULL, 'REC-20261207-0020', NULL, NULL, 14, NULL, 'show_ticket', 29600.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 16:12:45', '2026-12-07 16:12:45'),
+(86, 1, NULL, 'REC-20261207-0021', NULL, NULL, 13, NULL, 'show_ticket', 23700.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 16:14:05', '2026-12-07 16:14:05'),
+(87, 1, NULL, 'REC-20261207-0022', NULL, NULL, 15, NULL, 'show_ticket', 1275000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-07 16:28:48', '2026-12-07 16:28:48'),
+(88, 1, NULL, 'REC-20261208-0001', 1, NULL, NULL, NULL, 'room_booking', 30000.00, 'card', 'XOF', 1.0000, NULL, 'completed', '2026-12-08 21:46:00', '2026-12-08 21:46:00'),
+(89, 1, NULL, 'REC-20261209-0001', 4, NULL, NULL, NULL, 'room_booking', 135000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-09 11:33:11', '2026-12-09 11:33:11'),
+(90, 1, NULL, 'REC-20261209-0002', 1, NULL, NULL, NULL, 'room_booking', 60000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-09 13:48:08', '2026-12-09 13:48:08'),
+(91, 1, NULL, 'TXN-20261210090740-DGTA6', NULL, 14, NULL, NULL, 'restaurant', 94000.00, 'all', 'XOF', 1.0000, NULL, 'pending', '2026-12-10 09:07:40', '2026-12-10 09:07:40'),
+(92, 1, NULL, 'TXN-20261210090752-DPR71', NULL, NULL, NULL, NULL, 'navette', 15000.00, 'mobile_money', 'XOF', 1.0000, NULL, 'pending', '2026-12-10 09:07:52', '2026-12-10 09:07:52'),
+(93, 1, NULL, 'REC-20261211-0001', 15, NULL, NULL, NULL, 'room_booking', 100000.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-12-11 16:22:12', '2026-12-11 16:22:12'),
+(94, 1, NULL, 'REC-20261211-0002', 5, NULL, NULL, NULL, 'room_booking', 150000.00, 'card', 'XOF', 1.0000, NULL, 'completed', '2026-12-11 16:29:31', '2026-12-11 16:29:31'),
+(95, 1, NULL, 'REC-20261212-0001', 2, NULL, NULL, NULL, 'room_booking', 150000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-12 22:41:13', '2026-12-12 22:41:13'),
+(96, 1, NULL, 'REC-20261212-0002', 3, NULL, NULL, NULL, 'room_booking', 90000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-12 22:41:50', '2026-12-12 22:41:50'),
+(97, 1, NULL, 'REC-20261215-0001', 5, NULL, NULL, NULL, 'room_booking', 45000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-15 10:29:23', '2026-12-15 10:29:23'),
+(98, 1, NULL, 'REC-20261215-0002', 9, NULL, NULL, NULL, 'room_booking', 45000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-15 10:30:45', '2026-12-15 10:30:45'),
+(99, NULL, 41, 'SUB-20261215-0003', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-12-15 13:37:50', '2026-12-15 13:37:50'),
+(100, NULL, 42, 'SUB-20261215-0004', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-12-15 13:37:54', '2026-12-15 13:37:54'),
+(101, NULL, 43, 'SUB-20261215-0005', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-12-15 13:37:59', '2026-12-15 13:37:59'),
+(102, NULL, 44, 'SUB-20261215-0006', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-12-15 13:40:09', '2026-12-15 13:40:09'),
+(103, NULL, 45, 'SUB-20261215-0007', NULL, NULL, NULL, NULL, 'saas_subscription', 78000.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-12-15 13:40:17', '2026-12-15 13:40:17'),
+(104, NULL, 46, 'SUB-20261215-0008', NULL, NULL, NULL, NULL, 'saas_subscription', 78000.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-12-15 15:38:55', '2026-12-15 15:38:55'),
+(105, NULL, 47, 'SUB-20261215-0009', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-12-15 15:41:35', '2026-12-15 15:41:35'),
+(106, NULL, 48, 'SUB-20261215-0010', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-12-15 15:43:37', '2026-12-15 15:43:37'),
+(107, NULL, 49, 'SUB-20261215-0011', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-12-15 15:45:25', '2026-12-15 15:45:25'),
+(108, NULL, 50, 'SUB-20261215-0012', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-12-15 15:47:58', '2026-12-15 15:47:58'),
+(109, NULL, 51, 'SUB-20261215-0013', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-12-15 15:49:17', '2026-12-15 15:49:17'),
+(110, NULL, 52, 'SUB-20261215-0014', NULL, NULL, NULL, NULL, 'saas_subscription', 100000.00, 'wave', 'XOF', 1.0000, NULL, 'completed', '2026-12-15 16:23:30', '2026-12-15 16:23:30'),
+(111, NULL, 53, 'SUB-20261217-0015', NULL, NULL, NULL, NULL, 'saas_subscription', 100001.00, 'wave', 'EUR', 655.9570, 152.45, 'completed', '2026-12-17 09:28:02', '2026-12-17 09:28:02'),
+(112, 1, NULL, 'REC-20261217-0001', NULL, NULL, NULL, 9, 'seminaire', 150000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-17 10:15:45', '2026-12-17 10:15:45'),
+(113, 1, NULL, 'REC-20261217-0002', 8, NULL, NULL, NULL, 'room_booking', 75000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-17 10:17:18', '2026-12-17 10:17:18'),
+(114, 1, NULL, 'REC-20261217-0003', NULL, 14, NULL, NULL, 'restaurant', 94000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-17 10:17:42', '2026-12-17 10:17:42'),
+(115, 1, NULL, 'REC-20261217-0004', NULL, NULL, NULL, NULL, 'piscine', 100000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-17 10:23:13', '2026-12-17 10:23:13'),
+(116, 1, NULL, 'REC-20261217-0005', 10, NULL, NULL, NULL, 'navette', 15000.00, 'cash', 'XOF', 1.0000, NULL, 'completed', '2026-12-17 10:23:18', '2026-12-17 10:23:18'),
+(117, 1, NULL, 'REC-20261217-0006', 10, 8, NULL, NULL, 'restaurant', 29498.00, 'cash', 'EUR', 655.9570, 44.97, 'completed', '2026-12-17 10:29:29', '2026-12-17 10:29:29');
 
 -- --------------------------------------------------------
 
@@ -285,7 +295,7 @@ CREATE TABLE IF NOT EXISTS `cache` (
 --
 
 INSERT INTO `cache` (`key`, `value`, `expiration`) VALUES
-('laravel-cache-spatie.permission.cache', 'a:3:{s:5:\"alias\";a:4:{s:1:\"a\";s:2:\"id\";s:1:\"b\";s:4:\"name\";s:1:\"c\";s:10:\"guard_name\";s:1:\"r\";s:5:\"roles\";}s:11:\"permissions\";a:23:{i:0;a:4:{s:1:\"a\";i:27;s:1:\"b\";s:15:\"voir_audit_logs\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:1;a:4:{s:1:\"a\";i:26;s:1:\"b\";s:15:\"modifier_tarifs\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:2;a:4:{s:1:\"a\";i:25;s:1:\"b\";s:14:\"supprimer_recu\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:3;a:4:{s:1:\"a\";i:5;s:1:\"b\";s:17:\"configurer_salles\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:4;a:4:{s:1:\"a\";i:24;s:1:\"b\";s:17:\"gerer_conferences\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:5;a:4:{s:1:\"a\";i:7;s:1:\"b\";s:14:\"voir_dashboard\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:4:{i:0;i:1;i:1;i:2;i:2;i:3;i:3;i:4;}}i:6;a:4:{s:1:\"a\";i:8;s:1:\"b\";s:13:\"gerer_checkin\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:7;a:4:{s:1:\"a\";i:9;s:1:\"b\";s:8:\"voir_iot\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:8;a:4:{s:1:\"a\";i:10;s:1:\"b\";s:13:\"voir_chambres\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:9;a:4:{s:1:\"a\";i:11;s:1:\"b\";s:12:\"gerer_menage\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:10;a:4:{s:1:\"a\";i:12;s:1:\"b\";s:18:\"gerer_restauration\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:11;a:4:{s:1:\"a\";i:13;s:1:\"b\";s:14:\"gerer_services\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:12;a:4:{s:1:\"a\";i:14;s:1:\"b\";s:13:\"gerer_encours\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:13;a:4:{s:1:\"a\";i:15;s:1:\"b\";s:16:\"voir_grand_livre\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:14;a:4:{s:1:\"a\";i:16;s:1:\"b\";s:14:\"voir_rapport_z\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:15;a:4:{s:1:\"a\";i:17;s:1:\"b\";s:17:\"gerer_billetterie\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:16;a:4:{s:1:\"a\";i:18;s:1:\"b\";s:9:\"voir_rack\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:17;a:4:{s:1:\"a\";i:19;s:1:\"b\";s:15:\"gerer_activites\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:18;a:4:{s:1:\"a\";i:20;s:1:\"b\";s:14:\"gerer_depenses\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:19;a:4:{s:1:\"a\";i:21;s:1:\"b\";s:11:\"gerer_stock\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:20;a:4:{s:1:\"a\";i:22;s:1:\"b\";s:9:\"gerer_crm\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:21;a:4:{s:1:\"a\";i:23;s:1:\"b\";s:8:\"gerer_rh\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:22;a:4:{s:1:\"a\";i:28;s:1:\"b\";s:15:\"scanner_billets\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:5;}}}s:5:\"roles\";a:5:{i:0;a:3:{s:1:\"a\";i:1;s:1:\"b\";s:5:\"admin\";s:1:\"c\";s:3:\"web\";}i:1;a:3:{s:1:\"a\";i:2;s:1:\"b\";s:14:\"receptionniste\";s:1:\"c\";s:3:\"web\";}i:2;a:3:{s:1:\"a\";i:3;s:1:\"b\";s:12:\"restauration\";s:1:\"c\";s:3:\"web\";}i:3;a:3:{s:1:\"a\";i:4;s:1:\"b\";s:11:\"gouvernante\";s:1:\"c\";s:3:\"web\";}i:4;a:3:{s:1:\"a\";i:5;s:1:\"b\";s:10:\"controleur\";s:1:\"c\";s:3:\"web\";}}}', 1797422124);
+('laravel-cache-spatie.permission.cache', 'a:3:{s:5:\"alias\";a:4:{s:1:\"a\";s:2:\"id\";s:1:\"b\";s:4:\"name\";s:1:\"c\";s:10:\"guard_name\";s:1:\"r\";s:5:\"roles\";}s:11:\"permissions\";a:23:{i:0;a:4:{s:1:\"a\";i:27;s:1:\"b\";s:15:\"voir_audit_logs\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:1;a:4:{s:1:\"a\";i:26;s:1:\"b\";s:15:\"modifier_tarifs\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:2;a:4:{s:1:\"a\";i:25;s:1:\"b\";s:14:\"supprimer_recu\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:3;a:4:{s:1:\"a\";i:5;s:1:\"b\";s:17:\"configurer_salles\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:4;a:4:{s:1:\"a\";i:24;s:1:\"b\";s:17:\"gerer_conferences\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:5;a:4:{s:1:\"a\";i:7;s:1:\"b\";s:14:\"voir_dashboard\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:4:{i:0;i:1;i:1;i:2;i:2;i:3;i:3;i:4;}}i:6;a:4:{s:1:\"a\";i:8;s:1:\"b\";s:13:\"gerer_checkin\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:7;a:4:{s:1:\"a\";i:9;s:1:\"b\";s:8:\"voir_iot\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:8;a:4:{s:1:\"a\";i:10;s:1:\"b\";s:13:\"voir_chambres\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:4;}}i:9;a:4:{s:1:\"a\";i:11;s:1:\"b\";s:12:\"gerer_menage\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:10;a:4:{s:1:\"a\";i:12;s:1:\"b\";s:18:\"gerer_restauration\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:11;a:4:{s:1:\"a\";i:13;s:1:\"b\";s:14:\"gerer_services\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:12;a:4:{s:1:\"a\";i:14;s:1:\"b\";s:13:\"gerer_encours\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:13;a:4:{s:1:\"a\";i:15;s:1:\"b\";s:16:\"voir_grand_livre\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:14;a:4:{s:1:\"a\";i:16;s:1:\"b\";s:14:\"voir_rapport_z\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:15;a:4:{s:1:\"a\";i:17;s:1:\"b\";s:17:\"gerer_billetterie\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:16;a:4:{s:1:\"a\";i:18;s:1:\"b\";s:9:\"voir_rack\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:17;a:4:{s:1:\"a\";i:19;s:1:\"b\";s:15:\"gerer_activites\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:18;a:4:{s:1:\"a\";i:20;s:1:\"b\";s:14:\"gerer_depenses\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}}i:19;a:4:{s:1:\"a\";i:21;s:1:\"b\";s:11:\"gerer_stock\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:20;a:4:{s:1:\"a\";i:22;s:1:\"b\";s:9:\"gerer_crm\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:2:{i:0;i:1;i:1;i:2;}}i:21;a:4:{s:1:\"a\";i:23;s:1:\"b\";s:8:\"gerer_rh\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:1;}}i:22;a:4:{s:1:\"a\";i:28;s:1:\"b\";s:15:\"scanner_billets\";s:1:\"c\";s:3:\"web\";s:1:\"r\";a:1:{i:0;i:5;}}}s:5:\"roles\";a:5:{i:0;a:3:{s:1:\"a\";i:1;s:1:\"b\";s:5:\"admin\";s:1:\"c\";s:3:\"web\";}i:1;a:3:{s:1:\"a\";i:2;s:1:\"b\";s:14:\"receptionniste\";s:1:\"c\";s:3:\"web\";}i:2;a:3:{s:1:\"a\";i:3;s:1:\"b\";s:12:\"restauration\";s:1:\"c\";s:3:\"web\";}i:3;a:3:{s:1:\"a\";i:4;s:1:\"b\";s:11:\"gouvernante\";s:1:\"c\";s:3:\"web\";}i:4;a:3:{s:1:\"a\";i:5;s:1:\"b\";s:10:\"controleur\";s:1:\"c\";s:3:\"web\";}}}', 1797588681);
 
 -- --------------------------------------------------------
 
@@ -398,7 +408,7 @@ CREATE TABLE IF NOT EXISTS `customers` (
   PRIMARY KEY (`id`),
   KEY `customers_company_id_foreign` (`company_id`),
   KEY `customers_hotel_id_index` (`hotel_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=47 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=48 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `customers`
@@ -450,7 +460,8 @@ INSERT INTO `customers` (`id`, `hotel_id`, `company_id`, `full_name`, `phone`, `
 (43, 1, NULL, 'Ouattara Abdoul Karim', '0584365858', NULL, 'Ivoirienne', 'silver', 415, 5.00, NULL, 'CNI', 'CNI 123333', NULL, NULL, NULL, NULL, '2026-12-11 16:22:12', '2026-12-11 16:22:12'),
 (44, 1, NULL, 'Georges Weah', '0102040707', NULL, 'Liberienne', 'silver', 231, 5.00, NULL, 'Passeport', 'VFH12035545', NULL, NULL, NULL, NULL, '2026-12-11 16:29:31', '2026-12-11 16:29:31'),
 (45, 1, NULL, 'KOFFI YAO', '0708091011', NULL, 'Ivoirienne', 'standard', 45, 0.00, NULL, 'CNI', 'C0124578', 'id-scans/zQFmake2AefykXLBGsp8kAWXGdDzqZlpiwkDgZRB.pdf', 'id-scans/PzCm3xLURFh0LD4UVsWvAu3CODq1YOIU9pg4f32n.pdf', NULL, NULL, '2026-12-12 09:54:25', '2026-12-12 12:04:35'),
-(46, 1, NULL, 'KAMAGATé MOUSSA', '0584365858', 'coulsie@live.fr', 'Ivoirienne', 'standard', 45, 0.00, NULL, 'Permis', 'VDC124578', 'id-scans/sLWf07vQvweeZDszhzji9cm2Dwtus92DIeslUXTP.pdf', 'id-scans/XOdiHAfOh6bFDoU65e8x1Dgi7qneIi7ltytUk3a3.pdf', 'Sassandra', 'Client inscrit via réservation en ligne (Site Web)', '2026-12-12 13:07:46', '2026-12-12 13:08:48');
+(46, 1, NULL, 'KAMAGATé MOUSSA', '0584365858', 'coulsie@live.fr', 'Ivoirienne', 'standard', 45, 0.00, NULL, 'Permis', 'VDC124578', 'id-scans/sLWf07vQvweeZDszhzji9cm2Dwtus92DIeslUXTP.pdf', 'id-scans/XOdiHAfOh6bFDoU65e8x1Dgi7qneIi7ltytUk3a3.pdf', 'Sassandra', 'Client inscrit via réservation en ligne (Site Web)', '2026-12-12 13:07:46', '2026-12-12 13:08:48'),
+(47, 1, NULL, 'Ouattara Ousmani', '0143677424', NULL, 'Ivoirienne', 'standard', 0, 0.00, NULL, 'CNI', 'cni21022', NULL, NULL, NULL, NULL, '2026-12-17 10:17:18', '2026-12-17 10:17:18');
 
 -- --------------------------------------------------------
 
@@ -796,7 +807,7 @@ CREATE TABLE IF NOT EXISTS `hotels` (
 INSERT INTO `hotels` (`id`, `name`, `city`, `phone`, `email`, `deployment_mode`, `plan_type`, `monthly_fee`, `max_rooms`, `status`, `expires_at`, `machine_fingerprint`, `license_key`, `created_at`, `updated_at`) VALUES
 (1, 'Grand Hôtel Lagune Abidjan', 'Abidjan', NULL, 'reception@grandhotellagune.ci', 'local', 'lifetime', 0, 50, 'active', NULL, NULL, NULL, '2026-12-12 22:57:04', '2026-12-15 12:09:58'),
 (2, 'Hôtel Assinie Beach', 'Abidjan', NULL, NULL, 'cloud', 'monthly', 78000, 30, 'active', '2027-05-12', '', 'eyJpdiI6IlhaN3lLLzc0TGJja1BPV2RFQ016Z3c9PSIsInZhbHVlIjoiL0RwWXdGZWZkcGFweFVJRmtwelEzZHhhamxWSUxCSUFEREZmWG5VMFAyazR1eEExY0lDM3NIWGxkS1dvVjdMeDg0TEQvWlVyMW56OHVCbVltYk1nWlNzNmFYWHAyTWdnbjlYQVAzaXV3UldlQVRQRmZZTGd6dkR3UFVqdTNwYXFKM0ZuSU5wbUZJdGRmK0pZRk1BeUw0ckcwZUJqTlBCN1p6NmhReTZZcUpJVTVFelh5ZVJkeHJicTZLNE1FT3hHYUVRZmhxVnVJeDFMN3FrUmhWUlpRME5rbVR4MTVoR0VHMm8zY1FtYXorOD0iLCJtYWMiOiJjNDVkMDhlMzNmZmNjMzM5NmE5MTMxYzIyNjVjNjJkM2JjZGM3N2U3NjdmOTdiZjA5NTY2NDc1OGQ5ZTVhMjhlIiwidGFnIjoiIn0=', '2026-12-12 23:49:56', '2026-12-15 15:38:55'),
-(3, 'Hotel Wochouon de Tafiré', 'Tafiré', NULL, NULL, 'cloud', 'monthly', 100000, 30, 'active', '2028-12-14', '', 'eyJpdiI6IkpqaGtnV0lCVUVrSjdCamlyc0tsZUE9PSIsInZhbHVlIjoiRW8vQU1pZXFTZjY5eUpUSHMrMEJXK3RSL1JFSTFDb2J3a3A5OFMzM1VuVG5pQkRiV1ZmSmp1MXI2dUJORnF6SHNhT2NZTlhPNFl3b3hFN3FvZTVwQ1EydXZHRk0yMDVIRklzdDdpY2premJWTk51WDIzRmpHK3d3aU40cUdTTCtQQzNaWFAycVJGRDE0M3BKRjVmWWFuT2xUalgwVjRkYTE0clc1ek1TUVorbS83Mk01QW9VelFDRXlzRjF6SDVOMVRKUkhjWDRiSmYwK1RLQWZtL2dVNXozVm5sQURxZEhRRjBvYlAyYTYzbz0iLCJtYWMiOiI0NGMwMjQ0ODY1NGY5ZmVmOTNkNDE1ZTdjOTcyNzYwOThiOTNiOGYzMDRiYjQ0YjhmMDU3ZjIxZDQ0OTJjZTczIiwidGFnIjoiIn0=', '2026-12-14 12:58:46', '2026-12-15 16:23:30');
+(3, 'Hotel Wochouon de Tafiré', 'Tafiré', NULL, NULL, 'cloud', 'monthly', 100000, 30, 'active', '2029-01-14', '', 'eyJpdiI6Ikcza2c2MElEL1B0d0tRYVFZbDVLWVE9PSIsInZhbHVlIjoiT2pYYTlLTFlXVGhSVjUvYjdGdlE5TlBZMi8ySXVrbGtZWFdqK0JVa1lHODIzVWh4bmM4d3dENGJ3cVhTOXlnNzgyLzRoMEpRSUhwejB3NTgwcDRxdzlJLzJCckhJNFc1VEd4WUp3cVNIaitPekdEVDFpV1ZNQmRlOU9rT0RQamdKQTY5SURtN2lxU0t5RjB3Q1lMWmNlUUxDdWsyU3FpdDM0VnJpVDFLZUdPUEljN1R5S1Fkak5MZTYwSEgwTGQydU93NlBVS1NsdW44a2ZZQXk0QmNpZm82WjN3NFFrSGw1VW44bWFBWE4wST0iLCJtYWMiOiJlOWE1NTg0OTJlZjFhMjUzM2Y2MGEwNTNiY2YxY2NkZWFjZThmYTBjYTU4NjkyMWM0NTkzNTQyYzdiNjQzOWRjIiwidGFnIjoiIn0=', '2026-12-14 12:58:46', '2026-12-17 09:28:02');
 
 -- --------------------------------------------------------
 
@@ -843,6 +854,9 @@ CREATE TABLE IF NOT EXISTS `hotel_payments` (
   `months_count` int(10) UNSIGNED NOT NULL DEFAULT 1,
   `amount` bigint(20) UNSIGNED NOT NULL,
   `payment_method` varchar(50) NOT NULL DEFAULT 'wave',
+  `currency_code` varchar(10) NOT NULL DEFAULT 'XOF',
+  `exchange_rate` decimal(12,4) NOT NULL DEFAULT 1.0000,
+  `foreign_amount` decimal(15,2) DEFAULT NULL,
   `reference` varchar(100) DEFAULT NULL,
   `period_start` date NOT NULL,
   `period_end` date NOT NULL,
@@ -857,27 +871,28 @@ CREATE TABLE IF NOT EXISTS `hotel_payments` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `hotel_payments_receipt_number_unique` (`receipt_number`),
   KEY `hotel_payments_hotel_id_index` (`hotel_id`)
-) ENGINE=Aria AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=Aria AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `hotel_payments`
 --
 
-INSERT INTO `hotel_payments` (`id`, `hotel_id`, `receipt_number`, `months_count`, `amount`, `payment_method`, `reference`, `period_start`, `period_end`, `notes`, `invoice_id`, `fne_reference`, `fne_qr_data`, `fne_token`, `fne_status`, `created_at`, `updated_at`) VALUES
-(1, 3, 'SUB-20261214-0001', 2, 200000, 'wave', 'n°145', '2027-12-14', '2028-02-14', NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-14 14:29:18', '2026-12-14 14:29:18'),
-(2, 2, 'SUB-20261215-0002', 1, 78000, 'wave', NULL, '2027-02-12', '2027-03-12', NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-15 13:32:38', '2026-12-15 13:32:38'),
-(3, 3, 'SUB-20261215-0003', 1, 100000, 'wave', NULL, '2028-02-14', '2028-03-14', NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-15 13:37:50', '2026-12-15 13:37:50'),
-(4, 3, 'SUB-20261215-0004', 1, 100000, 'wave', NULL, '2028-03-14', '2028-04-14', NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-15 13:37:54', '2026-12-15 13:37:54'),
-(5, 3, 'SUB-20261215-0005', 1, 100000, 'wave', NULL, '2028-04-14', '2028-05-14', NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-15 13:37:59', '2026-12-15 13:37:59'),
-(6, 3, 'SUB-20261215-0006', 1, 100000, 'wave', NULL, '2028-05-14', '2028-06-14', NULL, 44, 'FNE-MOCK-20261215-6HQQJLXW', 'https://dgi.gouv.ci8525329e-a06a-4f22-b44a-91696f0acfe8', NULL, 'certified', '2026-12-15 13:40:09', '2026-12-15 13:40:09'),
-(7, 2, 'SUB-20261215-0007', 1, 78000, 'wave', NULL, '2027-03-12', '2027-04-12', NULL, 45, 'FNE-MOCK-20261215-ICJ0MDXO', 'https://dgi.gouv.cia2ef54c4-a3a9-4f27-a287-8c5304a936b8', NULL, 'certified', '2026-12-15 13:40:17', '2026-12-15 13:40:17'),
-(8, 2, 'SUB-20261215-0008', 1, 78000, 'wave', NULL, '2027-04-12', '2027-05-12', NULL, 46, 'FNE-MOCK-20261215-5CMD2BIV', 'https://dgi.gouv.ci39c191f7-9fe9-473a-a1bb-f278f45e2d14', NULL, 'certified', '2026-12-15 15:38:55', '2026-12-15 15:38:55'),
-(9, 3, 'SUB-20261215-0009', 1, 100000, 'wave', NULL, '2028-06-14', '2028-07-14', NULL, 47, 'FNE-MOCK-20261215-3MRPCQN5', 'https://dgi.gouv.cife208ee4-be8e-4d1a-a385-661c6beef9f9', NULL, 'certified', '2026-12-15 15:41:35', '2026-12-15 15:41:36'),
-(10, 3, 'SUB-20261215-0010', 1, 100000, 'wave', NULL, '2028-07-14', '2028-08-14', NULL, 48, 'FNE-MOCK-20261215-5UDPDK47', 'https://dgi.gouv.ci5beb414e-a098-4b7f-970e-f97ef3577d17', NULL, 'certified', '2026-12-15 15:43:37', '2026-12-15 15:43:37'),
-(11, 3, 'SUB-20261215-0011', 1, 100000, 'wave', NULL, '2028-08-14', '2028-09-14', NULL, 49, 'FNE-MOCK-20261215-4WKIC2GP', 'https://dgi.gouv.cic2d7984d-28ad-48a6-9d35-d8a8f5744b47', NULL, 'certified', '2026-12-15 15:45:25', '2026-12-15 15:45:25'),
-(12, 3, 'SUB-20261215-0012', 1, 100000, 'wave', NULL, '2028-09-14', '2028-10-14', NULL, 50, 'FNE-MOCK-20261215-WKQ6SMFH', 'https://dgi.gouv.cie3b9e83e-1fa2-492e-8673-87ec8517c9e4', NULL, 'certified', '2026-12-15 15:47:58', '2026-12-15 15:47:58'),
-(13, 3, 'SUB-20261215-0013', 1, 100000, 'wave', NULL, '2028-10-14', '2028-11-14', NULL, 51, 'FNE-MOCK-20261215-04AWQFQV', 'https://dgi.gouv.ci46374bed-564b-4323-b0ee-a8d405b5a52b', NULL, 'certified', '2026-12-15 15:49:17', '2026-12-15 15:49:17'),
-(14, 3, 'SUB-20261215-0014', 1, 100000, 'wave', NULL, '2028-11-14', '2028-12-14', NULL, 52, 'FNE-MOCK-20261215-NXPK34H0', 'https://dgi.gouv.cie666c2d5-0688-4e11-9791-9567a5ba2299', NULL, 'certified', '2026-12-15 16:23:30', '2026-12-15 16:23:30');
+INSERT INTO `hotel_payments` (`id`, `hotel_id`, `receipt_number`, `months_count`, `amount`, `payment_method`, `currency_code`, `exchange_rate`, `foreign_amount`, `reference`, `period_start`, `period_end`, `notes`, `invoice_id`, `fne_reference`, `fne_qr_data`, `fne_token`, `fne_status`, `created_at`, `updated_at`) VALUES
+(1, 3, 'SUB-20261214-0001', 2, 200000, 'wave', 'XOF', 1.0000, NULL, 'n°145', '2027-12-14', '2028-02-14', NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-14 14:29:18', '2026-12-14 14:29:18'),
+(2, 2, 'SUB-20261215-0002', 1, 78000, 'wave', 'XOF', 1.0000, NULL, NULL, '2027-02-12', '2027-03-12', NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-15 13:32:38', '2026-12-15 13:32:38'),
+(3, 3, 'SUB-20261215-0003', 1, 100000, 'wave', 'XOF', 1.0000, NULL, NULL, '2028-02-14', '2028-03-14', NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-15 13:37:50', '2026-12-15 13:37:50'),
+(4, 3, 'SUB-20261215-0004', 1, 100000, 'wave', 'XOF', 1.0000, NULL, NULL, '2028-03-14', '2028-04-14', NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-15 13:37:54', '2026-12-15 13:37:54'),
+(5, 3, 'SUB-20261215-0005', 1, 100000, 'wave', 'XOF', 1.0000, NULL, NULL, '2028-04-14', '2028-05-14', NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-15 13:37:59', '2026-12-15 13:37:59'),
+(6, 3, 'SUB-20261215-0006', 1, 100000, 'wave', 'XOF', 1.0000, NULL, NULL, '2028-05-14', '2028-06-14', NULL, 44, 'FNE-MOCK-20261215-6HQQJLXW', 'https://dgi.gouv.ci8525329e-a06a-4f22-b44a-91696f0acfe8', NULL, 'certified', '2026-12-15 13:40:09', '2026-12-15 13:40:09'),
+(7, 2, 'SUB-20261215-0007', 1, 78000, 'wave', 'XOF', 1.0000, NULL, NULL, '2027-03-12', '2027-04-12', NULL, 45, 'FNE-MOCK-20261215-ICJ0MDXO', 'https://dgi.gouv.cia2ef54c4-a3a9-4f27-a287-8c5304a936b8', NULL, 'certified', '2026-12-15 13:40:17', '2026-12-15 13:40:17'),
+(8, 2, 'SUB-20261215-0008', 1, 78000, 'wave', 'XOF', 1.0000, NULL, NULL, '2027-04-12', '2027-05-12', NULL, 46, 'FNE-MOCK-20261215-5CMD2BIV', 'https://dgi.gouv.ci39c191f7-9fe9-473a-a1bb-f278f45e2d14', NULL, 'certified', '2026-12-15 15:38:55', '2026-12-15 15:38:55'),
+(9, 3, 'SUB-20261215-0009', 1, 100000, 'wave', 'XOF', 1.0000, NULL, NULL, '2028-06-14', '2028-07-14', NULL, 47, 'FNE-MOCK-20261215-3MRPCQN5', 'https://dgi.gouv.cife208ee4-be8e-4d1a-a385-661c6beef9f9', NULL, 'certified', '2026-12-15 15:41:35', '2026-12-15 15:41:36'),
+(10, 3, 'SUB-20261215-0010', 1, 100000, 'wave', 'XOF', 1.0000, NULL, NULL, '2028-07-14', '2028-08-14', NULL, 48, 'FNE-MOCK-20261215-5UDPDK47', 'https://dgi.gouv.ci5beb414e-a098-4b7f-970e-f97ef3577d17', NULL, 'certified', '2026-12-15 15:43:37', '2026-12-15 15:43:37'),
+(11, 3, 'SUB-20261215-0011', 1, 100000, 'wave', 'XOF', 1.0000, NULL, NULL, '2028-08-14', '2028-09-14', NULL, 49, 'FNE-MOCK-20261215-4WKIC2GP', 'https://dgi.gouv.cic2d7984d-28ad-48a6-9d35-d8a8f5744b47', NULL, 'certified', '2026-12-15 15:45:25', '2026-12-15 15:45:25'),
+(12, 3, 'SUB-20261215-0012', 1, 100000, 'wave', 'XOF', 1.0000, NULL, NULL, '2028-09-14', '2028-10-14', NULL, 50, 'FNE-MOCK-20261215-WKQ6SMFH', 'https://dgi.gouv.cie3b9e83e-1fa2-492e-8673-87ec8517c9e4', NULL, 'certified', '2026-12-15 15:47:58', '2026-12-15 15:47:58'),
+(13, 3, 'SUB-20261215-0013', 1, 100000, 'wave', 'XOF', 1.0000, NULL, NULL, '2028-10-14', '2028-11-14', NULL, 51, 'FNE-MOCK-20261215-04AWQFQV', 'https://dgi.gouv.ci46374bed-564b-4323-b0ee-a8d405b5a52b', NULL, 'certified', '2026-12-15 15:49:17', '2026-12-15 15:49:17'),
+(14, 3, 'SUB-20261215-0014', 1, 100000, 'wave', 'XOF', 1.0000, NULL, NULL, '2028-11-14', '2028-12-14', NULL, 52, 'FNE-MOCK-20261215-NXPK34H0', 'https://dgi.gouv.cie666c2d5-0688-4e11-9791-9567a5ba2299', NULL, 'certified', '2026-12-15 16:23:30', '2026-12-15 16:23:30'),
+(15, 3, 'SUB-20261217-0015', 1, 100001, 'wave', 'EUR', 655.9570, 152.45, NULL, '2028-12-14', '2029-01-14', NULL, 53, 'FNE-MOCK-20261217-SA32UJU8', 'https://dgi.gouv.cib96cc9c9-ce68-4a37-960d-37a849c8556e', NULL, 'certified', '2026-12-17 09:28:02', '2026-12-17 09:28:02');
 
 -- --------------------------------------------------------
 
@@ -898,6 +913,9 @@ CREATE TABLE IF NOT EXISTS `hotel_settings` (
   `ncc` varchar(255) DEFAULT NULL,
   `rccm` varchar(255) DEFAULT NULL,
   `vat_rate` decimal(5,2) NOT NULL DEFAULT 18.00,
+  `eur_rate` decimal(12,3) NOT NULL DEFAULT 655.957,
+  `usd_rate` decimal(12,3) NOT NULL DEFAULT 610.000,
+  `gbp_rate` decimal(12,3) NOT NULL DEFAULT 770.000,
   `tourist_tax_per_night` decimal(10,2) NOT NULL DEFAULT 0.00,
   `ticket_retention_days` int(10) UNSIGNED NOT NULL DEFAULT 2,
   `bank_accounts` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`bank_accounts`)),
@@ -930,12 +948,12 @@ CREATE TABLE IF NOT EXISTS `hotel_settings` (
 -- Déchargement des données de la table `hotel_settings`
 --
 
-INSERT INTO `hotel_settings` (`id`, `hotel_id`, `hotel_name`, `address`, `phones`, `email`, `website`, `logo`, `ncc`, `rccm`, `vat_rate`, `tourist_tax_per_night`, `ticket_retention_days`, `bank_accounts`, `fne_enabled`, `fne_mode`, `fne_api_url`, `fne_api_key`, `fne_point_of_sale`, `payment_gateway_enabled`, `payment_gateway_provider`, `payment_gateway_mode`, `payment_site_id`, `payment_api_key`, `payment_secret_key`, `created_at`, `updated_at`, `cnps_employee_rate`, `cnps_ceiling`, `cnps_employer_retirement_rate`, `cnps_employer_pf_at_rate`, `cnps_pf_at_ceiling`, `fdfp_rate`, `its_ricf_per_part`, `its_brackets`) VALUES
-(1, 1, 'Grand Hôtel Lagune Abidjan', 'Boulevard Lagunaire, Cocody, Abidjan', '[\"\\u2022 +225 0707 58 43 96\",\"+225 05 84 36 58 58\"]', 'reception@grandhotellagune.ci', 'https://grandhotellagune.ci', 'logos/ILUn5Ks18MyFmKcV9dse8HhODXokWym865NiXp8P.jpg', '1948520 K', 'CI-ABJ-2026-B-12345', 18.00, 1500.00, 2, '[{\"bank\":\"NSIA Banque CI\",\"iban\":\"CI93 CI04 2012 3400 5678 9012 34\"},{\"bank\":\"SGBCI\",\"iban\":\"CI93 CI00 8011 1100 2233 4455 66\"}]', 1, 'mock', NULL, NULL, 'CAISSE-01', 1, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-05 00:12:43', '2026-12-14 13:46:51', 6.30, 3375000.00, 7.70, 7.75, 70000.00, 1.20, 11000.00, NULL),
-(124, 1, 'Hotel Wochouon de Tafiré', NULL, '[]', NULL, NULL, 'logos/MHJOsUhpXxmOJlUK4WlpHiB7rPCUNnElYCvgkmgM.jpg', NULL, NULL, 18.00, 0.00, 2, '[]', 1, 'mock', 'http://54.247.95.218', NULL, 'CAISSE-01', 1, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-14 13:13:00', '2026-12-14 13:13:00', 6.30, 3375000.00, 7.70, 7.75, 70000.00, 1.20, 11000.00, NULL),
-(142, 3, 'Hotel Wochouon de Tafiré', 'Tafiré', '[\"\",\"\",\"\"]', NULL, NULL, NULL, NULL, NULL, 18.00, 0.00, 2, '[{\"bank\":\"\",\"iban\":\"\"}]', 0, 'mock', 'http://54.247.95.218', NULL, 'CAISSE-01', 0, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-15 11:58:06', '2026-12-15 11:58:06', 6.30, 3375000.00, 7.70, 7.75, 70000.00, 1.20, 11000.00, NULL),
-(141, 2, 'Hôtel Assinie Beach', NULL, '[]', NULL, NULL, 'logos/bpGHSBFciyoCBPGGao1rNHa9bFPCfeLUeFW8sKrW.jpg', NULL, NULL, 18.00, 0.00, 2, '[]', 0, 'mock', 'http://54.247.95.218', NULL, 'CAISSE-01', 0, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-14 13:57:59', '2026-12-14 13:57:59', 6.30, 3375000.00, 7.70, 7.75, 70000.00, 1.20, 11000.00, NULL),
-(143, NULL, 'HOTEL MANAGER SAAS', 'Plateau, Abidjan, Côte d\'Ivoire', '[]', NULL, NULL, 'logos/PToOg0if664pDn7tLOW0NSe6ShDRfK5Ld1tqyIMz.jpg', NULL, NULL, 18.00, 0.00, 2, '[]', 1, 'mock', 'http://54.247.95.218', NULL, 'CAISSE-SAAS-01', 1, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-15 12:53:41', '2026-12-15 13:36:47', 6.30, 3375000.00, 7.70, 7.75, 70000.00, 1.20, 11000.00, NULL);
+INSERT INTO `hotel_settings` (`id`, `hotel_id`, `hotel_name`, `address`, `phones`, `email`, `website`, `logo`, `ncc`, `rccm`, `vat_rate`, `eur_rate`, `usd_rate`, `gbp_rate`, `tourist_tax_per_night`, `ticket_retention_days`, `bank_accounts`, `fne_enabled`, `fne_mode`, `fne_api_url`, `fne_api_key`, `fne_point_of_sale`, `payment_gateway_enabled`, `payment_gateway_provider`, `payment_gateway_mode`, `payment_site_id`, `payment_api_key`, `payment_secret_key`, `created_at`, `updated_at`, `cnps_employee_rate`, `cnps_ceiling`, `cnps_employer_retirement_rate`, `cnps_employer_pf_at_rate`, `cnps_pf_at_ceiling`, `fdfp_rate`, `its_ricf_per_part`, `its_brackets`) VALUES
+(1, 1, 'Grand Hôtel Lagune Abidjan', 'Boulevard Lagunaire, Cocody, Abidjan', '[\"\\u2022 +225 0707 58 43 96\",\"+225 05 84 36 58 58\"]', 'reception@grandhotellagune.ci', 'https://grandhotellagune.ci', 'logos/ILUn5Ks18MyFmKcV9dse8HhODXokWym865NiXp8P.jpg', '1948520 K', 'CI-ABJ-2026-B-12345', 18.00, 655.957, 610.000, 770.000, 1500.00, 2, '[{\"bank\":\"NSIA Banque CI\",\"iban\":\"CI93 CI04 2012 3400 5678 9012 34\"},{\"bank\":\"SGBCI\",\"iban\":\"CI93 CI00 8011 1100 2233 4455 66\"}]', 1, 'mock', NULL, NULL, 'CAISSE-01', 1, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-05 00:12:43', '2026-12-14 13:46:51', 6.30, 3375000.00, 7.70, 7.75, 70000.00, 1.20, 11000.00, NULL),
+(124, 1, 'Hotel Wochouon de Tafiré', NULL, '[]', NULL, NULL, 'logos/MHJOsUhpXxmOJlUK4WlpHiB7rPCUNnElYCvgkmgM.jpg', NULL, NULL, 18.00, 655.957, 610.000, 770.000, 0.00, 2, '[]', 1, 'mock', 'http://54.247.95.218', NULL, 'CAISSE-01', 1, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-14 13:13:00', '2026-12-14 13:13:00', 6.30, 3375000.00, 7.70, 7.75, 70000.00, 1.20, 11000.00, NULL),
+(142, 3, 'Hotel Wochouon de Tafiré', 'Tafiré', '[\"\",\"\",\"\"]', NULL, NULL, NULL, NULL, NULL, 18.00, 655.957, 610.000, 770.000, 0.00, 2, '[{\"bank\":\"\",\"iban\":\"\"}]', 0, 'mock', 'http://54.247.95.218', NULL, 'CAISSE-01', 0, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-15 11:58:06', '2026-12-15 11:58:06', 6.30, 3375000.00, 7.70, 7.75, 70000.00, 1.20, 11000.00, NULL),
+(141, 2, 'Hôtel Assinie Beach', NULL, '[]', NULL, NULL, 'logos/bpGHSBFciyoCBPGGao1rNHa9bFPCfeLUeFW8sKrW.jpg', NULL, NULL, 18.00, 655.957, 610.000, 770.000, 0.00, 2, '[]', 0, 'mock', 'http://54.247.95.218', NULL, 'CAISSE-01', 0, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-14 13:57:59', '2026-12-14 13:57:59', 6.30, 3375000.00, 7.70, 7.75, 70000.00, 1.20, 11000.00, NULL),
+(143, NULL, 'HOTEL MANAGER SAAS', 'Plateau, Abidjan, Côte d\'Ivoire', '[]', NULL, NULL, 'logos/PToOg0if664pDn7tLOW0NSe6ShDRfK5Ld1tqyIMz.jpg', NULL, NULL, 18.00, 655.957, 610.000, 770.000, 0.00, 2, '[]', 1, 'mock', 'http://54.247.95.218', NULL, 'CAISSE-SAAS-01', 1, 'cinetpay', 'sandbox', NULL, NULL, NULL, '2026-12-15 12:53:41', '2026-12-15 13:36:47', 6.30, 3375000.00, 7.70, 7.75, 70000.00, 1.20, 11000.00, NULL);
 
 -- --------------------------------------------------------
 
@@ -1098,7 +1116,7 @@ CREATE TABLE IF NOT EXISTS `invoices` (
   KEY `idx_invoices_fne_status` (`fne_status`),
   KEY `idx_invoices_client_ncc` (`client_ncc`(250)),
   KEY `invoices_hotel_id_index` (`hotel_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=53 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=MyISAM AUTO_INCREMENT=54 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 --
 -- Déchargement des données de la table `invoices`
@@ -1156,7 +1174,8 @@ INSERT INTO `invoices` (`id`, `hotel_id`, `invoice_number`, `reservation_id`, `u
 (49, NULL, 'FAC-20261215-6515', NULL, 8, 'Super Administrateur', 'Hotel Wochouon de Tafiré', NULL, NULL, NULL, 'B2C', 84745.76, 15254.24, 0.00, 100000.00, 'wave', 'certified', 'FNE-MOCK-20261215-4WKIC2GP', 'c2d7984d-28ad-48a6-9d35-d8a8f5744b47', 'https://dgi.gouv.cic2d7984d-28ad-48a6-9d35-d8a8f5744b47', NULL, 'CAISSE-SAAS-01', '2026-12-15 15:45:25', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261215-4WKIC2GP\",\"token\":\"c2d7984d-28ad-48a6-9d35-d8a8f5744b47\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.cic2d7984d-28ad-48a6-9d35-d8a8f5744b47\",\"ncc\":\"0000000A\",\"certified_at\":\"2026-12-15T15:45:25+00:00\"}', NULL, NULL, 0, '2026-12-15 15:45:25', '2026-12-15 15:45:25'),
 (50, NULL, 'FAC-20261215-0272', NULL, 8, 'Super Administrateur', 'Hotel Wochouon de Tafiré', NULL, NULL, NULL, 'B2C', 84745.76, 15254.24, 0.00, 100000.00, 'wave', 'certified', 'FNE-MOCK-20261215-WKQ6SMFH', 'e3b9e83e-1fa2-492e-8673-87ec8517c9e4', 'https://dgi.gouv.cie3b9e83e-1fa2-492e-8673-87ec8517c9e4', NULL, 'CAISSE-SAAS-01', '2026-12-15 15:47:58', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261215-WKQ6SMFH\",\"token\":\"e3b9e83e-1fa2-492e-8673-87ec8517c9e4\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.cie3b9e83e-1fa2-492e-8673-87ec8517c9e4\",\"ncc\":\"0000000A\",\"certified_at\":\"2026-12-15T15:47:58+00:00\"}', NULL, NULL, 0, '2026-12-15 15:47:58', '2026-12-15 15:47:58'),
 (51, NULL, 'FAC-20261215-6901', NULL, 8, 'Super Administrateur', 'Hotel Wochouon de Tafiré', NULL, NULL, NULL, 'B2C', 84745.76, 15254.24, 0.00, 100000.00, 'wave', 'certified', 'FNE-MOCK-20261215-04AWQFQV', '46374bed-564b-4323-b0ee-a8d405b5a52b', 'https://dgi.gouv.ci46374bed-564b-4323-b0ee-a8d405b5a52b', NULL, 'CAISSE-SAAS-01', '2026-12-15 15:49:17', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261215-04AWQFQV\",\"token\":\"46374bed-564b-4323-b0ee-a8d405b5a52b\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.ci46374bed-564b-4323-b0ee-a8d405b5a52b\",\"ncc\":\"0000000A\",\"certified_at\":\"2026-12-15T15:49:17+00:00\"}', NULL, NULL, 0, '2026-12-15 15:49:17', '2026-12-15 15:49:17'),
-(52, NULL, 'FAC-20261215-9756', NULL, 8, 'Super Administrateur', 'Hotel Wochouon de Tafiré', NULL, NULL, NULL, 'B2C', 84745.76, 15254.24, 0.00, 100000.00, 'wave', 'certified', 'FNE-MOCK-20261215-NXPK34H0', 'e666c2d5-0688-4e11-9791-9567a5ba2299', 'https://dgi.gouv.cie666c2d5-0688-4e11-9791-9567a5ba2299', NULL, 'CAISSE-SAAS-01', '2026-12-15 16:23:30', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261215-NXPK34H0\",\"token\":\"e666c2d5-0688-4e11-9791-9567a5ba2299\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.cie666c2d5-0688-4e11-9791-9567a5ba2299\",\"ncc\":\"0000000A\",\"certified_at\":\"2026-12-15T16:23:30+00:00\"}', NULL, NULL, 0, '2026-12-15 16:23:30', '2026-12-15 16:23:30');
+(52, NULL, 'FAC-20261215-9756', NULL, 8, 'Super Administrateur', 'Hotel Wochouon de Tafiré', NULL, NULL, NULL, 'B2C', 84745.76, 15254.24, 0.00, 100000.00, 'wave', 'certified', 'FNE-MOCK-20261215-NXPK34H0', 'e666c2d5-0688-4e11-9791-9567a5ba2299', 'https://dgi.gouv.cie666c2d5-0688-4e11-9791-9567a5ba2299', NULL, 'CAISSE-SAAS-01', '2026-12-15 16:23:30', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261215-NXPK34H0\",\"token\":\"e666c2d5-0688-4e11-9791-9567a5ba2299\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.cie666c2d5-0688-4e11-9791-9567a5ba2299\",\"ncc\":\"0000000A\",\"certified_at\":\"2026-12-15T16:23:30+00:00\"}', NULL, NULL, 0, '2026-12-15 16:23:30', '2026-12-15 16:23:30'),
+(53, NULL, 'FAC-20261217-0083', NULL, 8, 'Super Administrateur', 'Hotel Wochouon de Tafiré', NULL, NULL, NULL, 'B2C', 84746.61, 15254.39, 0.00, 100001.00, 'wave', 'certified', 'FNE-MOCK-20261217-SA32UJU8', 'b96cc9c9-ce68-4a37-960d-37a849c8556e', 'https://dgi.gouv.cib96cc9c9-ce68-4a37-960d-37a849c8556e', NULL, 'CAISSE-SAAS-01', '2026-12-17 09:28:02', '{\"status\":\"success\",\"mode\":\"mock\",\"reference\":\"FNE-MOCK-20261217-SA32UJU8\",\"token\":\"b96cc9c9-ce68-4a37-960d-37a849c8556e\",\"qr_code_url\":\"https:\\/\\/dgi.gouv.cib96cc9c9-ce68-4a37-960d-37a849c8556e\",\"ncc\":\"0000000A\",\"certified_at\":\"2026-12-17T09:28:02+00:00\"}', NULL, NULL, 0, '2026-12-17 09:28:02', '2026-12-17 09:28:02');
 
 -- --------------------------------------------------------
 
@@ -1179,7 +1198,7 @@ CREATE TABLE IF NOT EXISTS `invoice_items` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `invoice_items_invoice_id_foreign` (`invoice_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=68 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=MyISAM AUTO_INCREMENT=69 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 --
 -- Déchargement des données de la table `invoice_items`
@@ -1252,7 +1271,8 @@ INSERT INTO `invoice_items` (`id`, `invoice_id`, `code`, `description`, `quantit
 (64, 49, 'SAAS_SUBSCRIPTION', 'Abonnement Logiciel Hotel Manager (1 mois : 14/08/2028 au 14/09/2028)', 1.00, 84745.76, 0.00, '[\"TVA\"]', 84745.76, '2026-12-15 15:45:25', '2026-12-15 15:45:25'),
 (65, 50, 'SAAS_SUBSCRIPTION', 'Abonnement Logiciel Hotel Manager (1 mois : 14/09/2028 au 14/10/2028)', 1.00, 84745.76, 0.00, '[\"TVA\"]', 84745.76, '2026-12-15 15:47:58', '2026-12-15 15:47:58'),
 (66, 51, 'SAAS_SUBSCRIPTION', 'Abonnement Logiciel Hotel Manager (1 mois : 14/10/2028 au 14/11/2028)', 1.00, 84745.76, 0.00, '[\"TVA\"]', 84745.76, '2026-12-15 15:49:17', '2026-12-15 15:49:17'),
-(67, 52, 'SAAS_SUBSCRIPTION', 'Abonnement Logiciel Hotel Manager (1 mois : 14/11/2028 au 14/12/2028)', 1.00, 84745.76, 0.00, '[\"TVA\"]', 84745.76, '2026-12-15 16:23:30', '2026-12-15 16:23:30');
+(67, 52, 'SAAS_SUBSCRIPTION', 'Abonnement Logiciel Hotel Manager (1 mois : 14/11/2028 au 14/12/2028)', 1.00, 84745.76, 0.00, '[\"TVA\"]', 84745.76, '2026-12-15 16:23:30', '2026-12-15 16:23:30'),
+(68, 53, 'SAAS_SUBSCRIPTION', 'Abonnement Logiciel Hotel Manager (1 mois : 14/12/2028 au 14/01/2029) — Règlement : 152,45 EUR', 1.00, 84746.61, 0.00, '[\"TVA\"]', 84746.61, '2026-12-17 09:28:02', '2026-12-17 09:28:02');
 
 -- --------------------------------------------------------
 
@@ -1649,7 +1669,7 @@ CREATE TABLE IF NOT EXISTS `magnetic_cards` (
   UNIQUE KEY `magnetic_cards_card_uid_unique` (`card_uid`),
   KEY `magnetic_cards_room_id_foreign` (`room_id`),
   KEY `room_id` (`room_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `magnetic_cards`
@@ -1663,7 +1683,8 @@ INSERT INTO `magnetic_cards` (`id`, `card_uid`, `security_token`, `room_id`, `st
 (5, 'RFID_ENV5RI', 'y0rY8hpLbPe6zm1bmrHbwwhHI0apPzwh', 16, 'nightly', 5, NULL, '2026-12-09 12:00:00', 0, '2026-12-04 09:24:22', '2026-12-05 10:23:33'),
 (6, 'RFID_XMVFBH', 'IYTEC0lMtF7jE47v6JMhfukc78uyWWOS', 2, 'nightly', 2, NULL, '2026-12-07 12:00:00', 0, '2026-12-05 21:34:37', '2026-12-09 13:46:39'),
 (7, 'RFID_99KKX3', 'nSEApfTrbZVeWOwplKXcZZniYMg96rPz', 6, 'nightly', 3, NULL, '2026-12-10 12:00:00', 0, '2026-12-07 11:53:54', '2026-12-10 15:31:38'),
-(8, 'RFID_AVIPPR', 'EMvrxRBzgFLJ85vD9CInoTNLC6767FQ2', 9, 'nightly', 5, NULL, '2026-12-12 12:00:00', 0, '2026-12-07 12:09:04', '2026-12-12 22:40:43');
+(8, 'RFID_AVIPPR', 'EMvrxRBzgFLJ85vD9CInoTNLC6767FQ2', 9, 'nightly', 5, NULL, '2026-12-12 12:00:00', 0, '2026-12-07 12:09:04', '2026-12-12 22:40:43'),
+(9, 'RFID_44I5BN', 'ArhRfHv3C2VkIBx2UTg7VTi80PJg422o', 8, 'nightly', 3, NULL, '2026-12-20 12:00:00', 1, '2026-12-17 10:17:18', '2026-12-17 10:17:18');
 
 -- --------------------------------------------------------
 
@@ -1914,13 +1935,13 @@ INSERT INTO `orders` (`id`, `hotel_id`, `restaurant_table_id`, `room_id`, `total
 (5, 1, 4, NULL, 68500.00, 'paid', '2026-12-01 11:08:37', '2026-12-03 09:09:59'),
 (6, 1, NULL, 10, 45000.00, 'paid', '2026-12-03 10:17:41', '2026-12-04 09:25:22'),
 (7, 1, NULL, 10, 10500.00, 'paid', '2026-12-04 15:29:22', '2026-12-04 15:31:59'),
-(8, 1, 7, 10, 29500.00, 'charged_to_room', '2026-12-04 15:38:36', '2026-12-04 15:38:36'),
+(8, 1, 7, 10, 29500.00, 'paid', '2026-12-04 15:38:36', '2026-12-17 10:29:29'),
 (9, 1, 10, 16, 16000.00, 'paid', '2026-12-04 18:57:23', '2026-12-05 01:08:02'),
 (10, 1, 13, 2, 114500.00, 'paid', '2026-12-06 11:59:12', '2026-12-06 11:59:57'),
 (11, 1, 12, NULL, 87500.00, 'paid', '2026-12-06 12:06:01', '2026-12-06 12:06:33'),
 (12, 1, 13, NULL, 59000.00, 'paid', '2026-12-07 09:57:06', '2026-12-07 09:57:46'),
 (13, 1, 13, NULL, 215500.00, 'paid', '2026-12-07 12:11:54', '2026-12-07 12:12:24'),
-(14, 1, 8, NULL, 94000.00, 'pending', '2026-12-07 12:31:32', '2026-12-07 12:31:32');
+(14, 1, 8, NULL, 94000.00, 'paid', '2026-12-07 12:31:32', '2026-12-17 10:17:42');
 
 -- --------------------------------------------------------
 
@@ -2227,6 +2248,7 @@ INSERT INTO `referral_commissions` (`id`, `referrer_id`, `source_type`, `source_
 DROP TABLE IF EXISTS `referrers`;
 CREATE TABLE IF NOT EXISTS `referrers` (
   `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `hotel_id` bigint(20) UNSIGNED NOT NULL DEFAULT 1,
   `name` varchar(255) NOT NULL,
   `type` varchar(50) NOT NULL DEFAULT 'agence',
   `phone` varchar(50) DEFAULT NULL,
@@ -2236,17 +2258,18 @@ CREATE TABLE IF NOT EXISTS `referrers` (
   `notes` text DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `referrers_hotel_id_index` (`hotel_id`)
 ) ENGINE=MyISAM AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 --
 -- Déchargement des données de la table `referrers`
 --
 
-INSERT INTO `referrers` (`id`, `name`, `type`, `phone`, `email`, `default_commission_rate`, `is_active`, `notes`, `created_at`, `updated_at`) VALUES
-(1, 'booking.com', 'ota', '0584365858', 'coulsie@gmail.com', 15.00, 1, 'facturation mensuelle', '2026-12-08 21:37:01', '2026-12-08 21:37:01'),
-(2, 'Ivoire voyage', 'agence', '0707967509', 'ivoire@gmail.com', 10.00, 1, 'facturation mensuelle', '2026-12-08 21:40:08', '2026-12-08 21:40:08'),
-(3, 'Yves Koné', 'guide', '0125436897', 'yveskone@gmail.com', 10.00, 1, 'facturation mensuelle', '2026-12-08 21:42:21', '2026-12-08 21:42:21');
+INSERT INTO `referrers` (`id`, `hotel_id`, `name`, `type`, `phone`, `email`, `default_commission_rate`, `is_active`, `notes`, `created_at`, `updated_at`) VALUES
+(1, 1, 'booking.com', 'ota', '0584365858', 'coulsie@gmail.com', 15.00, 1, 'facturation mensuelle', '2026-12-08 21:37:01', '2026-12-08 21:37:01'),
+(2, 1, 'Ivoire voyage', 'agence', '0707967509', 'ivoire@gmail.com', 10.00, 1, 'facturation mensuelle', '2026-12-08 21:40:08', '2026-12-08 21:40:08'),
+(3, 1, 'Yves Koné', 'guide', '0125436897', 'yveskone@gmail.com', 10.00, 1, 'facturation mensuelle', '2026-12-08 21:42:21', '2026-12-08 21:42:21');
 
 -- --------------------------------------------------------
 
@@ -2286,7 +2309,7 @@ CREATE TABLE IF NOT EXISTS `reservations` (
   KEY `reservations_referrer_id_index` (`referrer_id`),
   KEY `reservations_company_id_index` (`company_id`),
   KEY `reservations_hotel_id_index` (`hotel_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Déchargement des données de la table `reservations`
@@ -2313,10 +2336,11 @@ INSERT INTO `reservations` (`id`, `hotel_id`, `customer_id`, `room_id`, `company
 (19, 1, 40, 2, NULL, NULL, '2026-12-09', '2026-12-12', 3, 225000.00, 75000.00, 'completed', NULL, NULL, NULL, NULL, NULL, NULL, 'amsterdaA', 'Abidjan', 'Acompte Mobile Money (Wave) : 75 000 F CFA • Réf Tx : REDSE | Note client : 17h30', '2026-12-08 22:48:38', '2026-12-12 22:41:57'),
 (20, 1, 41, 3, NULL, 1, '2026-12-09', '2026-12-11', 2, 90000.00, 0.00, 'completed', NULL, NULL, NULL, NULL, NULL, NULL, 'Tingrela', 'Abidjan', NULL, '2026-12-09 07:33:03', '2026-12-12 22:42:00'),
 (21, 1, 42, 4, 1, NULL, '2026-12-09', '2026-12-11', 2, 135000.00, 135000.00, 'completed', NULL, NULL, NULL, '2026-12-09 11:33:11', 89, NULL, 'Londre', 'Abidjan', NULL, '2026-12-09 11:30:29', '2026-12-12 22:40:35'),
-(22, 1, 43, 15, NULL, NULL, '2026-12-17', '2026-12-21', 4, 415000.00, 100000.00, 'confirmed', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Abidjan', NULL, '2026-12-11 16:22:12', '2026-12-11 16:22:12'),
-(23, 1, 44, 5, NULL, 1, '2026-12-17', '2026-12-22', 5, 231750.00, 150000.00, 'confirmed', '1r1OuXVfuhuCSCF2R6wESZen13viM1ItvF3rGCNc', '2026-12-12 10:54:50', NULL, NULL, NULL, NULL, NULL, 'Abidjan', NULL, '2026-12-11 16:29:31', '2026-12-12 10:20:07'),
+(22, 1, 43, 15, NULL, NULL, '2026-12-17', '2026-12-21', 4, 415000.00, 100000.00, 'checked_in', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Abidjan', NULL, '2026-12-11 16:22:12', '2026-12-17 10:27:12'),
+(23, 1, 44, 5, NULL, 1, '2026-12-17', '2026-12-22', 5, 231750.00, 150000.00, 'checked_in', '1r1OuXVfuhuCSCF2R6wESZen13viM1ItvF3rGCNc', '2026-12-12 10:54:50', NULL, NULL, NULL, NULL, NULL, 'Abidjan', NULL, '2026-12-11 16:29:31', '2026-12-17 10:27:15'),
 (24, 1, 45, 5, NULL, NULL, '2026-12-13', '2026-12-14', 1, 45000.00, 0.00, 'completed', '6ilkmwds5UC9YoXBtfB07xHP3ywFascDhCZpTuKs', '2026-12-12 12:04:35', '14:00', NULL, NULL, NULL, 'Divo', 'Abidjan', NULL, '2026-12-12 09:54:25', '2026-12-15 10:29:45'),
-(25, 1, 46, 9, NULL, NULL, '2026-12-13', '2026-12-14', 1, 45000.00, 0.00, 'completed', 'uk9CsAp0Wh5yisKjOWFzHEGBZsCWFy97oDDcqGOF', '2026-12-12 13:08:48', '14:00', NULL, NULL, NULL, 'Sassandra', 'Abidjan', '16h30\nRèglement prévu à l\'arrivée (Site Web)', '2026-12-12 13:07:46', '2026-12-15 10:31:03');
+(25, 1, 46, 9, NULL, NULL, '2026-12-13', '2026-12-14', 1, 45000.00, 0.00, 'completed', 'uk9CsAp0Wh5yisKjOWFzHEGBZsCWFy97oDDcqGOF', '2026-12-12 13:08:48', '14:00', NULL, NULL, NULL, 'Sassandra', 'Abidjan', '16h30\nRèglement prévu à l\'arrivée (Site Web)', '2026-12-12 13:07:46', '2026-12-15 10:31:03'),
+(26, 1, 47, 8, NULL, NULL, '2026-12-17', '2026-12-20', 3, 225000.00, 75000.00, 'checked_in', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Check-in direct comptoir', '2026-12-17 10:17:18', '2026-12-17 10:17:18');
 
 -- --------------------------------------------------------
 
@@ -2491,17 +2515,17 @@ INSERT INTO `rooms` (`id`, `hotel_id`, `number`, `type`, `status`, `ac_power_sta
 (2, 1, 'Chambre 102', 'Luxe', 'available', 'off', 28, NULL, 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-12 22:42:59'),
 (3, 1, 'Chambre 103', 'Standard', 'available', 'off', 28, NULL, 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-12 22:43:01'),
 (4, 1, 'Chambre 104', 'Luxe', 'available', 'off', 28, NULL, 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-12 22:43:03'),
-(5, 1, 'Chambre 105', 'Standard', 'cleaning', 'eco', 26, NULL, 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-15 10:29:45'),
+(5, 1, 'Chambre 105', 'Standard', 'occupied', 'eco', 26, NULL, 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-17 10:27:15'),
 (6, 1, 'Chambre 106', 'Luxe', 'available', 'off', 28, NULL, 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-12 22:43:08'),
 (7, 1, 'Chambre 107', 'Standard', 'available', 'eco', 26, NULL, 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-12 11:14:22'),
-(8, 1, 'Chambre 108', 'Luxe', 'available', 'off', 28, NULL, 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-12 11:04:50'),
+(8, 1, 'Chambre 108', 'Luxe', 'occupied', 'off', 28, NULL, 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-17 10:17:18'),
 (9, 1, 'Chambre 109', 'Standard', 'cleaning', 'eco', 26, NULL, 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-10-31 09:07:47', '2026-12-15 10:31:03'),
 (10, 1, 'Chambre 110', 'Luxe', 'available', 'off', 28, NULL, 75000.00, 15000.00, 1, 'rooms/luxe.jpg', '2026-10-31 09:07:47', '2026-12-12 22:43:20'),
 (11, 1, 'Chambre 111', 'Suite Junior', 'available', 'off', 28, NULL, 25000.00, 5000.00, 1, 'rooms/suite-junior.jpg', '2026-11-13 08:56:51', '2026-12-12 11:04:50'),
 (12, 1, 'Chambre 112', 'Standard', 'available', 'off', 28, NULL, 45000.00, 9000.00, 1, 'rooms/standard.jpg', '2026-11-13 08:57:16', '2026-12-12 11:04:50'),
 (13, 1, 'Chambre 113', 'Standard', 'available', 'off', 28, NULL, 50000.00, 10000.00, 1, 'rooms/standard.jpg', '2026-11-13 09:16:41', '2026-12-12 11:04:50'),
 (14, 1, 'Chambre 114', 'Double', 'available', 'off', 28, NULL, 55000.00, 11000.00, 1, 'rooms/double.jpg', '2026-11-13 09:19:18', '2026-12-12 11:04:50'),
-(15, 1, 'Chambre 115', 'Suite VIP', 'available', 'off', 28, NULL, 100000.00, 20000.00, 1, 'rooms/suite-vip.jpg', '2026-11-13 09:19:53', '2026-12-12 22:43:26'),
+(15, 1, 'Chambre 115', 'Suite VIP', 'occupied', 'off', 28, NULL, 100000.00, 20000.00, 1, 'rooms/suite-vip.jpg', '2026-11-13 09:19:53', '2026-12-17 10:27:12'),
 (16, 1, 'Chambre 116', 'Standard', 'available', 'off', 28, NULL, 58000.00, 5000.00, 1, 'rooms/kIkYadgY5yonGJWdDKKKvPGD2Wfk5kCCQAYF3kXn.jpg', '2026-12-03 12:34:24', '2026-12-12 22:43:33');
 
 -- --------------------------------------------------------
@@ -2624,104 +2648,7 @@ CREATE TABLE IF NOT EXISTS `sessions` (
 --
 
 INSERT INTO `sessions` (`id`, `user_id`, `ip_address`, `user_agent`, `payload`, `last_activity`) VALUES
-('6WO9vyacJibtBs95yFH6mcXrBXP5rW9M2qFU2cOz', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJUNmtBdllEUlRGdm9wcDFScjR3UGhVU1M1ZGc5aEtjM1VUYTdEMHJTIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346171),
-('LI1MHLHbM73LdS8FYFxuZ0dzuoy52LAPzRU63ENH', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJyZElIM2h3UnVuR3FwQUZrdkVIVXV0OWhZVTQ2a1VrRnIwOHM3ajVFIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346171),
-('eGSrZUt23aEI4iAEWbLzkNoWeVtHaFvrr4Ktmcpp', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJRYzVYUDJlOXJqa0Fud1EwN1ZIYzJNU1QzdEg2SlZxS0lHenF0dDR4IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346171),
-('uaVQGsnp9Wk2gqcN36a5dCglHNzhkfVOKMBPhFsQ', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJDM3BtcXI2YXFndUJPbkttRXdIVGpOb3dYTzdHY1N0MjUxUkZla2F2IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346167),
-('g86oH89oKiCYJkHIbsnJN8iKPbEMcLIboYXH8Flq', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJDbW1vMTk0RmZYUFAwY0VpVTFxN1BlTDJHZ25qTnA4OFMzcDBhQlhVIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346167),
-('HA3Rql5oI0J6DOG6amUWYhYCMjypgcJfqb2FSali', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIxYXd6R3Zqd2hsalhaVVgxNkhZeFlxNFpnaHNNQURDaGdGdkd2cjFCIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346168),
-('OtZSsNXHPIrne8zbGvpzJMZnRV8WkDhrQ37HdbIc', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ0Mkx0QlVQbk9wSnlDMTRPbVhnY1dnMEpHUzRUWGhYOTB4eklJY1RTIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346168),
-('xKMEytWrolaQbtCnLRBfvaG3EmgEFviQ0JXqK4ud', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ1MG8xUVhNcFVmUWN6NGllbklTdktrZU5GZ1ZJdm5WTUVCcWg2elpNIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346171),
-('ag7PKhB3PfP3Y17G34pyrgxewx6oacUUG3hhzDOb', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJIcWw1R1piWXBaSGR0NmJOZEkweXlMN2FTR3pTM29EdTYzUFdWck5KIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346173),
-('wyUFH9LJ6VLJZ258osooVJo6gNKvPzm1hdOkrZuo', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJQV0NwNlJBZmVSS3EzM1JFd2IzRXJWdm9lUmR6U0RUUGtOdU83TFo5IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346173),
-('p9E9aoAT4RR4zfXVQZgibduGNuWBxzWzum6OazMR', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJuMUt3QlM0RWVXVlFHakV2T0ZyREdPQ0FTZlN2QUp6aUlRUFB6RWhoIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346174),
-('tSafwkdkmgYFhFKqhFAybOzovVEgFsvcZox4CE3a', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJkSnlCWUlkdXJ2ZVN5Z3JXeW9ENEFmZkNqckV1YzRvdzBYWnpGNXdTIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346174),
-('kBvP88PJu4mxBW6P7VSgusVye5vtsY7D6KCJENTB', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ6eXFvY040aDFzY0ZUaDVhSkhlNWQybWVpU0xoOVo5RmNGN1RvbGxwIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346175),
-('XnA7mVrbJjbqhnBF1TJpSeNMAvceemME1kytdTaS', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJZWndnNVBBMHE4cUxtdjdUZEsxdnZTV1FwbjhnQVE2TVA3dXJ4dWlKIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346175),
-('dKOvvRtFquyfBii9DDz7hjM074PABOUVnubhUYcX', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJXUnB2a1JYdFpTTWJ3a01ROHl0WTc5eHRMYUVLb0piUGhxOTNqVjY3IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346175),
-('ubm4VnLoKpGi98UrC9xlVLtL7Nxd5dRWLQpRsjQ1', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJXYm1JNWNmVldkUEoxR1dRUEllZzVJS3pEOThqckZPMTAzU1hhSmplIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346176),
-('T2we35YX2hbiHAcWrg7neIK9SeOckWZerVenoY7G', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJxNFY4bVN1djRwNkV6cTRuNms2dk91N01xMUNJMklad3RXQ1NsU2llIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346176),
-('SZ9bUpMEdopi3OfoC2Jjbc4rGHMuehpQDIpsfvMu', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJET2cxQm5xbml2eVFheEgzS2UyY1JtbkdSaUJkaFZUanpNRk5VUWZmIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346177),
-('K5x6Z0naLplO4zrSITuhu1yBAdnxFn199oGQY3vR', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJFMkhTTjZ0VW9kVmF1MEtyMlRtc1NKYWR2Z28zV2FGa1NrczZRdWQ5IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346177),
-('NrAdNusGsxQOH3lnObpvUQxSKPgmTdA46PwNB5jd', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJNRGNwRUwxSW9MVzB3bVZRWGkyWGJOUllkNjM1eE1CcEtQdmYyMlI1IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346177),
-('hIqlmRroRCePnszcKU37DyQ8eQV4wxN92vugaX10', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJIYVE0WHhrZE9xblNjUW9wUTlEOVFjYUlRRXRKMkZKVzRaalgzZDdRIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346177),
-('Iv9HM8P4NVxjCuSbKiSqHQglc0jYPG9jVIzmJLPk', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJYa2NaTzZHWXh5bmZCNkxZZlBDNnVvYXlWaVRKUVc1dnR4bFpPQ3ppIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346177),
-('2qG0qdTw1kpJumUMcP4aoCD785av0rSNYKnV8ncL', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJSNWNreEgxQVZFeU1KeFpsem9hSTNtQUpha01kVkNOVE1QV0Z3NGRlIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346177),
-('l03rHpNIhVBJ471eaVy9lRhaLW52pSDIZiLOFPOv', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJUOVREZnZwc2MxYnk5V3RpNUNxd1dwdzVla1owUllPbE1xUnh4Y1pkIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346178),
-('z49zwgpTTU3f65duFNQCXNBFDFoEOn8QD9s9LWpi', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJaa25ibXhocVhJeDdQcUlrQjI3Q2Y0Q1pPdWM4RmR6V3hDN3JsZWhMIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346178),
-('8qwYlbqNTil45n9sw53koL90Vw2DziT5lN3bh0BC', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ4UlBZUWxuT3FzcFlzVjU5SGhFOGRicWU4MnY0V3pSY0JXUnMxaVNuIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346178),
-('qWDvT7NWpXnAEOmxBUckEYqQW484pf3S2O3uo908', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJITkg4VDFHbFprbzg2TXRuczRWOWVnMGl3cjhTVElkcHNMc2lxVWNBIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346178),
-('7VrhhSK2wjPdb1uGpiFVOekIK5UrSdR6Q2C3frXW', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJBQkYxdlNsWGJaTGVlRjFKYUVsY0xTWkZkOTVGeGVpNHM5cjdzNE15IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346179),
-('oyxlv3tK1heCFGw0yppYEAu3nCxXrlM6FbqyX282', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJkYTB5c25DYTlxalMzVG5hNExhNDUyR1EzMGhrVThQbGdVRmRXMGJhIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346179),
-('2XPjqf2lw0Di3BqKNd0PzVeKZon289k0CYWMhEkp', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJyejBOVHlaNlFQMVliUWxqN2MyNGZCNWxyVzhvZDRpYWxXSlBQcmh6IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346179),
-('nd6vI5vwz6L0QfOlEFl87ZlNp8I2LQplkByHnBvP', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJCUXVVYjRTck1yZmZSRE9FWDgyeXg2eXNuenFieFhzYjdENDZoZ0dIIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346180),
-('cs0MyzjhWluSOjY30lLtl0N33BJPs5Iv71EZmxEY', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJYMlNiQXNtMDZNT3lPT3B2Mkc2bTBXQm9mN1FMNzZQZGFSTk42RVVWIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346180),
-('opnYLPx9Jh4hbX97ZEfhGiQbe3iAa9XjHDHNwYNT', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ2aU9kZllVNGFWN3lIc2pqWEhocmZmN0RrRTM5ck5SY2lQZ1NZZ0xCIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346180),
-('ly2apEQeQk9GP9dr4XZccxPJ9uhMtMlU0yT0mytV', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJDRHZRNHE0eXNEZ0NKdEJCTkxkc2ZSNHhVWkVJUG5HSDZlMFVOQzdRIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346180),
-('3r4yo1DWQRan5jO3Z3iFQehApwAOyOmUhG7Ft68n', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIxYm91eWVSZndsZGJENG9XcWlqMnB6eHdzZGplb3VZOG1VYU93dGw0IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346181),
-('XYRpHFRkcIA4W2OudFXrlezEoOAY3kpyWGMVyz94', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiI4YWI3eDVsTm1pd1c1a2FtcGtaSEVVZlcxbUVKcjRDMTQ5cFFiMllOIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346181),
-('xN2fw0lHojvcOT1sCtzV2j1iRnH8FLCpY4DftwRq', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJQOEJFaUsxeGtacGV3NkdmRUVWZjVaZUx2dXJVZ2hWQ1Rad1FEV2YyIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346181),
-('HqY0J5a6ZK0GjFhmBVh37qI2Xd4Eg4oFbeecJMMs', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJIQU1uU3J4eVFkWUNKUGNEbWNRRUs5R1pPMDV0Vlo3R3BabTJ3VmlMIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346181),
-('1pkAnyLFtNYRiomvAY3bcxvoA3cPFHp14UN8XWGh', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJITXgxWEFkVGFVeVpqNjVid3FxNHZFRktTYm8zeGE3eXZBdjFua0l0IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346181),
-('v0ll17CDclXO6i2ufpP6yzxwcN8PF5ZmQB6rxpyR', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ4MU9CbnlZNk9UVWxna01Fb0JudGNxa3FlQVVGYWJIbnJKdXRmc2hNIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346182),
-('km3MUmwADXmoE2oW0ZUJ9o0k6o9DgndFHjLjdLbe', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ5SG1DM3NNZWJaOENPeHY1ZjRqRkdDM05QQVhTNE5jdE5PT3hONkVSIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346182),
-('Ux78tZjXQ48h7ixucA1pobh7i3pJe4RC2FbrzvJg', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJITnRJUGtBejByUkl0TU9haUpkMUVPNE85RE9xRjAwSWFPWjQyRDQ5IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346182),
-('pGBcnmcoJlS05AJBw7qzEiAvzEJhpY140WScttRl', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJyN2xyemJvOGkzSGlmenNERVBuVUtrakZBbGk2OXVGbTlQOFJHS0IxIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346182),
-('TrNKQpOMuATwNpfm3c25v50j9FZ59kzTv34sG7QR', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJjRTFabXpVU3IyWTZkYjQ2Sm01YURtS1dWVk5KeWYzWUdsZWFSY205IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346182),
-('EcegLUW10ULOsPXH0bCVYpvcH8tJvWd8KoguoU46', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJWVWJ6ZHFHT2VvZWF6Qkg3TU1rSDFOcEpDQzQ1UkxFMUxtcnYwOENzIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346183),
-('9cKu16p2Ea6mWfQRXedvFZU5Dk7XtsUlt7Z4SNOd', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJHRjJLS3VnT2VON2NnOTZxaEVMQjVpT3FZR0lVQklBSmRqdU1UN1FlIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346183),
-('3Hv6vXy6JR1gbIw13hUHxjKzyM3z4EpO8BrFRIhz', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJnTURvMVRGY2lzUm13bzNjdjVtQkNlaGdkcUdUczl0UVhlVmpsRjJiIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346183),
-('h6CwKerCgdMNOklSWYEC1AYiQySo4rwe2jJ0AKDz', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJwMW1QZlduQld1Z0xYdlhzbk92cW1uWnBsZm1CTGQ1alp1d0x2Y21KIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346183),
-('xNVzOzu0tfh4iFwf9pgyf4N8vEBEAu74FYHjPK9w', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJtRUlsTzBUWVpTeEVxaWxGSU83T2k3WHJYV1kwN1IyM3o1VG9VQlJlIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346183),
-('tjkLEeA1wiuTNXpg0x21IcqRU6V6ox75jPlpnNz2', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ5Slh3cUdTcHA5dXF0RG5zaXRKR1U0Rmo3Zm5HbFM1RDh4bEJweTVJIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346184),
-('PpFRN4LsNlKAgTQvthYwT1AuQ8o9PVPsZHZz7m9V', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJjOTZMaDVRcHZRNU1OOFJHY2dRZUdTcjZibVg1Mmd0c0pKUGRIUUJYIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346184),
-('AvgDmQtsTxCC08HiX3VWub9ONaIbztYccR2sRL4Y', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiI2cUhPVFBTdnIwOTIwOHdDMzFlekRGUWhEUzNCa3B4MVloRzhLMHVBIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346184),
-('6PG2gHEDe6AwjJy8WkOD3Kcnt4fstgS5zGC9xnbR', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJzcnFoeTZ4aWc1eU1qNzhyNnZHb2xqQ1QwODlQdDlMQVE4UjRjYkgxIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346184),
-('laNuJu2yYZlfWqz0ogFP0gi13FOMjVX8TOLM3MxM', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJTd0x3OFNlRkpVS2pIazR6ZVNhRWdXTFNSRTFSYmtpNlZJV2ZZS1h0IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346185),
-('aNXVBDhRRiWxCypd1H1TzmdJbjotHFQqhz2DdKBp', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJCSlVab2xXV2Y0TGRpaXZ0YkplWlVKdHBiZ2RBNGVnc1N3a1VGWXRTIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346185),
-('I3jU8KKRSEBCsg2ptcSyMxaumBK9Yke4rQDpoXgJ', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJCQmZITXRGVTZUa1BybEYxS0RPRDRGTXJ6YWVxMjFTWkM0R0lzSHl4IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346185),
-('T1d5O42qAgn2ZbKjbODxiISp87X25HA73sTerEc4', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJFQmF5aWRUc2NoUHQ1VXpaekFTdHNjaU1abVZUbEhjUk1oQzRUU1VBIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346185),
-('1bxlxYEJx68ZUDt8krJFAkw9gojRUm1sFJ6At9fv', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJhc0xtbEViZmkwbVh2OXJEaWlWN2tzOHhHRDloQVplYk93R1plNjMwIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346186),
-('yrdcK2jKEAQ94Aiv3mJJZUschuhq7J1NVUvGgIl3', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJBRzljTElOMUZTVkoxcG1mRUU3d0lIS04xSnJsWElTYlB4eElaSDZEIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346186),
-('57kbAuuwpn2ZsMuJB3s32PA3gUaZwMScsKpwXs6X', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJRV1lwUkVXT3Q1OVdzNzdaWWpQUVQzeXkzU05Najd6SDJjRlppRk4wIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346186),
-('2cbc44S0v27wfFvxV5NWsxoGqmF0OdhQPhYgm6ZM', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJrVXNEQmljQ0xnREFUOUo0ODBnMW5zemlsTDFOb1VLamRjTWVWQmNDIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346186),
-('eXZMGkGNnQQMxTSdwsGqEMkZ8gW20blpBFtNxcBu', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ2SjVTU1RpQkVIWlZ3b09XQ1drWG0xR3IxNXdBd0s0YjJhTnI5VGR3IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346186),
-('dJTXpVeeXk2LJReXfv2lQlz31wbIbw3Mel3auyZj', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiI4cXRZYkVFa2NqM2tLWEFya29QWHVtVEUycThPNUtLdjh4Mm1uU1NzIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346187),
-('d80cHbx0lUy4uOAadvGi3HLH2ztxkHOSPijS4UwD', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJoZTFRR01aejRHekp5WjQ3VnJkWWR2TXJzTm5ZcERnNHNyVFZEaDdZIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346187),
-('xTnchw6sPUMseC546Ib6adTAwD07z6mbbpe1jF6H', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJVZWRmSG5RcFZ6cDZ2VDZ4TkI4NXZQdkZSRmtVTGl3a3M2MkVXQkd3IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346187),
-('Y39WUlj7vxIVgMdDUJHOblkozqZwY7nklG0ejKBM', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJuOWtZbGc1QzRZWGFEdFZjZjR6clcyWlVzRkxZR01acmJVbmdOMVg1IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346187),
-('liA3be8PnbQ5FZ4ZI6GjqjAn8Xc7VCED5LdC6Z5l', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJxZ3BzM2ZjYklZS0c4dFZodW1SWng4WE54WnJXc2JDT3lQbEdmMkJWIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346187),
-('lRirOMy0Sly5lUxcgK4OFxJ6olsYAjTyQ6LBGqTK', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJsZ3F3aFVQZWwydFZiVmN1MTNaYWo5WUJhWW5CRWlDRkJiVlN6QjJYIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346188),
-('ryd5PJBFZBlRd9nXvJQF17LtkL9tsNqzTpDlhn2X', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ3eHhxZGkyYnRqUThXb1dxQlZUenN2UTk2YXM0azc4TE52RXJGVUMwIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346188),
-('i64wgkP4VSEhNBMRvnYNBeC3U59blk9uJ1uWCkGC', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJoZVZ2WW82Y3FCZnRjQmpZUWx1dng4V3lvRzRBbWtXcTkzdERKeGNVIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346188),
-('W0T9kKGvEbYT2OxMekBiEq4KByD6uJYjLE1sIG9n', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJub3c2azZaZG9RQUk2SjM3VHJoanZ0amE5Mm1ROXdFSWFUOU03TnFjIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346188),
-('2HoTjPKapjfxXBcxtDSNR6LKhAryRYDgSA8o3uSd', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiI1bkpacDNaZHZJOUdKdWpIVTMzWXdpWjJpb2ZURVJtR1lGN1Y1OTlMIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346189),
-('LbHjZFXmnkrH9XFtaKahzNTxt4CZJMCw4iYa7zQG', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJ2YVlJQ1pmYXg5QVRSVWtxSGhJOW84OGgzMzBORkxJODBhVDk2UEFVIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346189),
-('kMpPsgshbL454Q2RXWG8npWtfWW85wNOa2tjmVT8', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJLTzBxUVUycjRvR0FTVzlzN012bE94SzZmSUoxTGNoakhFUGljcGVVIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346189),
-('mbKXOn9V2UJ05jTwO1jQqncnA4Y312ljd3q7wm1R', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIyVmVTMVNBbWVXME53T0ZBZzVucTBvYjM4S1IwajJISWJjR0xmNTVuIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346189),
-('ZoIi1Ha5wZszsciEfVHQD4nGvhuBjCVtLN37WR9T', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiI2bVVjeEJBcFFlUHBHSHh6OG9hcHpSdkRpSExhVEoySlFqT1pGbmdDIiwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwXC9sb2dpbiIsInJvdXRlIjoibG9naW4ifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346189),
-('RLWj7FPPY9Pvpwk2aS4CEdrYtsvR9TN4ebCBoo5S', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJKclVmWTAxNTh1VkhHUmRiYnZwQzEyWm1mOWEyZEpzeFZMVUozNmZZIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346190),
-('gCq59jRlGNwI2cQhjOIoOw2xiSqT4a9nNeqf8UD4', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJxVkFIRENkeDhkdHlYbUdnZjV4bms3MmpENlNCUXE0aEs4QzNUM09HIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346190),
-('bnrDchGmj8V40W52ADqasTrcj1BGp7wn73WcITl9', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIxZnlKcHdZTzZQeHUxdkVWWFpydFVPbEZza21hZW5HMkRVcGVSelhZIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346190),
-('LkA3JVULzl4Obk6ZK8SuViyg3k3eulmOsyaT061A', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJTemF3MzhFdW1OZTlJNWpJcHVvUUVETXFxMURwekhzQUhHbHdaYzBCIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346190),
-('l4I444jxi87tAJ5VC5SQh7LbQx6JCoQt5nbc8ohU', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJNYUhKN3NtU2NlMmROZUtkRHNXQ3pvY3YxV2tSYkhEbVViOEhLT0h0IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346191),
-('fUpgaTYiXCY6dyWGhkXm0u4TUP8TbLk66YI649H8', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJSWm1rcHZsY1lDRGRvZkkwMDQ4M0dobFVtem1OdWFNN3ZaVmdJQkM2IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346193),
-('RMxfNiSpBv8lBKYieNooSrEXjxEAnlDXQhRSetFB', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiIwejcwOGxLZ1BOdXB6YU9UNzRySElrMHBNOXE5ekEySGFOcmFlTGh4IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346193),
-('hmaLpo9fkGoLsa8bQMWwESrin9CH7jJyqRnDDu9W', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJteTM0SjhKSWhCOWsweTNyeTdtMDdDTXh5OHZKUndMajZvSFV3RlZEIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346193),
-('wE8xWiPswCymsK9PvGL5hyyBJLMhPleQAo2y3d8i', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJldDJ5M3hNSU9Hbk5CdzhjSFlwcFdDT3VQSmZKQ1NRNkhGY3Zsb0hSIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346194),
-('jS49JsDb0Mqa2VxX2Oeh1ie2lPm8nMSqPJ3chd4q', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJsTXB5RHJPNlJLa2JnMkZNVjVVaEE0ckc5NVBBTXBnZjhtNk8ydDhkIiwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346194),
-('dW9uikUiCFQkqGu6yuelkpBKZslGauSKMxcJXSTA', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiI2QWoxOWxZVXREaWRUV2oxVjZMTEM5TkF0ZlFSb2hJM2o3N3ZweGFyIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346195),
-('uW3oSMzB3LqEq7KKm0Mr3Msl9pAQVBiVjMLKbtnj', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJraDNSZG9GODg5Z1d2aHc5bzVCSHZsZXkzejVEOTVLUHMyOVREWU1QIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346195),
-('gzk2F3PHyu2dvSgI3DCqX6zu6K0AhAAuKDZdYkAd', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJpS0VBTVptR2ExaVE0UkxUa0ZHdFdpbDRrNjE4dkVCQ05ERHBHTnp6IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346195),
-('eEpDVbOSyjt5LCYokjY0fYCmMhpf39dnUJnaDy4f', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJmcmdXMTFTbjRJRUp4Ykd1OVNqZHZLT3F2bVpabVphYnRJblJRazg5IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346195),
-('jrBf3j9sZwQ1FwtZLgfxzmkq5MV3Ds3knqy5oJVa', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJhTWNyemN6WjNteW43UkFkU2w1QkN1ZkdESEZZSjVXMmFWUlpIUjh6IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346195),
-('0YtkGY8hiLldij48fe1Zcrfa5U9GjlOKqmIPhI6f', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJFRXREYlNHcU9JTVpBVjFDVDJNakdOYXJDSmQ4Y3ZmQmQwa2FieGVKIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346196),
-('Gv9Zuho30g7tDqJmJefhuhsDPoBch5uzKTklzqU3', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJsY25SVVEyVXJYbE9nNWo5WVlQa1IyaEVETVRrbGJsSW4wanBxenI4IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346196),
-('VWMRVKcuXr0DgAjoPyFopbkIKD1ReuoaShVjadf6', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJvQW1LSFRYdEpxcDBmWDRSenJnRVFFQ2M5YzRmV05xUkZnbkw4R2dBIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346196),
-('U6s8v1lmld95VXLFdXJjt4bGksWXhiMTX2DuPm5P', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJrYjhtdEtrTVVpQmFtWE4zbGoxRHpsYURxUXdPeDFrYmJFcUtEUU0zIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346196),
-('nQyp7q1uL09wiIBsApX1wr5Mn9ZXNn2cvUfkIrxz', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJyOVJzSk00MWo3RWZaU0RVZ0NSNmR5b1pnbVpjTldPNVM2eGxXYkw3IiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346197),
-('jZirm9Mw0joOBIMLjdOJQk0LcrusZlPfNPARcPSg', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36', 'eyJfdG9rZW4iOiJSU2x0WEx6U05NTXVOQ1l2MVlKZlhaUkxFRlBzaEtnUHozOEJiTWhXIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDAifSwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119fQ==', 1797346197),
-('UndeZsb58lIpmRcrORz1q8WbbWXa658T4uTRkHXj', 8, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiI2SHk1bGg0YXpkRlV5ZzBnZmpaOXU1ck41cmgwc0FrYzUxMHU3MFFlIiwiX2ZsYXNoIjp7Im5ldyI6W10sIm9sZCI6W119LCJfcHJldmlvdXMiOnsidXJsIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDBcL3N1cGVyYWRtaW5cL3BheW1lbnRzXC8xNFwvcmVjZWlwdCIsInJvdXRlIjoic3VwZXJhZG1pbi5wYXltZW50cy5yZWNlaXB0In0sImxvZ2luX3dlYl81OWJhMzZhZGRjMmIyZjk0MDE1ODBmMDE0YzdmNThlYTRlMzA5ODlkIjo4LCJwYXNzd29yZF9oYXNoX3dlYiI6Ijg3MTNiODJiN2NmMjZkZDBkZWZlZWVlYjNjYTVmZmMzMGU3ZGI2ZTBhODdiYmVhNGQxZmNiMGUwYjZiOTZmMTcifQ==', 1797352032);
+('I6IcMb5r3nZy5AA9lqrHMiWFHGqwU7ScTHeblavl', 5, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiI2d3lDT3VxWGlWdlVSMWJHS0tIODJxTmpMcHJUdWIzQWx1bzE0aGFYIiwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cLzEyNy4wLjAuMTo4MDAwIiwicm91dGUiOiJkYXNoYm9hcmQifSwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119LCJsb2dpbl93ZWJfNTliYTM2YWRkYzJiMmY5NDAxNTgwZjAxNGM3ZjU4ZWE0ZTMwOTg5ZCI6NSwicGFzc3dvcmRfaGFzaF93ZWIiOiJmM2Y1NTk5ZTc4ZTE0MmM0YjZjYWIyY2MzOTliMzJlYjllNTJhYTExZjMzNjUxMjEyYWY3YWVhZWE4MDJlODQxIiwic3VwZXJhZG1pbl9pbXBlcnNvbmF0b3JfaWQiOjgsImltcGVyc29uYXRlZF9ob3RlbF9uYW1lIjoiR3JhbmQgSFx1MDBmNHRlbCBMYWd1bmUgQWJpZGphbiJ9', 1797505742);
 
 -- --------------------------------------------------------
 
@@ -3476,7 +3403,7 @@ INSERT INTO `space_bookings` (`id`, `hotel_id`, `space_id`, `company_id`, `room_
 (6, 1, 3, NULL, NULL, 'Groupe ESA', '0751246355', '2026-12-01', '08:30:00', '17:00:00', 'full_day', 5, 75000.00, 75000.00, 'paid', 'confirmed', NULL, '2026-12-01 11:13:21', '2026-12-01 11:13:54'),
 (7, 1, 1, NULL, NULL, 'Groupe DSESF', '0104070809', '2026-12-01', '08:30:00', '14:30:00', 'full_day', 10, 90000.00, 90000.00, 'paid', 'confirmed', 'Pause Café', '2026-12-01 11:25:12', '2026-12-03 09:10:27'),
 (8, 1, 3, NULL, NULL, 'KJules N\'guettia', '0102035859', '2026-12-03', '09:00:00', '17:00:00', 'full_day', 20, 415000.00, 415000.00, 'paid', 'confirmed', 'Devis DEV-0001 | Salle: 125 000F | Forfait: 75 000F | Pause-café: 15 000F | Resto: 75 000F | Matériel: 125 000F', '2026-12-01 14:36:37', '2026-12-03 09:10:15'),
-(9, 1, 2, NULL, NULL, 'Groupe ESA', '0751246355', '2026-12-07', '08:30:00', '17:00:00', 'full_day', 30, 250000.00, 100000.00, 'partial', 'confirmed', NULL, '2026-12-07 12:39:44', '2026-12-07 12:39:44');
+(9, 1, 2, NULL, NULL, 'Groupe ESA', '0751246355', '2026-12-07', '08:30:00', '17:00:00', 'full_day', 30, 250000.00, 250000.00, 'paid', 'confirmed', NULL, '2026-12-07 12:39:44', '2026-12-17 10:15:45');
 
 -- --------------------------------------------------------
 
