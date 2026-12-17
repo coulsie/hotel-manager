@@ -15,38 +15,54 @@ class PublicBookingController extends Controller
     /**
      * Afficher la vitrine publique de réservation en ligne (isolée par hôtel).
      */
-    public function index(Request $request)
+        public function index(Request $request)
     {
         // Liste des établissements actifs (permet d'afficher un sélecteur d'hôtel sur la vitrine)
-        $hotels = \App\Models\Hotel::where('status', 'active')->orderBy('id')->get();
+        $hotels      = \App\Models\Hotel::where('status', 'active')->orderBy('id')->get();
+        $user        = \Illuminate\Support\Facades\Auth::user();
+       
+        $isSuperSaaS = $user
+            && ($user->hotel_id === null || $user->role === 'superadmin')
+            && !$request->filled('hotel')
+            && !session()->has('impersonate_hotel_id');
 
-        // Déterminer l'hôtel consulté (?hotel=2 ou hôtel connecté ou hôtel #1 par défaut)
-        $hotelId = (int) ($request->input('hotel')
-            ?? \Illuminate\Support\Facades\Auth::user()?->hotel_id
-            ?? ($hotels->first()->id ?? 1));
+        if ($isSuperSaaS) {
+            // Super-Admin en mode SaaS global : afficher son identité Éditeur SaaS en en-tête
+            $hotelId = (int) ($hotels->first()->id ?? 1);
+            $setting = \App\Models\HotelSetting::saasEditor();
+        } else {
+            // Déterminer l'hôtel consulté (?hotel=2, mode assistance, hôtel connecté ou hôtel #1 par défaut)
+            $hotelId = (int) ($request->input('hotel')
+                ?? session('impersonate_hotel_id')
+                ?? $user?->hotel_id
+                ?? ($hotels->first()->id ?? 1));
 
-        $selectedHotel = $hotels->firstWhere('id', $hotelId) ?? \App\Models\Hotel::find($hotelId);
+            $selectedHotel = $hotels->firstWhere('id', $hotelId) ?? \App\Models\Hotel::find($hotelId);
 
-        $setting = \App\Models\HotelSetting::withoutGlobalScope('hotel')->firstOrCreate(
-            ['hotel_id' => $hotelId],
-            [
-                'hotel_name'               => $selectedHotel?->name ?? 'Établissement Hôtelier',
-                'address'                  => $selectedHotel?->city ?? 'Abidjan, Côte d\'Ivoire',
-                'email'                    => $selectedHotel?->email,
-                'phones'                   => !empty($selectedHotel?->phone) ? [$selectedHotel->phone, '', ''] : ['', '', ''],
-                'bank_accounts'            => [['bank' => '', 'iban' => '']],
-                'vat_rate'                 => 18.00,
-                'tourist_tax_per_night'    => 0,
-                'ticket_retention_days'    => 2,
-                'fne_enabled'              => false,
-                'fne_mode'                 => 'mock',
-                'fne_api_url'              => 'http://54.247.95.218',
-                'fne_point_of_sale'        => 'CAISSE-01',
-                'payment_gateway_enabled'  => false,
-                'payment_gateway_provider' => 'cinetpay',
-                'payment_gateway_mode'     => 'sandbox',
-            ]
-        );
+            $setting = \App\Models\HotelSetting::withoutGlobalScope('hotel')->firstOrCreate(
+                ['hotel_id' => $hotelId],
+                [
+                    'hotel_name'               => $selectedHotel?->name ?? 'Établissement Hôtelier',
+                    'address'                  => $selectedHotel?->city ?? 'Abidjan, Côte d\'Ivoire',
+                    'email'                    => $selectedHotel?->email,
+                    'phones'                   => !empty($selectedHotel?->phone) ? [$selectedHotel->phone, '', ''] : ['', '', ''],
+                    'bank_accounts'            => [['bank' => '', 'iban' => '']],
+                    'vat_rate'                 => 18.00,
+                    'eur_rate'                 => 655.957,
+                    'usd_rate'                 => 610.000,
+                    'gbp_rate'                 => 770.000,
+                    'tourist_tax_per_night'    => 0,
+                    'ticket_retention_days'    => 2,
+                    'fne_enabled'              => false,
+                    'fne_mode'                 => 'mock',
+                    'fne_api_url'              => 'http://54.247.95.218',
+                    'fne_point_of_sale'        => 'CAISSE-01',
+                    'payment_gateway_enabled'  => false,
+                    'payment_gateway_provider' => 'cinetpay',
+                    'payment_gateway_mode'     => 'sandbox',
+                ]
+            );
+        }
 
         $checkIn  = $request->input('check_in_date', Carbon::tomorrow()->toDateString());
         $checkOut = $request->input('check_out_date', Carbon::tomorrow()->addDay()->toDateString());
@@ -99,8 +115,6 @@ class PublicBookingController extends Controller
             ->orderBy('performance_date', 'asc')
             ->get();
 
-       
-
         return view('public.booking', [
             'availableRooms' => $availableRooms,
             'checkIn'        => $checkIn,
@@ -113,8 +127,6 @@ class PublicBookingController extends Controller
             'setting'        => $setting,
             'hotelSetting'   => $setting,
         ]);
-
-
     }
 
 

@@ -147,30 +147,76 @@
                                accept="image/png,image/jpeg,image/webp">
 
                              {{-- Téléphones dynamiques --}}
-                <div class="col-12 pt-2 border-top">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <label class="form-label fw-bold small text-uppercase text-secondary mb-0">Numéros de téléphone affichés sur les reçus</label>
-                        <button type="button" id="addPhoneBtn" class="btn btn-sm btn-outline-primary rounded-pill fw-bold px-3">
-                            <i class="bi bi-plus-lg me-1"></i> Ajouter un numéro
-                        </button>
-                    </div>
-                    <div id="phonesContainer" class="row g-2">
-                        @php
-                            $phones = old('phones', !empty($setting->phones) ? $setting->phones : ['']);
-                        @endphp
-                        @foreach($phones as $phone)
-                            <div class="col-md-6 phone-row">
-                                <div class="input-group">
-                                    <span class="input-group-text bg-light"><i class="bi bi-telephone-fill text-primary"></i></span>
-                                    <input type="text" name="phones[]" class="form-control" value="{{ $phone }}" placeholder="+225 07 00 00 00 00">
-                                    <button type="button" class="btn btn-outline-danger remove-phone-btn" title="Supprimer">
-                                        <i class="bi bi-trash"></i>
-                                    </button>
-                                </div>
+                        <div class="col-12 pt-2 border-top">
+                                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label fw-bold small text-uppercase text-secondary mb-0">Numéros de téléphone affichés sur les reçus</label>
+                                <button type="button" id="addPhoneBtn" class="btn btn-sm btn-outline-primary rounded-pill fw-bold px-3">
+                                    <i class="bi bi-plus-lg me-1"></i> Ajouter un numéro
+                                </button>
                             </div>
-                        @endforeach
-                    </div>
-                </div>
+
+                            <div id="phonesContainer" class="vstack gap-2">
+                                @php
+                                    $phones = old('phones', !empty($setting->phones) ? array_values((array) $setting->phones) : ['']);
+                                    if (count($phones) === 0) {
+                                        $phones = [''];
+                                    }
+                                @endphp
+                                @foreach($phones as $phone)
+                                    <div class="phone-row">
+                                        <div class="input-group">
+                                            <span class="input-group-text bg-light"><i class="bi bi-telephone-fill text-primary"></i></span>
+                                            <input type="text" name="phones[]" class="form-control fw-semibold"
+                                                value="{{ $phone }}" placeholder="Ex : +225 07 00 00 00 00 / +225 27 22 00 00 00">
+                                            <button type="button" class="btn btn-outline-danger remove-phone-btn" title="Supprimer ce numéro">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+
+                            <script>
+                            document.addEventListener('DOMContentLoaded', function () {
+                                const addBtn    = document.getElementById('addPhoneBtn');
+                                const container = document.getElementById('phonesContainer');
+
+                                if (addBtn && container) {
+                                    addBtn.addEventListener('click', function (e) {
+                                        e.preventDefault();
+                                        const row = document.createElement('div');
+                                        row.className = 'phone-row';
+                                        row.innerHTML = `
+                                            <div class="input-group">
+                                                <span class="input-group-text bg-light"><i class="bi bi-telephone-fill text-primary"></i></span>
+                                                <input type="text" name="phones[]" class="form-control fw-semibold"
+                                                    placeholder="Ex : +225 05 00 00 00 00">
+                                                <button type="button" class="btn btn-outline-danger remove-phone-btn" title="Supprimer ce numéro">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </div>
+                                        `;
+                                        container.appendChild(row);
+                                        row.querySelector('input')?.focus();
+                                    });
+
+                                    container.addEventListener('click', function (e) {
+                                        const removeBtn = e.target.closest('.remove-phone-btn');
+                                        if (!removeBtn) return;
+
+                                        const rows = container.querySelectorAll('.phone-row');
+                                        if (rows.length > 1) {
+                                            removeBtn.closest('.phone-row').remove();
+                                        } else {
+                                            const input = rows[0].querySelector('input');
+                                            if (input) input.value = '';
+                                        }
+                                    });
+                                }
+                            });
+                            </script>
+
+                        </div>
             </div>
         </div>
     </div>
@@ -212,9 +258,17 @@
                 </div>
 
                 <div class="col-12 pt-2 border-top">
-                    <div class="fw-bold small text-uppercase text-primary mb-2">
-                        <i class="bi bi-currency-exchange me-1"></i>Taux de Change Guichet (Conversion vers Franc CFA - XOF)
+                    
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="fw-bold small text-uppercase text-primary">
+                            <i class="bi bi-currency-exchange me-1"></i>Taux de Change Guichet (Conversion vers Franc CFA - XOF)
+                        </div>
+                        <button type="submit" formaction="{{ route('settings.sync_rates') }}" formnovalidate
+                                class="btn btn-sm btn-outline-primary rounded-pill fw-bold px-3">
+                            <i class="bi bi-arrow-repeat me-1"></i> Actualiser taux du marché
+                        </button>
                     </div>
+
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label for="eur_rate" class="form-label fw-bold small text-secondary">1 Euro (€) = F CFA *</label>

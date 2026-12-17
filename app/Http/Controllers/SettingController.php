@@ -228,4 +228,14 @@ public function downloadWifiAssistant(): Response
 
 }
 
+public function syncRates()
+{
+    \Illuminate\Support\Facades\Artisan::call('fx:sync-rates');
+    $output = trim(\Illuminate\Support\Facades\Artisan::output());
+
+    return back()->with('success', $output ?: 'Synchronisation des taux de change terminée.');
+}
+
+
+
 }

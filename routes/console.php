@@ -27,3 +27,5 @@ Schedule::command('rooms:release-expired')->hourly();
 Schedule::command('hotel:backup --keep=60')->dailyAt('02:00');
 
 Schedule::command('tickets:cleanup')->dailyAt('03:00');
+
+\Illuminate\Support\Facades\Schedule::command('fx:sync-rates')->dailyAt('07:00');

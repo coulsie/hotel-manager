@@ -19,13 +19,15 @@ class SuperAdminController extends Controller
         abort_if(!Auth::check() || !is_null(Auth::user()->hotel_id), 403, 'Accès réservé au Super-Administrateur.');
     }
 
-       public function index(Request $request)
+         public function index(Request $request)
     {
         $this->ensureSuperAdmin();
 
-        $search = trim((string) $request->input('q', ''));
-        $status = $request->input('status', 'all');
-        $mode   = $request->input('mode', 'all');
+        $search        = trim((string) $request->input('q', ''));
+        $status        = $request->input('status', 'all');
+        $mode          = $request->input('mode', 'all');
+        $selectedMonth = max(1, min(12, (int) $request->input('f_month', now()->month)));
+        $selectedYear  = max(2024, min(2099, (int) $request->input('f_year', now()->year)));
 
         $hotels = Hotel::withCount(['users', 'payments'])
             ->when($search !== '', function ($q) use ($search) {
@@ -54,13 +56,82 @@ class SuperAdminController extends Controller
             'cloud_active'         => Hotel::where('deployment_mode', 'cloud')->where('status', 'active')->count(),
             'local_licenses'       => Hotel::where('deployment_mode', 'local')->count(),
             'monthly_mrr'          => (int) Hotel::where('deployment_mode', 'cloud')->where('status', 'active')->sum('monthly_fee'),
-            'collected_this_month' => (int) HotelPayment::whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->sum('amount'),
-            'collected_this_year'  => (int) HotelPayment::whereYear('created_at', now()->year)->sum('amount'),
+            'collected_this_month' => (int) HotelPayment::whereMonth('created_at', $selectedMonth)->whereYear('created_at', $selectedYear)->sum('amount'),
+            'collected_this_year'  => (int) HotelPayment::whereYear('created_at', $selectedYear)->sum('amount'),
             'expiring_soon_count'  => Hotel::where('plan_type', '!=', 'lifetime')
                 ->where('status', 'active')
                 ->whereNotNull('expires_at')
                 ->whereDate('expires_at', '<=', now()->addDays(7))
                 ->count(),
+        ];
+
+        // Configuration fiscale & sociale propre à l'année sélectionnée
+        $fiscalConfig = \App\Models\SaasFiscalConfig::forYear($selectedYear);
+
+        // Encaissements du mois et de l'année sélectionnés
+        $yearPayments  = HotelPayment::whereYear('created_at', $selectedYear)->get();
+        $monthPayments = $yearPayments->filter(fn ($p) => (int) $p->created_at->month === $selectedMonth);
+
+        // Ventilation par devise (Mois & Année)
+        $currencies = ['XOF', 'EUR', 'USD', 'GBP'];
+        $currencyBreakdown = [];
+        foreach ($currencies as $code) {
+            $mItems = $monthPayments->filter(fn ($p) => strtoupper((string) ($p->currency_code ?: 'XOF')) === $code);
+            $yItems = $yearPayments->filter(fn ($p) => strtoupper((string) ($p->currency_code ?: 'XOF')) === $code);
+
+            $currencyBreakdown[$code] = [
+                'month_count'   => $mItems->count(),
+                'month_foreign' => $code === 'XOF' ? (float) $mItems->sum('amount') : (float) $mItems->sum('foreign_amount'),
+                'month_xof'     => (float) $mItems->sum('amount'),
+                'year_count'    => $yItems->count(),
+                'year_foreign'  => $code === 'XOF' ? (float) $yItems->sum('amount') : (float) $yItems->sum('foreign_amount'),
+                'year_xof'      => (float) $yItems->sum('amount'),
+            ];
+        }
+
+        // Calculs Fiscaux & Sociaux (Mois sélectionné vs Année complète)
+        $computeFiscalPeriod = function ($paymentsCollection, int $monthsMultiplier) use ($fiscalConfig) {
+            $ttcTotal   = (float) $paymentsCollection->sum('amount');
+            $fneTtc     = (float) $paymentsCollection->where('fne_status', 'certified')->sum('amount');
+            $nonFneTtc  = max(0, $ttcTotal - $fneTtc);
+
+            $vatEnabled = (bool) $fiscalConfig->vat_applicable && (float) $fiscalConfig->vat_rate > 0;
+            $vatRate    = $vatEnabled ? (float) $fiscalConfig->vat_rate : 0.0;
+            $divider    = 1 + ($vatRate / 100);
+
+            $htTotal    = $vatEnabled ? round($ttcTotal / $divider, 0) : $ttcTotal;
+            $vatAmount  = $ttcTotal - $htTotal;
+            $fneVat     = $vatEnabled ? round($fneTtc - ($fneTtc / $divider), 0) : 0;
+
+            $caTaxRate  = (float) $fiscalConfig->ca_tax_rate;
+            $caTaxAmt   = round($ttcTotal * ($caTaxRate / 100), 0);
+
+            $payroll    = (float) $fiscalConfig->monthly_payroll * $monthsMultiplier;
+            $cnpsAmt    = round($payroll * ((float) $fiscalConfig->cnps_rate / 100), 0);
+            $fdfpAmt    = round($payroll * ((float) $fiscalConfig->fdfp_rate / 100), 0);
+
+            $totalProvisions = $vatAmount + $caTaxAmt + $cnpsAmt + $fdfpAmt;
+            $netAfterTaxes   = $ttcTotal - $totalProvisions;
+
+            return [
+                'ttc'              => $ttcTotal,
+                'ht'               => $htTotal,
+                'fne_ttc'          => $fneTtc,
+                'non_fne_ttc'      => $nonFneTtc,
+                'vat_amount'       => $vatAmount,
+                'fne_vat'          => $fneVat,
+                'ca_tax_amount'    => $caTaxAmt,
+                'payroll'          => $payroll,
+                'cnps_amount'      => $cnpsAmt,
+                'fdfp_amount'      => $fdfpAmt,
+                'total_provisions' => $totalProvisions,
+                'net_after_taxes'  => $netAfterTaxes,
+            ];
+        };
+
+        $fiscalSummary = [
+            'month' => $computeFiscalPeriod($monthPayments, 1),
+            'year'  => $computeFiscalPeriod($yearPayments, 12),
         ];
 
         $recentPayments = HotelPayment::with('hotel:id,name,city')
@@ -79,8 +150,121 @@ class SuperAdminController extends Controller
             'currentFingerprint',
             'search',
             'status',
-            'mode'
+            'mode',
+            'selectedMonth',
+            'selectedYear',
+            'fiscalConfig',
+            'currencyBreakdown',
+            'fiscalSummary'
         ));
+    }
+
+    public function saveFiscalConfig(Request $request)
+    {
+        $this->ensureSuperAdmin();
+
+        $data = $request->validate([
+            'fiscal_year'     => ['required', 'integer', 'min:2024', 'max:2099'],
+            'tax_regime'      => ['required', 'string', 'in:TEE,RME,RSI,RNI'],
+            'regime_label'    => ['required', 'string', 'max:100'],
+            'vat_rate'        => ['required', 'numeric', 'min:0', 'max:100'],
+            'ca_tax_label'    => ['required', 'string', 'max:100'],
+            'ca_tax_rate'     => ['required', 'numeric', 'min:0', 'max:100'],
+            'monthly_payroll' => ['required', 'numeric', 'min:0'],
+            'cnps_rate'       => ['required', 'numeric', 'min:0', 'max:100'],
+            'fdfp_rate'       => ['required', 'numeric', 'min:0', 'max:100'],
+            'notes'           => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $vatApplicable = $request->boolean('vat_applicable') && (float) $data['vat_rate'] > 0;
+
+        \App\Models\SaasFiscalConfig::updateOrCreate(
+            ['fiscal_year' => (int) $data['fiscal_year']],
+            [
+                'tax_regime'      => $data['tax_regime'],
+                'regime_label'    => $data['regime_label'],
+                'vat_applicable'  => $vatApplicable,
+                'vat_rate'        => $vatApplicable ? (float) $data['vat_rate'] : 0,
+                'ca_tax_label'    => $data['ca_tax_label'],
+                'ca_tax_rate'     => (float) $data['ca_tax_rate'],
+                'monthly_payroll' => (int) round((float) $data['monthly_payroll']),
+                'cnps_rate'       => (float) $data['cnps_rate'],
+                'fdfp_rate'       => (float) $data['fdfp_rate'],
+                'notes'           => $data['notes'] ?? null,
+            ]
+        );
+
+        return back()->with('success', "Régime fiscal et paramètres sociaux enregistrés pour l'exercice {$data['fiscal_year']} ({$data['regime_label']}).");
+    }
+
+    public function exportFiscalCsv(Request $request)
+    {
+        $this->ensureSuperAdmin();
+
+        $selectedMonth = max(1, min(12, (int) $request->input('f_month', now()->month)));
+        $selectedYear  = max(2024, min(2099, (int) $request->input('f_year', now()->year)));
+        $fiscalConfig  = \App\Models\SaasFiscalConfig::forYear($selectedYear);
+
+        $payments = HotelPayment::with('hotel:id,name')
+            ->whereYear('created_at', $selectedYear)
+            ->orderBy('created_at')
+            ->get();
+
+        $filename = "bilan_fiscal_devises_saas_{$selectedYear}_M" . str_pad((string) $selectedMonth, 2, '0', STR_PAD_LEFT) . '.csv';
+
+        return response()->streamDownload(function () use ($payments, $fiscalConfig, $selectedMonth, $selectedYear) {
+            $out = fopen('php://output', 'w');
+            fprintf($out, chr(0xEF) . chr(0xBB) . chr(0xBF));
+
+            fputcsv($out, ["BILAN FISCAL, SOCIAL & MULTI-DEVISES SAAS - EXERCICE {$selectedYear} (MOIS {$selectedMonth})"], ';');
+            fputcsv($out, [
+                "Regime Fiscal : {$fiscalConfig->regime_label} ({$fiscalConfig->tax_regime})",
+                "TVA : {$fiscalConfig->vat_rate}%",
+                "{$fiscalConfig->ca_tax_label} : {$fiscalConfig->ca_tax_rate}%",
+                "CNPS : {$fiscalConfig->cnps_rate}%",
+                "FDFP : {$fiscalConfig->fdfp_rate}%"
+            ], ';');
+            fputcsv($out, [], ';');
+            fputcsv($out, [
+                'Date',
+                'Recu N',
+                'Etablissement',
+                'Devise',
+                'Montant Devise',
+                'Taux Change',
+                'Montant TTC (F CFA)',
+                'Montant HT (F CFA)',
+                'TVA Collectee (F CFA)',
+                'Statut FNE',
+                'Reference FNE DGI'
+            ], ';');
+
+            $vatEnabled = (bool) $fiscalConfig->vat_applicable && (float) $fiscalConfig->vat_rate > 0;
+            $divider    = $vatEnabled ? (1 + ((float) $fiscalConfig->vat_rate / 100)) : 1;
+
+            foreach ($payments as $p) {
+                $ttc = (float) $p->amount;
+                $ht  = $vatEnabled ? round($ttc / $divider, 0) : $ttc;
+                $vat = $ttc - $ht;
+                $cur = strtoupper((string) ($p->currency_code ?: 'XOF'));
+
+                fputcsv($out, [
+                    $p->created_at?->format('d/m/Y H:i'),
+                    $p->receipt_number,
+                    $p->hotel?->name ?? 'N/A',
+                    $cur,
+                    $cur === 'XOF' ? $ttc : (float) $p->foreign_amount,
+                    (float) ($p->exchange_rate ?? 1),
+                    $ttc,
+                    $ht,
+                    $vat,
+                    $p->fne_status ?? 'non_certifie',
+                    $p->fne_reference ?? '',
+                ], ';');
+            }
+
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
 

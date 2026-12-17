@@ -214,6 +214,191 @@
         </div>
     </div>
 
+<!-- ===================================================================== -->
+<!-- PANNEAU CONSOLIDÉ : ENCAISSEMENTS PAR DEVISE & FISCALITÉ SAAS (DGI)   -->
+<!-- ===================================================================== -->
+<div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
+    <div class="card-header bg-dark text-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h6 class="fw-bold mb-0 text-uppercase">
+                <i class="bi bi-bank2 text-warning me-2"></i>Pilotage Trésorerie Multi-Devises & Obligations Fiscales / Sociales ({{ $selectedYear }})
+            </h6>
+            <small class="text-white-50">
+                Régime actif {{ $selectedYear }} : <strong class="text-warning">{{ $fiscalConfig->regime_label }}</strong>
+                • TVA : <strong>{{ $fiscalConfig->vat_applicable ? number_format((float)$fiscalConfig->vat_rate, 1, ',', ' ') . ' %' : 'Exonéré (0 %)' }}</strong>
+                • {{ $fiscalConfig->ca_tax_label }} : <strong>{{ number_format((float)$fiscalConfig->ca_tax_rate, 2, ',', ' ') }} %</strong>
+            </small>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <!-- Sélecteur Période Mois / Année -->
+            <form method="GET" action="{{ route('superadmin.hotels.index') }}" class="d-flex align-items-center gap-1">
+                <input type="hidden" name="q" value="{{ $search }}">
+                <input type="hidden" name="status" value="{{ $status }}">
+                <input type="hidden" name="mode" value="{{ $mode }}">
+
+                <select name="f_month" onchange="this.form.submit()" class="form-select form-select-sm bg-secondary text-white border-0 fw-bold rounded-pill px-3">
+                    @php
+                        $moisFr = [1=>'Janvier',2=>'Février',3=>'Mars',4=>'Avril',5=>'Mai',6=>'Juin',7=>'Juillet',8=>'Août',9=>'Septembre',10=>'Octobre',11=>'Novembre',12=>'Décembre'];
+                    @endphp
+                    @foreach($moisFr as $mNum => $mNom)
+                        <option value="{{ $mNum }}" {{ (int)$selectedMonth === $mNum ? 'selected' : '' }}>{{ $mNom }}</option>
+                    @endforeach
+                </select>
+
+                <select name="f_year" onchange="this.form.submit()" class="form-select form-select-sm bg-secondary text-white border-0 fw-bold rounded-pill px-3">
+                    @for($yr = 2025; $yr <= now()->year + 2; $yr++)
+                        <option value="{{ $yr }}" {{ (int)$selectedYear === $yr ? 'selected' : '' }}>{{ $yr }}</option>
+                    @endfor
+                </select>
+            </form>
+
+            <!-- Bouton Paramétrer le Régime Fiscal de l'année -->
+            <button type="button" class="btn btn-sm btn-warning text-dark fw-bold rounded-pill px-3 shadow-sm"
+                    data-bs-toggle="modal" data-bs-target="#fiscalConfigModal">
+                <i class="bi bi-sliders me-1"></i> Régime Fiscal {{ $selectedYear }}
+            </button>
+
+            <!-- Export CSV Comptable -->
+            <a href="{{ route('superadmin.fiscal.export', ['f_month' => $selectedMonth, 'f_year' => $selectedYear]) }}"
+               class="btn btn-sm btn-outline-light fw-bold rounded-pill px-3">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export Comptable CSV
+            </a>
+        </div>
+    </div>
+
+    <div class="card-body p-4 bg-white">
+        <div class="row g-4">
+            <!-- COLONNE GAUCHE : ENCAISSEMENTS PAR DEVISE (MOIS & ANNÉE) -->
+            <div class="col-lg-5">
+                <h6 class="fw-bold text-uppercase small text-primary border-bottom pb-2 mb-3">
+                    <i class="bi bi-currency-exchange me-1"></i>Encaissements par Devise ({{ $moisFr[$selectedMonth] }} & Cumul {{ $selectedYear }})
+                </h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle small mb-0">
+                        <thead class="table-light text-uppercase text-muted">
+                            <tr>
+                                <th>Devise</th>
+                                <th class="text-end">{{ $moisFr[$selectedMonth] }} {{ $selectedYear }}</th>
+                                <th class="text-end">Cumul Année {{ $selectedYear }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @php
+                                $currencyMeta = [
+                                    'XOF' => ['flag' => '🇨🇮', 'label' => 'Franc CFA (XOF)', 'sym' => 'F', 'dec' => 0],
+                                    'EUR' => ['flag' => '🇪🇺', 'label' => 'Euro (EUR)', 'sym' => '€', 'dec' => 2],
+                                    'USD' => ['flag' => '🇺🇸', 'label' => 'Dollar US (USD)', 'sym' => '$', 'dec' => 2],
+                                    'GBP' => ['flag' => '🇬🇧', 'label' => 'Livre (GBP)', 'sym' => '£', 'dec' => 2],
+                                ];
+                            @endphp
+                            @foreach($currencyMeta as $cCode => $cInfo)
+                                @php $rowFx = $currencyBreakdown[$cCode] ?? ['month_foreign'=>0,'month_xof'=>0,'year_foreign'=>0,'year_xof'=>0,'month_count'=>0,'year_count'=>0]; @endphp
+                                <tr>
+                                    <td class="fw-bold">{{ $cInfo['flag'] }} {{ $cInfo['label'] }}</td>
+                                    <td class="text-end">
+                                        <div class="fw-bold text-dark">
+                                            {{ number_format($rowFx['month_foreign'], $cInfo['dec'], ',', ' ') }} {{ $cInfo['sym'] }}
+                                        </div>
+                                        @if($cCode !== 'XOF' && $rowFx['month_xof'] > 0)
+                                            <div class="text-muted" style="font-size: 0.72rem;">≈ {{ number_format($rowFx['month_xof'], 0, ',', ' ') }} F</div>
+                                        @endif
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="fw-bold text-primary">
+                                            {{ number_format($rowFx['year_foreign'], $cInfo['dec'], ',', ' ') }} {{ $cInfo['sym'] }}
+                                        </div>
+                                        @if($cCode !== 'XOF' && $rowFx['year_xof'] > 0)
+                                            <div class="text-muted" style="font-size: 0.72rem;">≈ {{ number_format($rowFx['year_xof'], 0, ',', ' ') }} F</div>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                        <tfoot class="table-primary fw-bold">
+                            <tr>
+                                <td>TOTAL CONSOLIDÉ (XOF)</td>
+                                <td class="text-end text-success">{{ number_format($fiscalSummary['month']['ttc'], 0, ',', ' ') }} F</td>
+                                <td class="text-end text-primary">{{ number_format($fiscalSummary['year']['ttc'], 0, ',', ' ') }} F</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- COLONNE DROITE : BILAN FISCAL & SOCIAL DGI / CNPS / FDFP -->
+            <div class="col-lg-7">
+                <h6 class="fw-bold text-uppercase small text-danger border-bottom pb-2 mb-3">
+                    <i class="bi bi-receipt-cutoff me-1"></i>Synthèse Fiscale & Sociale Éditeur (DGI • TVA • CNPS • FDFP)
+                </h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle small mb-0">
+                        <thead class="table-light text-uppercase text-muted">
+                            <tr>
+                                <th>Rubrique Fiscale / Sociale</th>
+                                <th class="text-end">{{ $moisFr[$selectedMonth] }} {{ $selectedYear }}</th>
+                                <th class="text-end">Cumul Année {{ $selectedYear }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="fw-semibold">Chiffre d'Affaires Encaissé (TTC) <span class="text-muted">(dont FNE : {{ number_format($fiscalSummary['year']['fne_ttc'], 0, ',', ' ') }} F)</span></td>
+                                <td class="text-end fw-bold">{{ number_format($fiscalSummary['month']['ttc'], 0, ',', ' ') }} F</td>
+                                <td class="text-end fw-bold">{{ number_format($fiscalSummary['year']['ttc'], 0, ',', ' ') }} F</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Chiffre d'Affaires Hors Taxes (HT)</td>
+                                <td class="text-end">{{ number_format($fiscalSummary['month']['ht'], 0, ',', ' ') }} F</td>
+                                <td class="text-end">{{ number_format($fiscalSummary['year']['ht'], 0, ',', ' ') }} F</td>
+                            </tr>
+                            <tr class="table-warning">
+                                <td class="fw-bold text-dark">
+                                    🏛️ TVA Collectée DGI ({{ $fiscalConfig->vat_applicable ? number_format((float)$fiscalConfig->vat_rate, 1, ',', ' ') . ' %' : 'Exonéré' }})
+                                </td>
+                                <td class="text-end fw-bold text-danger">{{ number_format($fiscalSummary['month']['vat_amount'], 0, ',', ' ') }} F</td>
+
+                                <td class="text-end fw-bold text-danger">{{ number_format($fiscalSummary['year']['vat_amount'], 0, ',', ' ') }} F</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-semibold">
+                                    📑 {{ $fiscalConfig->ca_tax_label }} ({{ number_format((float)$fiscalConfig->ca_tax_rate, 2, ',', ' ') }} %)
+                                </td>
+                                <td class="text-end fw-bold text-warning-emphasis">{{ number_format($fiscalSummary['month']['ca_tax_amount'], 0, ',', ' ') }} F</td>
+                                <td class="text-end fw-bold text-warning-emphasis">{{ number_format($fiscalSummary['year']['ca_tax_amount'], 0, ',', ' ') }} F</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-semibold">
+                                    👷 Cotisations Patronales CNPS ({{ number_format((float)$fiscalConfig->cnps_rate, 2, ',', ' ') }} % sur salaires)
+                                </td>
+                                <td class="text-end fw-bold text-secondary">{{ number_format($fiscalSummary['month']['cnps_amount'], 0, ',', ' ') }} F</td>
+                                <td class="text-end fw-bold text-secondary">{{ number_format($fiscalSummary['year']['cnps_amount'], 0, ',', ' ') }} F</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-semibold">
+                                    🎓 Taxe FDFP ({{ number_format((float)$fiscalConfig->fdfp_rate, 2, ',', ' ') }} % : Apprentissage & FPC)
+                                </td>
+                                <td class="text-end fw-bold text-secondary">{{ number_format($fiscalSummary['month']['fdfp_amount'], 0, ',', ' ') }} F</td>
+                                <td class="text-end fw-bold text-secondary">{{ number_format($fiscalSummary['year']['fdfp_amount'], 0, ',', ' ') }} F</td>
+                            </tr>
+                        </tbody>
+                        <tfoot class="table-success fw-bold">
+                            <tr>
+                                <td class="text-uppercase text-success">Trésorerie Nette Après Provisions Impôts & Social</td>
+                                <td class="text-end text-success fs-6">{{ number_format($fiscalSummary['month']['net_after_taxes'], 0, ',', ' ') }} F</td>
+                                <td class="text-end text-success fs-6">{{ number_format($fiscalSummary['year']['net_after_taxes'], 0, ',', ' ') }} F</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+    
     <!-- Tableau Paginé du Parc Hôtelier -->
     <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
         <div class="card-header bg-white fw-bold py-3 px-4 border-bottom d-flex justify-content-between align-items-center">
@@ -282,6 +467,11 @@
                                    class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-bold me-1"
                                    title="Ouvrir la fiche détaillée, licence et historique">
                                     <i class="bi bi-eye-fill"></i> Fiche
+                                </a>
+                                <a href="{{ route('public.booking.index', ['hotel' => $h->id]) }}" target="_blank"
+                                class="btn btn-sm btn-outline-info rounded-pill px-2 fw-semibold"
+                                title="Ouvrir la vitrine publique de {{ $h->name }}">
+                                    <i class="bi bi-globe"></i>
                                 </a>
 
                                 <form action="{{ route('superadmin.hotels.impersonate', $h->id) }}" method="POST" class="d-inline">
@@ -580,6 +770,125 @@
         </div>
     </div>
 </div>
+
+<!-- MODALE PARAMÉTRAGE DU RÉGIME FISCAL & SOCIAL PAR ANNÉE -->
+<div class="modal fade" id="fiscalConfigModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <form method="POST" action="{{ route('superadmin.fiscal.save') }}" class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            @csrf
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-sliders text-warning me-2"></i>Paramétrage Fiscal & Social (Exercice {{ $selectedYear }})
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="alert alert-info border-0 small rounded-3 mb-3">
+                    <i class="bi bi-info-circle-fill me-1"></i>
+                    Ce paramétrage s'applique uniquement à l'exercice <strong>{{ $selectedYear }}</strong>. Si votre chiffre d'affaires franchit un seuil légal DGI l'année suivante, vous pourrez basculer de régime sans modifier l'historique des années passées.
+                </div>
+
+                <input type="hidden" name="fiscal_year" value="{{ $selectedYear }}">
+
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label class="form-label small fw-bold">Régime Fiscal DGI-CI *</label>
+                        <select name="tax_regime" id="fiscalRegimeSelect" class="form-select fw-bold" required>
+                            <option value="TEE" {{ $fiscalConfig->tax_regime === 'TEE' ? 'selected' : '' }}>TEE — Taxe d'État de l'Entreprenant</option>
+                            <option value="RME" {{ $fiscalConfig->tax_regime === 'RME' ? 'selected' : '' }}>RME — Régime Microentreprise (5% / 7%)</option>
+                            <option value="RSI" {{ $fiscalConfig->tax_regime === 'RSI' ? 'selected' : '' }}>RSI — Réel Simplifié d'Imposition</option>
+                            <option value="RNI" {{ $fiscalConfig->tax_regime === 'RNI' ? 'selected' : '' }}>RNI — Réel Normal d'Imposition</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-7">
+                        <label class="form-label small fw-bold">Libellé officiel du régime *</label>
+                        <input type="text" name="regime_label" id="fiscalRegimeLabel" class="form-control fw-semibold"
+                               value="{{ $fiscalConfig->regime_label }}" required>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Assujetti à la TVA ? *</label>
+                        <div class="form-check form-switch mt-2">
+                            <input class="form-check-input" type="checkbox" name="vat_applicable" value="1" id="fiscalVatSwitch"
+                                   {{ $fiscalConfig->vat_applicable ? 'checked' : '' }}>
+                            <label class="form-check-label small fw-bold" for="fiscalVatSwitch">Collecter & déclarer la TVA</label>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Taux TVA DGI (%) *</label>
+                        <input type="number" step="0.01" min="0" max="100" name="vat_rate" id="fiscalVatRate"
+                               class="form-control fw-bold" value="{{ $fiscalConfig->vat_rate }}" required>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Taux Impôt CA / IMF (%) *</label>
+                        <input type="number" step="0.01" min="0" max="100" name="ca_tax_rate" id="fiscalCaTaxRate"
+                               class="form-control fw-bold" value="{{ $fiscalConfig->ca_tax_rate }}" required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Libellé Impôt DGI sur CA / IMF *</label>
+                        <input type="text" name="ca_tax_label" id="fiscalCaTaxLabel" class="form-control"
+                               value="{{ $fiscalConfig->ca_tax_label }}" required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Masse Salariale Brute Mensuelle (F CFA) *</label>
+                        <input type="number" step="1" min="0" name="monthly_payroll" class="form-control fw-bold text-primary"
+                               value="{{ $fiscalConfig->monthly_payroll }}" required>
+                        <div class="form-text small">Base de calcul CNPS & FDFP de votre société éditrice</div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Taux Cotisation Patronale CNPS (%) *</label>
+                        <input type="number" step="0.01" min="0" max="100" name="cnps_rate" class="form-control fw-bold"
+                               value="{{ $fiscalConfig->cnps_rate }}" required>
+                        <div class="form-text small">Défaut Côte d'Ivoire : 15,45 % (Retraite + PF + AT)</div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Taux Contribution FDFP (%) *</label>
+                        <input type="number" step="0.01" min="0" max="100" name="fdfp_rate" class="form-control fw-bold"
+                               value="{{ $fiscalConfig->fdfp_rate }}" required>
+                        <div class="form-text small">Défaut Côte d'Ivoire : 1,60 % (0,4% TA + 1,2% FPC)</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-0">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="btn btn-warning text-dark rounded-pill px-4 fw-bold shadow-sm">
+                    <i class="bi bi-check-circle-fill me-1"></i> Enregistrer pour {{ $selectedYear }}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const regSelect = document.getElementById('fiscalRegimeSelect');
+    if (regSelect) {
+        regSelect.addEventListener('change', function () {
+            const presets = {
+                TEE: { label: "Taxe d'État de l'Entreprenant (TEE)", vat: false, vatRate: 0, caLabel: 'Taxe Entreprenant (5 % CA)', caRate: 5.00 },
+                RME: { label: 'Régime des Microentreprises (RME)', vat: false, vatRate: 0, caLabel: 'Impôt Synthétique RME (5 % CA)', caRate: 5.00 },
+                RSI: { label: "Réel Simplifié d'Imposition (RSI)", vat: true, vatRate: 18, caLabel: 'IMF DGI (0,5 % CA TTC)', caRate: 0.50 },
+                RNI: { label: "Réel Normal d'Imposition (RNI)", vat: true, vatRate: 18, caLabel: 'IMF / Acompte IS DGI (0,5 % CA TTC)', caRate: 0.50 }
+            };
+            const p = presets[this.value];
+            if (!p) return;
+            document.getElementById('fiscalRegimeLabel').value = p.label;
+            document.getElementById('fiscalVatSwitch').checked = p.vat;
+            document.getElementById('fiscalVatRate').value     = p.vatRate;
+            document.getElementById('fiscalCaTaxLabel').value  = p.caLabel;
+            document.getElementById('fiscalCaTaxRate').value   = p.caRate;
+        });
+    }
+});
+</script>
+
 
 
 <script>

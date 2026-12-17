@@ -1,0 +1,40 @@
+================================================================================
+PROPOSITION COMMERCIALE & DEVIS COMBINE - HOTEL MANAGER + SECURITE RFID
+================================================================================
+Emetteur : [NOM DE VOTRE SOCIETE] | NCC : [VOTRE NCC] | Tel : [VOTRE TEL]
+Client   : [NOM DE L'HOTEL CLIENT] - Direction Generale ([Ville])
+
+1. PREREQUIS MATERIELS & LOGICIELS (EXISTANT CLIENT OU OPTION CLE EN MAIN)
+   Note : Aucun achat informatique n'est obligatoire si l'hotel dispose deja
+   d'un PC conforme. Fourniture en option si le client souhaite que nous
+   nous en occupions :
+   - Ordinateur Reception (1 PC pour 15-40 ch. ; +1 poste si Resto eloigne) :
+     Intel Core i5, 8 a 16 Go RAM, SSD 256/512 Go + Onduleur UPS 1000 VA
+     [Existant client OU Option fourniture : 240 000 F CFA / poste]
+   - Imprimante Laser A4 + Routeur Wi-Fi interne (acces smartphones staff)
+     [Existant client OU Option fourniture : 145 000 F CFA le pack]
+   - Logiciels poste : Windows 10/11 + Google Chrome / Edge (+ serveur local
+     WampServer installe et configure gratuitement par nos soins en mode Local).
+
+2. VOLET 1 : EQUIPEMENT MATERIEL RFID (13,56 MHz) & POSE CLE EN MAIN (20 CH.)
+   - 20 Serrures Hotel RFID Inox 304 MIFARE 13,56 MHz + piles : 1 500 000 F CFA
+   - 20 Economiseurs d'Energie Muraux RFID + contacteurs 40A   :   400 000 F CFA
+   - 60 Cartes d'Acces PVC MIFARE 1K personnalisees (3/ch.)    :    90 000 F CFA
+   - Main-d'oeuvre pose menuiserie + raccordement electrique   :   500 000 F CFA
+   - Pack Reception (Encodeur USB + cartes Master + liaison)   :    90 000 F CFA
+     TOTAL MATERIEL & INSTALLATION RFID                        : 2 580 000 F CFA
+
+3. VOLET 2 : LICENCE LOGICIELLE HOTEL MANAGER (ENGAGEMENT 12 MOIS)
+   - Formule Cloud SaaS Connecte (acces mobile 24h/24, sauvegardes, FNE DGI,
+     vitrine reservation directe, support 7j/7) : 100 000 F CFA / mois
+     (soit 1 200 000 F CFA / an)
+   - OU Formule Serveur Local Wi-Fi (100% hors-ligne) : 850 000 F CFA
+
+4. VOLET 3 (OPTIONNEL) : PACK INFORMATIQUE COMPLET RECEPTION
+   - PC Core i5 SSD + Onduleur 1000 VA + Imprimante Laser + Wi-Fi : 385 000 F CFA
+
+MODALITES :
+- Delai d'installation : 3 a 5 jours ouvres sans fermer l'etablissement.
+- Formation complete des equipes incluse sur site.
+- Reglement : 70% materiel a la commande | 30% + abonnement a la mise en service.
+================================================================================

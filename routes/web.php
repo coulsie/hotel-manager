@@ -58,6 +58,10 @@ Route::middleware(['auth', 'force.password'])->group(function () {
 
     // Paramètres de l'établissement, FNE (DGI) & Sauvegardes
     Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit');
+    Route::match(['post', 'put'], '/settings/sync-rates', [\App\Http\Controllers\SettingController::class, 'syncRates'])
+    ->name('settings.sync_rates');
+
+
     Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
     Route::post('/settings/test-fne', [SettingController::class, 'testFne'])->name('settings.test-fne');
     Route::get('/settings/backup/download', [SettingController::class, 'downloadBackup'])->name('settings.backup.download');
@@ -363,10 +367,16 @@ Route::middleware(['auth', 'force.password'])->group(function () {
 
     Route::get('/superadmin/payments/{payment}/receipt', [\App\Http\Controllers\SuperAdminController::class, 'paymentReceipt'])
         ->name('superadmin.payments.receipt');
-        
+
      Route::get('/superadmin/payments/{payment}/fne-invoice', [\App\Http\Controllers\SuperAdminController::class, 'fneInvoice'])
     ->name('superadmin.payments.fne_invoice');
-   
+    
+    Route::post('/superadmin/fiscal-config', [\App\Http\Controllers\SuperAdminController::class, 'saveFiscalConfig'])
+        ->name('superadmin.fiscal.save');
+    Route::get('/superadmin/fiscal-export', [\App\Http\Controllers\SuperAdminController::class, 'exportFiscalCsv'])
+        ->name('superadmin.fiscal.export');
+
+
 
     Route::prefix('superadmin/hotels')->name('superadmin.hotels.')->controller(\App\Http\Controllers\SuperAdminController::class)->group(function () {
         Route::get('/', 'index')->name('index');
