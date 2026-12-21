@@ -1122,6 +1122,26 @@ CREATE TABLE `rooms` (
   KEY `rooms_hotel_id_index` (`hotel_id`)
 ) ENGINE=MyISAM AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+DROP TABLE IF EXISTS `saas_fiscal_configs`;
+CREATE TABLE `saas_fiscal_configs` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `fiscal_year` smallint(5) unsigned NOT NULL,
+  `tax_regime` varchar(20) NOT NULL DEFAULT 'RSI',
+  `regime_label` varchar(100) NOT NULL DEFAULT 'Reel Simplifie d Imposition (RSI)',
+  `vat_applicable` tinyint(1) NOT NULL DEFAULT 1,
+  `vat_rate` decimal(5,2) NOT NULL DEFAULT 18.00,
+  `ca_tax_label` varchar(100) NOT NULL DEFAULT 'IMF / Impot sur CA (DGI)',
+  `ca_tax_rate` decimal(5,2) NOT NULL DEFAULT 0.50,
+  `monthly_payroll` bigint(20) unsigned NOT NULL DEFAULT 0,
+  `cnps_rate` decimal(5,2) NOT NULL DEFAULT 15.45,
+  `fdfp_rate` decimal(5,2) NOT NULL DEFAULT 1.60,
+  `notes` text DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `fiscal_year` (`fiscal_year`)
+) ENGINE=MyISAM AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 DROP TABLE IF EXISTS `service_catalogs`;
 CREATE TABLE `service_catalogs` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -1320,7 +1340,7 @@ CREATE TABLE `users` (
 
 INSERT INTO `hotels` (`id`, `name`, `city`, `deployment_mode`, `plan_type`, `monthly_fee`, `max_rooms`, `status`, `created_at`, `updated_at`) VALUES (1, 'Mon Etablissement Hotelier', 'Abidjan', 'local', 'lifetime', 0, 100, 'active', NOW(), NOW());
 INSERT INTO `hotel_settings` (`id`, `hotel_id`, `hotel_name`, `address`, `phones`, `bank_accounts`, `vat_rate`, `tourist_tax_per_night`, `ticket_retention_days`, `fne_enabled`, `fne_mode`, `fne_api_url`, `fne_point_of_sale`, `payment_gateway_enabled`, `payment_gateway_provider`, `payment_gateway_mode`, `created_at`, `updated_at`) VALUES (1, 1, 'Mon Etablissement Hotelier', 'Abidjan, Cote d''Ivoire', '["","",""]', '[{"bank":"","iban":""}]', 18.00, 0, 2, 0, 'mock', 'http://54.247.95.218', 'CAISSE-01', 0, 'cinetpay', 'sandbox', NOW(), NOW());
-INSERT INTO `users` (`id`, `hotel_id`, `matricule`, `name`, `email`, `password`, `must_change_password`, `created_at`, `updated_at`) VALUES (1, 1, 'ADM001', 'Administrateur Hotel', 'admin@hotel.ci', '$2y$12$cudTc102QF8ikJSlbYW3EeoemYJctFSZCN8PQoHjFxA0dg97iJx92', 1, NOW(), NOW());
+INSERT INTO `users` (`id`, `hotel_id`, `matricule`, `name`, `email`, `password`, `must_change_password`, `created_at`, `updated_at`) VALUES (1, 1, 'ADM001', 'Administrateur Hotel', 'admin@hotel.ci', '$2y$12$VR4xtbuFlZ19M1LeR90Fq.xDYucC4X9.Z66MNItPP1f3TNDipKii2', 1, NOW(), NOW());
 INSERT INTO `model_has_roles` (`role_id`, `model_type`, `model_id`) VALUES (1, 'App\\Models\\User', 1);
 
 SET FOREIGN_KEY_CHECKS=1;
