@@ -370,7 +370,7 @@ Route::middleware(['auth', 'force.password'])->group(function () {
 
      Route::get('/superadmin/payments/{payment}/fne-invoice', [\App\Http\Controllers\SuperAdminController::class, 'fneInvoice'])
     ->name('superadmin.payments.fne_invoice');
-    
+
     Route::post('/superadmin/fiscal-config', [\App\Http\Controllers\SuperAdminController::class, 'saveFiscalConfig'])
         ->name('superadmin.fiscal.save');
     Route::get('/superadmin/fiscal-export', [\App\Http\Controllers\SuperAdminController::class, 'exportFiscalCsv'])
@@ -487,4 +487,37 @@ Route::post('/ebanking/demo/{transactionId}/confirm', [ElectronicPaymentControll
 // Portail Public de Pré-Check-in Digital & Scan OCR CNI/Passeport
 Route::get('/pre-checkin/{token}', [\App\Http\Controllers\PreCheckinController::class, 'show'])->name('pre_checkin.show');
 Route::post('/pre-checkin/{token}', [\App\Http\Controllers\PreCheckinController::class, 'submit'])->name('pre_checkin.submit');
+
+
+// API Serveur de Licences (appelée par les serveurs locaux des clients)
+Route::post('/api/license/verify', [\App\Http\Controllers\LicenseController::class, 'verifyApi'])
+    ->name('api.license.verify');
+
+// Interface Client d'Activation & Synchronisation de Licence
+Route::middleware(['auth'])->group(function () {
+    Route::get('/licence/activer', [\App\Http\Controllers\LicenseController::class, 'showActivateForm'])
+        ->name('license.activate.form');
+    Route::post('/licence/activer', [\App\Http\Controllers\LicenseController::class, 'activate'])
+        ->name('license.activate.submit');
+});
+
+
+// =========================================================================
+// PORTAIL PUBLIC DE SOUSCRIPTION, LICENCES & TÉLÉCHARGEMENT EN LIGNE
+// =========================================================================
+Route::get('/souscrire', [\App\Http\Controllers\PublicSaasCheckoutController::class, 'showForm'])
+    ->name('public.subscribe.form');
+Route::post('/souscrire', [\App\Http\Controllers\PublicSaasCheckoutController::class, 'initiate'])
+    ->name('public.subscribe.initiate');
+Route::get('/souscrire/paiement', [\App\Http\Controllers\PublicSaasCheckoutController::class, 'showSandbox'])
+    ->name('public.subscribe.sandbox');
+Route::post('/souscrire/valider', [\App\Http\Controllers\PublicSaasCheckoutController::class, 'completePayment'])
+    ->name('public.subscribe.complete');
+Route::match(['get', 'post'], '/souscrire/callback', [\App\Http\Controllers\PublicSaasCheckoutController::class, 'completePayment'])
+    ->name('public.subscribe.callback');
+
+// Téléchargement protégé du package (URL signée temporaire)
+Route::get('/download/installer/{hotel}', [\App\Http\Controllers\LicenseDownloadController::class, 'download'])
+    ->middleware('signed')
+    ->name('license.download.package');
 

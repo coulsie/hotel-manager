@@ -47,7 +47,7 @@ namespace App\Models{
 namespace App\Models{
 /**
  * @property int $id
- * @property int $hotel_id
+ * @property int|null $hotel_id
  * @property int|null $invoice_id
  * @property string $receipt_number
  * @property int|null $room_id
@@ -57,6 +57,9 @@ namespace App\Models{
  * @property string $service_type
  * @property numeric $amount_paid
  * @property string $payment_method
+ * @property string $currency_code
+ * @property numeric $exchange_rate
+ * @property numeric|null $foreign_amount
  * @property string $status
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
@@ -72,7 +75,10 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Billing query()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Billing whereAmountPaid($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Billing whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Billing whereCurrencyCode($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Billing whereEventTicketId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Billing whereExchangeRate($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Billing whereForeignAmount($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Billing whereHotelId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Billing whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Billing whereInvoiceId($value)
@@ -317,10 +323,18 @@ namespace App\Models{
  * @property int $months_count
  * @property int $amount
  * @property string $payment_method
+ * @property string $currency_code
+ * @property numeric $exchange_rate
+ * @property numeric|null $foreign_amount
  * @property string|null $reference
  * @property \Illuminate\Support\Carbon $period_start
  * @property \Illuminate\Support\Carbon $period_end
  * @property string|null $notes
+ * @property int|null $invoice_id
+ * @property string|null $fne_reference
+ * @property string|null $fne_qr_data
+ * @property string|null $fne_token
+ * @property string|null $fne_status
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read \App\Models\Hotel|null $hotel
@@ -329,8 +343,16 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelPayment query()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelPayment whereAmount($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelPayment whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelPayment whereCurrencyCode($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelPayment whereExchangeRate($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelPayment whereFneQrData($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelPayment whereFneReference($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelPayment whereFneStatus($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelPayment whereFneToken($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelPayment whereForeignAmount($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelPayment whereHotelId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelPayment whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelPayment whereInvoiceId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelPayment whereMonthsCount($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelPayment whereNotes($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelPayment wherePaymentMethod($value)
@@ -346,7 +368,7 @@ namespace App\Models{
 namespace App\Models{
 /**
  * @property int $id
- * @property int $hotel_id
+ * @property int|null $hotel_id
  * @property string $hotel_name
  * @property string|null $address
  * @property array<array-key, mixed>|null $phones
@@ -356,6 +378,9 @@ namespace App\Models{
  * @property string|null $ncc
  * @property string|null $rccm
  * @property numeric $vat_rate
+ * @property numeric $eur_rate
+ * @property numeric $usd_rate
+ * @property numeric $gbp_rate
  * @property numeric $tourist_tax_per_night
  * @property int $ticket_retention_days
  * @property array<array-key, mixed>|null $bank_accounts
@@ -393,12 +418,14 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereCnpsPfAtCeiling($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereCreatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereEmail($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereEurRate($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereFdfpRate($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereFneApiKey($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereFneApiUrl($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereFneEnabled($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereFneMode($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereFnePointOfSale($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereGbpRate($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereHotelId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereHotelName($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereId($value)
@@ -417,6 +444,7 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereTicketRetentionDays($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereTouristTaxPerNight($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereUsdRate($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereVatRate($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HotelSetting whereWebsite($value)
  */
@@ -426,7 +454,7 @@ namespace App\Models{
 namespace App\Models{
 /**
  * @property int $id
- * @property int $hotel_id
+ * @property int|null $hotel_id
  * @property string $invoice_number
  * @property int|null $reservation_id
  * @property int|null $user_id
@@ -811,6 +839,43 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|RoomAccessLog whereScannedAt($value)
  */
 	class RoomAccessLog extends \Eloquent {}
+}
+
+namespace App\Models{
+/**
+ * @property int $id
+ * @property int $fiscal_year
+ * @property string $tax_regime
+ * @property string $regime_label
+ * @property bool $vat_applicable
+ * @property numeric $vat_rate
+ * @property string $ca_tax_label
+ * @property numeric $ca_tax_rate
+ * @property int $monthly_payroll
+ * @property numeric $cnps_rate
+ * @property numeric $fdfp_rate
+ * @property string|null $notes
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|SaasFiscalConfig newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|SaasFiscalConfig newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|SaasFiscalConfig query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|SaasFiscalConfig whereCaTaxLabel($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|SaasFiscalConfig whereCaTaxRate($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|SaasFiscalConfig whereCnpsRate($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|SaasFiscalConfig whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|SaasFiscalConfig whereFdfpRate($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|SaasFiscalConfig whereFiscalYear($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|SaasFiscalConfig whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|SaasFiscalConfig whereMonthlyPayroll($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|SaasFiscalConfig whereNotes($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|SaasFiscalConfig whereRegimeLabel($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|SaasFiscalConfig whereTaxRegime($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|SaasFiscalConfig whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|SaasFiscalConfig whereVatApplicable($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|SaasFiscalConfig whereVatRate($value)
+ */
+	class SaasFiscalConfig extends \Eloquent {}
 }
 
 namespace App\Models{

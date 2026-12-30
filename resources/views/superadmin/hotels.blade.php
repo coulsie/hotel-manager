@@ -9,10 +9,21 @@
             <h2 class="fw-bold mb-1">
                 <i class="bi bi-globe2 text-primary me-2"></i>Tour de Contrôle <span class="text-primary">SaaS & Licences</span>
             </h2>
-            <p class="text-muted small mb-0">
+            <p class="text-muted small mb-2">
                 Empreinte matérielle de ce serveur : <code class="fw-bold text-dark">{{ $currentFingerprint }}</code>
             </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ route('public.subscribe.form') }}" target="_blank"
+                   class="btn btn-sm btn-warning text-dark fw-bold rounded-pill px-3 shadow-sm">
+                    <i class="bi bi-cart-check-fill me-1"></i> Portail Souscription & Téléchargement
+                </a>
+                <a href="{{ route('license.activate.form') }}"
+                   class="btn btn-sm btn-outline-primary fw-semibold rounded-pill px-3">
+                    <i class="bi bi-key-fill me-1"></i> Tester Activation Licence
+                </a>
+            </div>
         </div>
+
         <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm" data-bs-toggle="collapse" data-bs-target="#newHotelCollapse">
             <i class="bi bi-building-add me-1"></i> Déployer un Nouvel Hôtel
         </button>
@@ -398,7 +409,7 @@
 
 
 
-    
+
     <!-- Tableau Paginé du Parc Hôtelier -->
     <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
         <div class="card-header bg-white fw-bold py-3 px-4 border-bottom d-flex justify-content-between align-items-center">
@@ -481,7 +492,6 @@
                                         <i class="bi bi-headset"></i> Assistance
                                     </button>
                                 </form>
-
                                 @if($h->plan_type !== 'lifetime')
                                     <button type="button"
                                             data-bs-toggle="modal"
@@ -495,13 +505,30 @@
                                     </button>
 
                                     @if(!empty($waPhone))
-                                        <a href="https://whatsapp.com{{ $waPhone }}&text={{ rawurlencode($waMsg) }}"
+                                        @php
+                                            $waCleanPhone = preg_replace('/\D+/', '', (string) $waPhone);
+                                            if (strlen($waCleanPhone) === 10 && str_starts_with($waCleanPhone, '0')) {
+                                                $waCleanPhone = '225' . $waCleanPhone;
+                                            }
+                                            $waHost = implode('.', ['web', 'whatsapp', 'com']);
+                                            $waUrl  = 'https://' . $waHost . '/send?phone=' . $waCleanPhone . '&text=' . rawurlencode($waMsg);
+                                        @endphp
+                                        <a href="{{ $waUrl }}"
                                            target="_blank"
+                                           rel="noopener noreferrer"
                                            class="btn btn-sm btn-outline-success rounded-pill px-2 fw-bold me-1"
-                                           title="Envoyer un rappel d'échéance sur WhatsApp">
+                                           title="Envoyer un rappel d'échéance sur WhatsApp Web">
                                             <i class="bi bi-whatsapp"></i>
                                         </a>
+                                    @else
+                                        <button type="button"
+                                                disabled
+                                                class="btn btn-sm btn-outline-secondary rounded-pill px-2 me-1 opacity-50"
+                                                title="Renseignez un numéro WhatsApp dans la fiche de cet hôtel">
+                                            <i class="bi bi-whatsapp"></i>
+                                        </button>
                                     @endif
+
                                 @endif
 
                                 <button type="button"

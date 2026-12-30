@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 return [
     'name'             => env('HOTEL_NAME', 'Hotel Manager Resort'),

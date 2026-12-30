@@ -22,6 +22,8 @@ class Hotel extends Model
         'license_key',
     ];
 
+
+
     protected $casts = [
         'expires_at' => 'date',
     ];
@@ -71,7 +73,7 @@ class Hotel extends Model
             return false;
         }
 
-       
+
         if ($this->plan_type !== 'lifetime' && $this->expires_at && $this->expires_at->copy()->endOfDay()->isPast()) {
             return false;
         }

@@ -487,13 +487,15 @@ class SuperAdminController extends Controller
 
 
 
-    public function update(Request $request, Hotel $hotel)
+        public function update(Request $request, Hotel $hotel)
     {
         $this->ensureSuperAdmin();
 
         $data = $request->validate([
             'name'                => 'required|string|max:191',
             'city'                => 'required|string|max:100',
+            'phone'               => 'nullable|string|max:40',
+            'email'               => 'nullable|email|max:150',
             'deployment_mode'     => 'required|in:cloud,local',
             'plan_type'           => 'required|in:monthly,annual,lifetime',
             'monthly_fee'         => 'required|integer|min:0',
@@ -505,6 +507,8 @@ class SuperAdminController extends Controller
         $hotel->update([
             'name'                => $data['name'],
             'city'                => $data['city'],
+            'phone'               => !empty($data['phone']) ? trim($data['phone']) : null,
+            'email'               => !empty($data['email']) ? strtolower(trim($data['email'])) : null,
             'deployment_mode'     => $data['deployment_mode'],
             'plan_type'           => $data['plan_type'],
             'monthly_fee'         => $data['monthly_fee'],
@@ -517,7 +521,10 @@ class SuperAdminController extends Controller
 
         HotelSetting::withoutGlobalScope('hotel')
             ->where('hotel_id', $hotel->id)
-            ->update(['hotel_name' => $hotel->name]);
+            ->update([
+                'hotel_name' => $hotel->name,
+                'email'      => $hotel->email,
+            ]);
 
         return back()->with('success', "Paramètres et licence mis à jour pour « {$hotel->name} ».");
     }
@@ -573,7 +580,7 @@ class SuperAdminController extends Controller
     /**
      * Afficher le reçu officiel imprimable d'un règlement d'abonnement SaaS.
      */
-   
+
         public function paymentReceipt(HotelPayment $payment)
     {
         $this->ensureSuperAdmin();
