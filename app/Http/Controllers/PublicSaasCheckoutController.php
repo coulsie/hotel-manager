@@ -10,7 +10,6 @@ use App\Models\HotelSetting;
 use App\Models\User;
 use App\Services\FneService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -30,7 +29,7 @@ class PublicSaasCheckoutController extends Controller
     }
 
     /**
-     * Crée la commande d'abonnement (statut pending) et redirige vers CinetPay ou l'écran Sandbox.
+     * Crée la commande d'abonnement et lance le paiement (CinetPay Mobile Money / Carte Bancaire / Wave ou Sandbox).
      */
     public function initiate(Request $request)
     {
@@ -43,11 +42,13 @@ class PublicSaasCheckoutController extends Controller
             'deployment_mode' => ['required', 'in:cloud,local'],
             'months_count'    => ['required', 'integer', 'in:1,3,6,12'],
             'currency_code'   => ['required', 'in:XOF,EUR,USD'],
+            'payment_method'  => ['required', 'in:wave,orange_money,mtn_momo,moov_money,card'],
         ]);
 
         $editorSetting = HotelSetting::saasEditor();
         $months        = (int) $data['months_count'];
         $mode          = $data['deployment_mode'];
+        $paymentMethod = $data['payment_method'];
 
         // Tarifs de base en F CFA (remise 10% sur 6 mois, 15% sur 12 mois)
         $monthlyBaseXof = $mode === 'cloud' ? 100000 : 125000;
@@ -95,7 +96,6 @@ class PublicSaasCheckoutController extends Controller
 
         $txRef = 'SAAS-' . now()->format('YmdHis') . '-' . strtoupper(Str::random(5));
 
-        // Enregistrer l'intention de transaction en session
         session([
             'saas_pending_checkout' => [
                 'tx_ref'         => $txRef,
@@ -108,29 +108,40 @@ class PublicSaasCheckoutController extends Controller
                 'exchange_rate'  => $exchangeRate,
                 'foreign_amount' => $foreignAmount,
                 'mode'           => $mode,
+                'payment_method' => $paymentMethod,
             ],
         ]);
 
-        // Si CinetPay est configuré en mode live sur l'éditeur SaaS, initialiser le paiement réel
+        // Si CinetPay est activé en mode LIVE sur votre société éditrice (/settings), rediriger vers la passerelle réelle
         if (($editorSetting->payment_gateway_enabled ?? false)
             && ($editorSetting->payment_gateway_mode ?? 'sandbox') === 'live'
             && !empty($editorSetting->cinetpay_api_key)
             && !empty($editorSetting->cinetpay_site_id)
         ) {
             try {
-                $resp = Http::timeout(15)->post('https://cinetpay.com', [
-                    'apikey'         => $editorSetting->cinetpay_api_key,
-                    'site_id'        => $editorSetting->cinetpay_site_id,
-                    'transaction_id' => $txRef,
-                    'amount'         => $amountXof,
-                    'currency'       => 'XOF',
-                    'description'    => "Abonnement Hotel Manager ({$months} mois) - {$hotel->name}",
-                    'return_url'     => route('public.subscribe.callback', ['tx' => $txRef]),
-                    'notify_url'     => route('public.subscribe.callback', ['tx' => $txRef]),
-                    'channels'       => 'ALL',
-                    'customer_name'  => $data['admin_name'],
-                    'customer_email' => $data['email'],
-                    'customer_phone_number' => $data['phone'],
+                // Canal CinetPay adapté : CREDIT_CARD pour Carte Bancaire, MOBILE_MONEY pour Wave/Orange/MTN/Moov
+                $channel = $paymentMethod === 'card' ? 'CREDIT_CARD' : 'MOBILE_MONEY';
+                $apiEndpoint = 'https://https://cinetpay.com';
+
+                $resp = Http::timeout(15)->post($apiEndpoint, [
+                    'apikey'                => $editorSetting->cinetpay_api_key,
+                    'site_id'               => $editorSetting->cinetpay_site_id,
+                    'transaction_id'        => $txRef,
+                    'amount'                => $amountXof,
+                    'currency'              => 'XOF',
+                    'description'           => "Abonnement Hotel Manager ({$months} mois) - {$hotel->name}",
+                    'return_url'            => route('public.subscribe.callback', ['tx' => $txRef]),
+                    'notify_url'            => route('public.subscribe.callback', ['tx' => $txRef]),
+                    'channels'              => $channel,
+                    'customer_name'         => $data['admin_name'],
+                    'customer_surname'      => $data['admin_name'],
+                    'customer_email'        => $data['email'],
+                    'customer_phone_number' => preg_replace('/\D+/', '', $data['phone']),
+                    'customer_address'      => $data['city'],
+                    'customer_city'         => $data['city'],
+                    'customer_country'      => 'CI',
+                    'customer_state'        => 'CI',
+                    'customer_zip_code'     => '00225',
                 ]);
 
                 $paymentUrl = $resp->json('data.payment_url');
@@ -142,7 +153,7 @@ class PublicSaasCheckoutController extends Controller
             }
         }
 
-        // Sinon (mode local / sandbox avant hébergement fin janvier 2027), afficher le simulateur de paiement
+        // Sinon (mode local / sandbox avant hébergement fin janvier 2027), afficher le guichet Sandbox pré-sélectionné
         return redirect()->route('public.subscribe.sandbox');
     }
 
@@ -156,14 +167,14 @@ class PublicSaasCheckoutController extends Controller
             return redirect()->route('public.subscribe.form')->with('error', 'Aucune souscription en attente.');
         }
 
-        $hotel = Hotel::findOrFail($checkout['hotel_id']);
+        $hotel         = Hotel::findOrFail($checkout['hotel_id']);
+        $editorSetting = HotelSetting::saasEditor();
 
-        return view('public.subscribe_sandbox', compact('checkout', 'hotel'));
+        return view('public.subscribe_sandbox', compact('checkout', 'hotel', 'editorSetting'));
     }
 
     /**
-     * Finalise l'activation après paiement validé (Sandbox ou Callback passerelle) :
-     * génère la clé de licence, certifie la facture FNE et crée le lien de téléchargement signé.
+     * Finalise l'activation après paiement validé (Sandbox ou Callback passerelle).
      */
     public function completePayment(Request $request, FneService $fneService)
     {
@@ -172,10 +183,30 @@ class PublicSaasCheckoutController extends Controller
             return redirect()->route('public.subscribe.form')->with('error', 'Session de souscription expirée.');
         }
 
-        $paymentMethod = $request->input('payment_method', 'wave');
+        $paymentMethod = $request->input('payment_method', $checkout['payment_method'] ?? 'wave');
+        $txReference   = trim((string) $request->input('transaction_reference', $checkout['tx_ref']));
         $hotel         = Hotel::findOrFail($checkout['hotel_id']);
         $editorSetting = HotelSetting::saasEditor();
         $months        = (int) $checkout['months_count'];
+
+        // Vérification côté serveur CinetPay si mode LIVE activé
+        if (($editorSetting->payment_gateway_enabled ?? false)
+            && ($editorSetting->payment_gateway_mode ?? 'sandbox') === 'live'
+            && !empty($editorSetting->cinetpay_api_key)
+            && !empty($editorSetting->cinetpay_site_id)
+        ) {
+            $checkUrl = 'https://https://cinetpay.com';
+            $verify   = Http::timeout(15)->post($checkUrl, [
+                'apikey'         => $editorSetting->cinetpay_api_key,
+                'site_id'        => $editorSetting->cinetpay_site_id,
+                'transaction_id' => $checkout['tx_ref'],
+            ]);
+
+            if ($verify->json('data.status') !== 'ACCEPTED') {
+                return redirect()->route('public.subscribe.form')
+                    ->with('error', 'Le paiement n a pas été confirmé par la banque ou l opérateur Mobile Money.');
+            }
+        }
 
         $baseDate = ($hotel->expires_at && $hotel->expires_at->isFuture()) ? $hotel->expires_at->copy() : now();
         $newEnd   = $baseDate->copy()->addMonths($months);
@@ -198,10 +229,10 @@ class PublicSaasCheckoutController extends Controller
             'currency_code'  => $checkout['currency_code'],
             'exchange_rate'  => $checkout['exchange_rate'],
             'foreign_amount' => $checkout['foreign_amount'],
-            'reference'      => $checkout['tx_ref'],
+            'reference'      => $txReference ?: $checkout['tx_ref'],
             'period_start'   => $baseDate->toDateString(),
             'period_end'     => $newEnd->toDateString(),
-            'notes'          => 'Souscription en ligne automatisée',
+            'notes'          => 'Souscription en ligne (' . strtoupper($paymentMethod) . ')',
         ]);
 
         // Certification FNE DGI (si activée sur votre société éditrice)
@@ -234,19 +265,17 @@ class PublicSaasCheckoutController extends Controller
             }
         }
 
-        // Générer un lien de téléchargement sécurisé signé valable 7 jours
         $downloadUrl = URL::temporarySignedRoute(
             'license.download.package',
             now()->addDays(7),
             ['hotel' => $hotel->id]
         );
 
-        // Envoi e-mail de confirmation avec reçu + FNE
         if (!empty($hotel->email)) {
             try {
                 Mail::to($hotel->email)->send(new SaasPaymentReceiptMail($payment->fresh('hotel'), $editorSetting));
             } catch (\Throwable $e) {
-                // Ignorer si SMTP non configuré en local
+                // Ignorer si SMTP non configuré
             }
         }
 
